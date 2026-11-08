@@ -225,6 +225,14 @@ dialog.sheet[open]{animation:rise .22s ease-out}
 .card-h>h2{margin-right:auto}
 /* tarjetas plegables: se minimizan tocando el título o la flecha (se recuerda en state.fold) */
 .foldbox{display:flex;flex-direction:column;gap:16px}
+/* tarjetas dentro de otra tarjeta (Gastos → Por categoría, Gastos fijos, Todos los gastos) */
+.card .card{background:var(--raise);padding:14px;border-radius:14px}
+.card .card>.card-h>h2,.card .foldbox>.card-h>h2{font-size:21px}
+.card .card.foldable.folded{padding-top:10px;padding-bottom:10px}
+#gMain>.foldbox{margin-top:4px}
+#gCatCard>.card-h{flex-wrap:wrap;row-gap:4px}
+#gCatCard>.card-h>h2{white-space:nowrap}
+#gCatCard>.card-h .hlinks{order:3;flex-basis:100%;gap:18px}
 .foldable>.card-h>h2{cursor:pointer;-webkit-user-select:none;user-select:none}
 .fold{border:0;background:transparent;color:var(--muted);width:32px;height:32px;margin:-6px -8px -6px -4px;display:grid;place-items:center;cursor:pointer;flex:none;border-radius:9px}
 .fold svg{width:18px;height:18px;transition:transform .2s ease}
@@ -410,6 +418,9 @@ button.gico{border:0;padding:0;cursor:pointer}
 .ftot{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:2px}
 .ftot .v{font-family:var(--serif);font-size:34px;line-height:1;color:var(--save)}
 .ftot .v.neg{color:var(--down)}
+.fdest{display:flex;flex-direction:column;gap:1px;min-width:0}
+.fdest b{font-size:15px;font-weight:600;color:var(--ink)}
+.fdest .muted{font-size:12.5px}
 .flist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .flist li+li{border-top:1px solid var(--line)}
 .frow{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;border:0;background:transparent;padding:9px 0;text-align:left;cursor:pointer;color:var(--ink)}
@@ -673,7 +684,6 @@ body.locked .wrap,body.locked .tabbar{display:none}
       <section class="card" id="gMain"><div class="card-h"><h2 class="sech spend" id="gSecH">Gastos</h2><span class="fsum" id="gFsum"></span></div>
         <div class="hero gsec" aria-live="polite"><p class="hl">Gastado <span class="gstate" id="gState" hidden></span></p><div class="big" id="gTotal">—</div><p class="gsub" id="gSub"></p></div>
         <div class="kv" id="gCmp"></div>
-      </section>
       <section class="card gpend" id="gPend" hidden><p class="lead" id="gPendT"></p><div class="actions" style="justify-content:flex-start"><button type="button" class="btn primary" id="gPendBtn">Clasificar ahora</button></div></section>
       <section class="card" id="gCatCard"><div class="card-h"><h2>Por categoría</h2><span class="hlinks"><button type="button" class="tlink" id="gBudBtn">Presupuestos</button><button type="button" class="tlink" id="gEditCats">Categorías</button></span></div><div class="gcats" id="gCats"></div></section>
       <section class="card" id="gFixCard" hidden><div class="card-h"><h2>Gastos fijos</h2><span class="num" id="gFixTot"></span></div><div class="kv" id="gFix"></div><p class="muted" id="gFixNote"></p></section>
@@ -684,6 +694,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
       <div class="actions" style="justify-content:flex-start"><button type="button" class="btn" data-gimp>Importar extracto nuevo</button></div>
       <p class="muted" id="gImpInfo"></p>
       </div>
+      </section>
     </div>
   </main>
 
@@ -3095,7 +3106,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
     else h+='<p class="muted" style="margin:0">Apunta lo que ingresas en '+esc(ymLabel(m))+' (nómina, alquileres…) y verás qué parte se va en gastos y qué parte inviertes o ahorras.</p>';
     h+='<div class="mtiles">'+
       '<button type="button" class="mt sp" data-go="gMain"><span class="l"><i></i>Gastado</span><b>'+esc(money(sp,0))+'</b><small>'+pc(sp)+'</small></button>'+
-      '<button type="button" class="mt iv" data-go="iSec"><span class="l"><i></i>Invertido</span><b>'+esc(money(inv,0))+'</b><small>'+pc(inv)+'</small></button>'+
+      '<button type="button" class="mt iv" data-go="iSec"><span class="l"><i></i>Invertido</span><b>'+esc(money(inv,0))+'</b><small>'+esc(fDest(fl,2).replace(/^en /,""))+(fl.length&&pc(inv)?" · ":"")+pc(inv)+'</small></button>'+
       '<button type="button" class="mt fr" data-go="mSum"><span class="l"><i></i>Sin asignar</span><b class="'+(inc>0&&free<0?"neg":"")+'">'+(inc>0?esc(money(free,0)):"—")+'</b><small>'+pc(free)+'</small></button></div>';
     if(inc>0&&free<-0.5) h+='<p class="muted" style="margin:0">Has usado <b class="down">'+esc(money(-free,0))+'</b> más de lo que has ingresado: ha salido de tus ahorros.</p>';
     el.innerHTML=h;
@@ -3104,14 +3115,24 @@ body.locked .wrap,body.locked .tabbar{display:none}
     renderFlows(fl,inv,inc);
   }
   var FSRC={revolut:"extracto de Revolut",cartera:"desde Cartera",manual:"a mano"};
+  // «en ETFs», «en oro y bitcoin», «en acciones, ETFs y plata»: a dónde ha ido el dinero (o de dónde ha salido)
+  function fDest(fl,max){
+    var by={}; fl.forEach(function(x){ by[x.c]=(by[x.c]||0)+x.v; });
+    var tot=Object.keys(by).reduce(function(s,k){return s+by[k]},0), sign=tot<0?-1:1;
+    var ks=Object.keys(by).filter(function(k){return by[k]*sign>0}).sort(function(a,z){return Math.abs(by[z])-Math.abs(by[a])});
+    var names=ks.map(function(k){ var n=FCL[k].name; return k==="etf"?n:n.charAt(0).toLowerCase()+n.slice(1); });
+    if(max&&names.length>max) names=names.slice(0,max).concat(["más"]);
+    var txt=names.length<2?names.join(""):names.slice(0,-1).join(", ")+" y "+names[names.length-1];
+    return txt?(sign<0?"sacado de ":"en ")+txt:"";
+  }
   function renderFlows(fl,inv,inc){
     var box=$("iBody"), by={};
     fl.forEach(function(x){ by[x.c]=(by[x.c]||0)+x.v; });
     var h='', fs=$("iSec").querySelector(".fsum")||(function(){ var e=document.createElement("span"); e.className="fsum"; var hd=$("iSec").querySelector(".card-h"); hd.insertBefore(e,hd.querySelector("#fAdd")); return e; })();
-    fs.textContent=fl.length?signed(inv,0):""; fs.className="fsum"+(inv>0?" up":"");
+    fs.textContent=fl.length?signed(inv,0)+" "+fDest(fl,2):""; fs.className="fsum"+(inv>0?" up":"");
     if(!fl.length){ box.innerHTML='<p class="muted" style="margin:0">Aún no hay nada este mes. Se apunta al añadir algo en Cartera, con las compras del extracto de Revolut o con «+ Aportación».</p>'; return; }
     var ks=FCLS.filter(function(c){return by[c.k]}), mx=Math.max.apply(null,ks.map(function(c){return Math.abs(by[c.k])}).concat([1]));
-    h+='<div class="ftot"><span class="v'+(inv<0?" neg":"")+'">'+esc(signed(inv,0))+'</span><span class="muted">'+(inc>0&&inv>0?esc(num(inv/inc*100,0))+" % de lo que ingresas":inv<0?"has sacado más de lo que has metido":"")+'</span></div>'+
+    h+='<div class="ftot"><span class="v'+(inv<0?" neg":"")+'">'+esc(signed(inv,0))+'</span><span class="fdest"><b>'+esc(fDest(fl))+'</b><span class="muted">'+(inc>0&&inv>0?esc(num(inv/inc*100,0))+" % de lo que ingresas":inv<0?"has sacado más de lo que has metido":"")+'</span></span></div>'+
       '<div class="hbars">'+ks.map(function(c){ var v=by[c.k];
         return '<div class="hb"><span class="n" style="display:flex;align-items:center;gap:8px">'+fChip(c.k,"sm")+esc(c.name)+'</span><span class="p '+(v<0?"down":"")+'">'+esc(signed(v,0))+'</span>'+
           '<span class="trk"><i style="width:'+(Math.abs(v)/mx*100).toFixed(1)+'%;background:var('+c.c+')"></i></span></div>'; }).join("")+'</div>'+
