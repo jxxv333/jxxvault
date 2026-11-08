@@ -2,7 +2,7 @@
 
 ## Plan
 
-- **Ahora:** app Android (.apk) hecha con **Capacitor**, con todos los archivos de la web **dentro** de la APK. El código vive en **Bitbucket** (`jxxv/jxxvault`, privado) y **Bitbucket Pipelines** compila la APK firmada cada vez que cambia la app en `main`.
+- **Ahora:** app Android (.apk) hecha con **Capacitor**, con todos los archivos de la web **dentro** de la APK. El código vive en **Bitbucket** (`jxxv/jxxvault`, privado). Bitbucket Pipelines no se pudo activar, así que **la APK la compila Claude en la sesión** y la sube a *Downloads* del repositorio (`bitbucket-pipelines.yml` sigue listo por si se activa algún día).
 - **La web (PWA)** sigue funcionando con el mismo `index.html` (abierto en un navegador, sin Capacitor). Ya no hay GitHub Pages ni robots de GitHub Actions: en la web, los ETFs europeos y los gráficos de acciones solo tienen los datos que haya en `data/`.
 
 Si algo nuevo choca con estas reglas, se avisa antes de hacerlo.
@@ -12,7 +12,7 @@ Si algo nuevo choca con estas reglas, se avisa antes de hacerlo.
 1. **Todo autocontenido.** La app es `index.html` (más `manifest.json`, `sw.js` e iconos). Nada se carga de un CDN: ni librerías, ni fuentes, ni hojas de estilo. Si hace falta una librería, se copia dentro del proyecto (como `capacitor.js`, que sale de `node_modules`).
 2. **Rutas relativas.** Nada de rutas que empiecen por `/` ni que supongan un dominio concreto.
 3. **Los datos solo en el dispositivo.** Todo lo personal se guarda cifrado en el almacenamiento local. Nunca un servidor propio ni datos personales en el repo.
-4. **Red solo para precios y datos públicos.** Cada servicio externo se llama desde una única función: CoinGecko (`load()`, `coinHist()`), Finnhub (`fhGet()`), Yahoo (`yahooGet()`, solo en la APK).
+4. **Red solo para precios y datos públicos.** Cada servicio externo se llama desde una única función: CoinGecko (`load()`, `coinHist()`), Finnhub (`fhGet()`), Yahoo (`yahooGet()`, solo en la APK) y logos (`logoUrls()`: Parqet, Financial Modeling Prep y el logo de Finnhub, por ese orden).
 5. **Guardar archivos con una sola función: `saveFile()`.** En la web descarga; en la APK escribe en la caché y abre «Compartir».
 6. **La contraseña siempre sirve para entrar.** La huella es un extra: en la web, WebAuthn (modos `prf` y `gate`); en la APK, el complemento NativeBiometric (modo `native`).
 7. **Enlaces externos.** Los `target="_blank"` se abren en el navegador del sistema en la APK (lo hace un manejador de clics al final del script).
@@ -26,15 +26,24 @@ Si algo nuevo choca con estas reglas, se avisa antes de hacerlo.
 - `NATIVE` (al principio del script) dice si la app corre dentro de la APK; `plugin(nombre)` da el complemento nativo o `null` en la web.
 - `scripts/web.mjs` prepara `www/` (lo que va dentro de la APK): copia la app sin `sw.js`, añade `capacitor.js` y registra los complementos `App`, `Filesystem`, `Share` y `NativeBiometric`. El `index.html` del repo no se toca.
 - **Datos de Yahoo en la APK:** `yahooEU()` (precios de los ETFs europeos, como `data/precios.json`), `yahooHist()` (S&P 500 y euro a 10 años y composición de los índices, como `data/historico.json`; se guarda un día en `localStorage` porque es público) y `yahooStock()` (histórico de cada posición, como la antigua rama `datos`). Todo pasa por `yahooGet()` con `CapacitorHttp` (HTTP nativo, sin CORS). Yahoo rechaza los user-agent de navegador completos: se usa `Mozilla/5.0`. La composición de los fondos necesita cookie y «crumb» (`yahooAuth()`).
+- **Acciones de EE. UU. en la APK sin clave de Finnhub:** `usSrc()` devuelve `"fh"` (Finnhub, si hay clave), `"yh"` (Yahoo, en la APK) o `""`. Con Yahoo: cotizaciones de todas las posiciones en una llamada (`yahooQuotes()`, `/v7/finance/quote`), buscador (`/v1/finance/search`) y nombre, tipo y sector (`quoteSummary` con `assetProfile`; `sectorOf()` entiende los sectores de Yahoo). La clave de Finnhub es opcional en la APK.
 - **En la web** se siguen usando `repoFetch()` (`data/*.json`) y la rama `datos`; ya no se actualizan, porque los robots de `.github/workflows` eran de GitHub Actions.
 - **Huella nativa:** se guarda un secreto en el almacén seguro de Android con `accessControl` biométrico; solo sale tras verificar la huella y con él se cifra una copia de la clave de datos (`REC.b`, modo `native`).
-- **Versión:** `android/app/build.gradle` usa `BITBUCKET_BUILD_NUMBER` como `versionCode`, que siempre crece.
+- **Versión:** `android/app/build.gradle` usa `BITBUCKET_BUILD_NUMBER` como `versionCode` y `scripts/web.mjs` la escribe en `#appVer`. Al compilar a mano hay que pasar el siguiente número (la última publicada está en *Downloads*: `jxxvault-N.apk`). Nunca repetir ni bajar el número.
 - **Firma:** `firma/jxxvault.p12`, con la contraseña en la variable segura de Pipelines `JXX_KEYSTORE_PASSWORD`. Sin ella, el pipeline falla a propósito.
+
+## Datos que guarda la app (todo en `state`, cifrado, y en la copia de seguridad)
+
+Campos añadidos con el tiempo (las copias antiguas siguen funcionando porque todos son opcionales):
+- `banks`: cuentas de Efectivo `{id, name, amount, cur}`; `q.fiat`/`fiatCur` guardan la suma para versiones anteriores.
+- En cada gasto: `n` (nombre que le pone la persona; `desc` es el del extracto y sirve para reconocer el comercio), `my` (su parte del importe, si pagó también por otros) y `t: "MANUAL"` para los apuntados a mano (id `m…`).
+- `gBud`: presupuesto mensual por categoría, en euros.
+- `target`: reparto objetivo en % por tipo de activo (suma 100; sin la fianza).
 
 ## Compilar
 
 - **En Bitbucket:** `bitbucket-pipelines.yml`. Se lanza solo al cambiar la app en `main` (no con cambios de documentación) y a mano con el pipeline personalizado `apk`. La APK queda en la pestaña *Artifacts* y, si existe `BB_DOWNLOADS_TOKEN`, en *Downloads*.
-- **En local:** Node 22+, JDK 21 y Android SDK 36 (`ANDROID_HOME`). `npm ci`, y luego `JXX_KEYSTORE_PASSWORD=… npm run apk`.
+- **En local (lo habitual):** Node 22+, JDK 21 y Android SDK 36 (`ANDROID_HOME`). `npm ci`, y luego `BITBUCKET_BUILD_NUMBER=<siguiente> JXX_KEYSTORE_PASSWORD=… npm run apk`. La contraseña de firma la guarda la persona; pídesela de forma segura, nunca en el chat. La APK sale en `android/app/build/outputs/apk/release/` y se sube a *Downloads* como `jxxvault-N.apk`.
 - Tras cambiar `capacitor.config.json` o los complementos: `npm run sync`.
 - Iconos: se generan desde `assets/` con `npx @capacitor/assets generate --android --assetPath assets`.
 

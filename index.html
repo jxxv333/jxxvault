@@ -151,6 +151,8 @@ h3{margin:0;font-size:15px;font-weight:600}
 .logo{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;overflow:hidden;flex:none;font-weight:600;font-size:11.5px;letter-spacing:.01em;
   color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--c) 25%,transparent)}
 .logo img{width:100%;height:100%;object-fit:contain;background:#fff;padding:5px}
+.logo img.full{object-fit:cover;padding:0;background:transparent}
+.logo.img{border-color:transparent}
 .logo.lg{width:52px;height:52px;border-radius:14px;font-size:14px}
 .pbtns{display:flex;gap:8px;flex-wrap:wrap}
 .add{border:1px dashed color-mix(in srgb,var(--brass) 60%,var(--line));background:transparent;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:600;color:var(--brass);cursor:pointer;flex:none}
@@ -253,6 +255,19 @@ dialog.sheet[open]{animation:rise .22s ease-out}
 .vsr .trk{grid-column:1/-1;height:10px;border-radius:5px;background:var(--soft);overflow:hidden}
 .vsr .trk i{display:block;height:100%;border-radius:5px}
 .verdict{font-family:var(--serif);font-size:22px;line-height:1.2;margin:0}
+.tgs{display:flex;flex-direction:column;gap:12px}
+.tg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;font-size:13.5px}
+.tg .n{display:flex;align-items:center;gap:8px;font-weight:600;min-width:0}
+.tg .p{text-align:right;color:var(--muted);white-space:nowrap}
+.tg .p b{color:var(--ink);font-weight:600}
+.tg .trk{grid-column:1/-1;position:relative;height:8px;border-radius:4px;background:var(--soft)}
+.tg .trk i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.tg .trk em{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink);border-radius:1px}
+.tg .x{grid-column:1/-1;font-size:12px;color:var(--muted);margin-top:-1px}
+.tplan{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.tplan .inline .field{max-width:170px}
+.tsum{font-size:13px;color:var(--muted)}
+.tsum.bad{color:var(--down)}
 
 .movers{display:flex;flex-direction:column;gap:6px}
 .mv{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13.5px;border:0;background:transparent;padding:3px 0;text-align:left;cursor:pointer;width:100%}
@@ -326,6 +341,16 @@ dialog.sheet[open]{animation:rise .22s ease-out}
 .gpick button{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:transparent;border-radius:10px;padding:9px 10px;font-size:13px;font-weight:600;text-align:left;cursor:pointer;color:var(--ink)}
 .gpick button[aria-checked="true"]{border-color:var(--brass);background:color-mix(in srgb,var(--brass-fill) 16%,transparent)}
 .steps{padding-left:20px;margin:0;display:flex;flex-direction:column;gap:4px}
+.hlinks{display:inline-flex;align-items:center;gap:14px}
+.hlinks .tlink{font-size:13.5px}
+.gc .p small{font-weight:500;color:var(--muted);font-size:12px}
+.gc .x b{font-weight:600}
+.gbud{display:flex;flex-direction:column;gap:10px}
+.gb{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:2px 10px;align-items:center;font-size:14px}
+.gb .n{display:flex;align-items:center;gap:8px;font-weight:600;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.gb .x{grid-column:1/-1;font-size:12px;color:var(--muted)}
+.gb .field input{font-size:15px;padding:8px 10px}
+#gFixTot{font-weight:600;font-size:14px;color:var(--muted)}
 .kv small{color:var(--muted);font-size:12px}
 
 /* Ingresos */
@@ -488,6 +513,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
   <main class="tab" id="tab-analisis" hidden>
     <section class="card" id="cBench"></section>
     <section class="card" id="cDist"></section>
+    <section class="card" id="cTarget"></section>
     <section class="card" id="cMovers"></section>
     <section class="card" id="cSect"></section>
     <section class="card" id="cXray"></section>
@@ -511,16 +537,17 @@ body.locked .wrap,body.locked .tabbar{display:none}
         <li>Elige formato Excel (o CSV) y el periodo, y descárgalo.</li>
         <li>Aquí, toca Importar extracto y elige ese archivo.</li>
       </ol>
-      <div class="actions" style="justify-content:flex-start"><button type="button" class="btn primary" data-gimp>Importar extracto</button></div>
-      <p class="muted">El archivo se lee en tu móvil y los gastos se guardan cifrados con el resto de tus datos.</p>
+      <div class="actions" style="justify-content:flex-start"><button type="button" class="btn primary" data-gimp>Importar extracto</button><button type="button" class="btn" data-gadd>Apuntar un gasto</button></div>
+      <p class="muted">El archivo se lee en tu móvil y los gastos se guardan cifrados con el resto de tus datos. Lo que pagas en efectivo o con otra tarjeta lo puedes apuntar a mano.</p>
     </section>
     <div class="tab" id="gBody">
       <section class="hero" aria-live="polite"><p class="hl">Gastado</p><div class="big" id="gTotal">—</div><p class="gsub" id="gSub"></p></section>
       <section class="card gpend" id="gPend" hidden><p class="lead" id="gPendT"></p><div class="actions" style="justify-content:flex-start"><button type="button" class="btn primary" id="gPendBtn">Clasificar ahora</button></div></section>
       <div class="kv" id="gCmp"></div>
-      <section class="card"><div class="card-h"><h2>Por categoría</h2><button type="button" class="tlink" id="gEditCats" style="font-size:13.5px">Editar categorías</button></div><div class="gcats" id="gCats"></div></section>
+      <section class="card"><div class="card-h"><h2>Por categoría</h2><span class="hlinks"><button type="button" class="tlink" id="gBudBtn">Presupuestos</button><button type="button" class="tlink" id="gEditCats">Categorías</button></span></div><div class="gcats" id="gCats"></div></section>
       <section class="card" id="gTopCard"><h2>Dónde más gastas</h2><div class="kv" id="gTop"></div></section>
-      <div class="sec-h"><h2 id="gListH">Todos los gastos</h2><button type="button" class="tlink" id="gClear" hidden>Ver todos</button></div>
+      <section class="card" id="gFixCard" hidden><div class="card-h"><h2>Gastos fijos</h2><span class="num" id="gFixTot"></span></div><div class="kv" id="gFix"></div><p class="muted" id="gFixNote"></p></section>
+      <div class="sec-h"><h2 id="gListH">Todos los gastos</h2><span class="hlinks"><button type="button" class="tlink" id="gClear" hidden>Ver todos</button><button type="button" class="add" data-gadd>+ Gasto</button></span></div>
       <ul class="list" id="gList"></ul>
       <button type="button" class="tlink" id="gExcl" hidden></button>
       <div class="actions" style="justify-content:flex-start"><button type="button" class="btn" data-gimp>Importar extracto nuevo</button></div>
@@ -603,7 +630,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
         <input type="file" id="importFile" accept="application/json,.json" hidden>
       </div>
       <p class="muted" id="backupMsg" hidden></p>
-      <p class="muted" id="appVer" style="font-size:12px">Jxxvault 2.0 · 7 nov 2026</p>
+      <p class="muted" id="appVer" style="font-size:12px">Jxxvault · versión web</p>
     </section>
   </main>
 </div>
@@ -659,18 +686,18 @@ body.locked .wrap,body.locked .tabbar{display:none}
 
   /* ETFs europeos con precio de Yahoo (vía data/precios.json). ix = índice cuya composición se usa en «Exposición real». */
   var EU_CAT = {
-    VUAA:{n:"Vanguard S&P 500 UCITS ETF Acc", ix:"SPY"},
-    VUSA:{n:"Vanguard S&P 500 UCITS ETF Dist", ix:"SPY"},
-    SXR8:{n:"iShares Core S&P 500 UCITS ETF Acc", ix:"SPY"},
-    EUNL:{n:"iShares Core MSCI World UCITS ETF Acc", ix:"URTH"},
-    XDWD:{n:"Xtrackers MSCI World UCITS ETF 1C", ix:"URTH"},
-    VWCE:{n:"Vanguard FTSE All-World UCITS ETF Acc", ix:"VT"},
-    VGWL:{n:"Vanguard FTSE All-World UCITS ETF Dist", ix:"VT"},
-    EQQQ:{n:"Invesco EQQQ Nasdaq-100 UCITS ETF", ix:"QQQ"},
-    SXRV:{n:"iShares Nasdaq 100 UCITS ETF Acc", ix:"QQQ"},
-    QDVE:{n:"iShares S&P 500 Information Technology UCITS ETF", ix:"XLK"},
-    IS3N:{n:"iShares Core MSCI EM IMI UCITS ETF Acc", ix:"EEM"},
-    "4GLD":{n:"Xetra-Gold", ix:null}
+    VUAA:{n:"Vanguard S&P 500 UCITS ETF Acc", ix:"SPY", isin:"IE00BFMXXD54"},
+    VUSA:{n:"Vanguard S&P 500 UCITS ETF Dist", ix:"SPY", isin:"IE00B3XXRP09"},
+    SXR8:{n:"iShares Core S&P 500 UCITS ETF Acc", ix:"SPY", isin:"IE00B5BMR087"},
+    EUNL:{n:"iShares Core MSCI World UCITS ETF Acc", ix:"URTH", isin:"IE00B4L5Y983"},
+    XDWD:{n:"Xtrackers MSCI World UCITS ETF 1C", ix:"URTH", isin:"IE00BJ0KDQ92"},
+    VWCE:{n:"Vanguard FTSE All-World UCITS ETF Acc", ix:"VT", isin:"IE00BK5BQT80"},
+    VGWL:{n:"Vanguard FTSE All-World UCITS ETF Dist", ix:"VT", isin:"IE00B3RBWM25"},
+    EQQQ:{n:"Invesco EQQQ Nasdaq-100 UCITS ETF", ix:"QQQ", isin:"IE0032077012"},
+    SXRV:{n:"iShares Nasdaq 100 UCITS ETF Acc", ix:"QQQ", isin:"IE00B53SZB19"},
+    QDVE:{n:"iShares S&P 500 Information Technology UCITS ETF", ix:"XLK", isin:"IE00B3WJKG14"},
+    IS3N:{n:"iShares Core MSCI EM IMI UCITS ETF Acc", ix:"EEM", isin:"IE00BKM4GZ66"},
+    "4GLD":{n:"Xetra-Gold", ix:null, isin:"DE000A0S9GB0"}
   };
   var ALIAS = {CSPX:"SXR8", IWDA:"EUNL", SWDA:"EUNL", VWRL:"VGWL", VWRA:"VWCE", CNDX:"SXRV", EIMI:"IS3N", IUIT:"QDVE"};   // mismo fondo en otra bolsa
   var US_IX = {SPY:"SPY",VOO:"SPY",IVV:"SPY",SPLG:"SPY",QQQ:"QQQ",QQQM:"QQQ",URTH:"URTH",VT:"VT",XLK:"XLK",VGT:"XLK",EEM:"EEM"};
@@ -700,7 +727,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
 
   /* ---------- state ---------- */
   var state = {q:{spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}, fiatCur:"EUR", cur:"EUR", income:[], snaps:{}, days:{}, tab:"cartera",
-               pos:[], fh:"", cost:{}, tx:[], imp:null, priv:false, pview:"total", dview:"cls", range:"30", gastos:[], gRules:{}, gImp:null, gCats:[], aOrder:[], banks:[]};
+               pos:[], fh:"", cost:{}, tx:[], imp:null, priv:false, pview:"total", dview:"cls", range:"30", gastos:[], gRules:{}, gImp:null, gCats:[], aOrder:[], banks:[], gBud:{}, target:{}};
   // posiciones: {id, sym, kind:"etf"|"stock", q, name, avg (precio medio en su moneda), ccy, cEur (coste total en € con el cambio de cada compra), logo, ind, ctry, meta}
   function cleanPos(list){ return (Array.isArray(list)?list:[]).filter(function(p){return p&&isSym(p.sym)&&isFinite(p.q)&&p.q>0})
     .map(function(p){
@@ -753,7 +780,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
     if(saved.pview==="day"||saved.pview==="total") state.pview=saved.pview;
     if(saved.dview==="pos"||saved.dview==="cls") state.dview=saved.dview;
     if(["7","30","90","365","all"].indexOf(saved.range)>-1) state.range=saved.range;
-    state.gastos=cleanGastos(saved.gastos); state.gRules=cleanGRules(saved.gRules); state.gCats=cleanGCats(saved.gCats);
+    state.gastos=cleanGastos(saved.gastos); state.gRules=cleanGRules(saved.gRules); state.gCats=cleanGCats(saved.gCats); state.gBud=cleanGBud(saved.gBud); state.target=cleanTarget(saved.target);
     if(saved.gImp&&typeof saved.gImp==="object") state.gImp={at:+saved.gImp.at||0,file:str(saved.gImp.file,80),from:isDay(saved.gImp.from)?saved.gImp.from:"",to:isDay(saved.gImp.to)?saved.gImp.to:"",n:+saved.gImp.n||0};
     if(TABS.indexOf(saved.tab)>-1) state.tab=saved.tab;
     state.aOrder=cleanAOrder(saved.aOrder);
@@ -764,7 +791,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
     return ASSETS.slice().sort(function(a,b){ var i=o.indexOf(a.key), j=o.indexOf(b.key); return (i<0?99+ASSETS.indexOf(a):i)-(j<0?99+ASSETS.indexOf(b):j); }); }
   function stateData(){ syncFiat(); return {banks:state.banks,q:state.q,fiatCur:state.fiatCur,cur:state.cur,income:state.income,snaps:state.snaps,days:state.days,tab:state.tab,
     pos:state.pos,fh:state.fh,cost:state.cost,tx:state.tx,imp:state.imp,priv:state.priv,pview:state.pview,dview:state.dview,range:state.range,
-    gastos:state.gastos,gRules:state.gRules,gImp:state.gImp,gCats:state.gCats,aOrder:state.aOrder}; }
+    gastos:state.gastos,gRules:state.gRules,gImp:state.gImp,gCats:state.gCats,gBud:state.gBud,target:state.target,aOrder:state.aOrder}; }
   function save(){
     if(!DEK||!REC) return saveQ;
     var text=JSON.stringify(stateData()), dek=DEK, rec=REC;
@@ -975,6 +1002,8 @@ body.locked .wrap,body.locked .tabbar{display:none}
 
   /* ---------- acciones y ETFs (precios de Finnhub) ---------- */
   var FH="https://finnhub.io/api/v1", stocks={}, stkErr="", stkBusy=false, metaTried={};
+  // fuente de las acciones de EE. UU.: Finnhub si hay clave; en la APK, si no, Yahoo (sin clave)
+  function usSrc(){ return state.fh?"fh":NATIVE?"yh":""; }
   function spxRef(){ var c=market&&market.by[SPX_ID]; return c&&typeof c.price==="number"?{price:c.price,pct:c.pct,spark:c.spark,proxy:true}:null; }
   function quoteOf(sym){
     if(EU[sym]&&EU[sym].price>0) return euQuote(sym,EU[sym]);
@@ -985,6 +1014,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
     if(!qt) return null;
     if(qt.eu) return {n:"Yahoo",t:qt.t*1000,txt:"Yahoo · "+hm(qt.t*1000)+(qt.est?" ≈ S&P 500 ahora":""),
       long:"Yahoo Finance ("+(qt.y||"bolsa europea")+"), precio de las "+hm(qt.t*1000)+(qt.est?". Desde entonces se ajusta con el S&P 500 en directo (≈)":"")};
+    if(qt.yh){ var ty=qt.t>0?qt.t*1000:qt.at; return {n:"Yahoo",t:ty,txt:"Yahoo · "+hm(ty),long:"Yahoo Finance, último precio "+(ty&&new Date(ty).toDateString()===new Date().toDateString()?"a las ":"el ")+hm(ty)}; }
     if(qt.proxy) return {n:"CoinGecko",t:market&&market.at,txt:"CoinGecko (ref.) · "+hm(market&&market.at),long:"CoinGecko, precio de referencia del S&P 500 (sin clave de Finnhub)"};
     var t=qt.t>0?qt.t*1000:qt.at;
     return {n:"Finnhub",t:t,txt:"Finnhub · "+hm(t),long:"Finnhub, último precio negociado "+(t&&new Date(t).toDateString()===new Date().toDateString()?"a las ":"el ")+hm(t)};
@@ -1167,8 +1197,17 @@ body.locked .wrap,body.locked .tabbar{display:none}
   function lookupMeta(sym){
     var cat=EU_CAT[sym];
     if(cat){ state.pos.forEach(function(p){ if(p.sym===sym&&!p.meta){ if(!p.name) p.name=cat.n; p.kind="etf"; p.meta=1; } }); return; }
-    if(!state.fh||metaTried[sym]) return; metaTried[sym]=1;
+    if(!usSrc()||metaTried[sym]) return; metaTried[sym]=1;
     function apply(fn){ var ch=false; state.pos.forEach(function(p){ if(p.sym===sym){ fn(p); p.meta=1; ch=true; } }); if(ch){ save(); render(); } }
+    if(usSrc()==="yh"){   // Yahoo: nombre, tipo y sector
+      yahooGet("/v10/finance/quoteSummary/"+encodeURIComponent(sym.replace(/\./g,"-"))+"?modules=assetProfile,price,quoteType",true).then(function(j){
+        var r=j&&j.quoteSummary&&j.quoteSummary.result&&j.quoteSummary.result[0]; if(!r) throw new Error("vacío");
+        var pr=r.price||{}, ap=r.assetProfile||{}, qt=r.quoteType||{};
+        apply(function(p){ var n=pr.longName||pr.shortName; if(!p.name&&n) p.name=nice(n);
+          if(/ETF|FUND/i.test(qt.quoteType||pr.quoteType||"")) p.kind="etf"; if(ap.sector) p.ind=str(ap.sector,48); });
+      }).catch(function(){ metaTried[sym]=0; });
+      return;
+    }
     fhGet("/stock/profile2?symbol="+encodeURIComponent(sym)).then(function(j){
       if(j&&j.ticker){ apply(function(p){ if(!p.name&&j.name) p.name=nice(j.name); if(typeof j.logo==="string"&&/^https:\/\//.test(j.logo)) p.logo=j.logo;
         if(j.finnhubIndustry) p.ind=str(j.finnhubIndustry,48); if(j.country) p.ctry=str(j.country,4); }); return; }
@@ -1178,12 +1217,29 @@ body.locked .wrap,body.locked .tabbar{display:none}
       });
     }).catch(function(e){ if(!(e&&e.key)) metaTried[sym]=0; });
   }
+  // en la APK sin clave de Finnhub: todas las cotizaciones de EE. UU. de Yahoo en una sola llamada
+  function yahooQuotes(syms){
+    var bySym={}; syms.forEach(function(s){ bySym[s.replace(/\./g,"-")]=s; });
+    return yahooGet("/v7/finance/quote?symbols="+encodeURIComponent(Object.keys(bySym).join(","))+"&fields=regularMarketPrice,regularMarketChangePercent,regularMarketTime,currency",true).then(function(j){
+      var res=j&&j.quoteResponse&&Array.isArray(j.quoteResponse.result)?j.quoteResponse.result:[], got={};
+      res.forEach(function(q){ var s=bySym[q.symbol]; if(!s||!(q.regularMarketPrice>0)||(q.currency&&q.currency!=="USD")) return; got[s]=1;
+        stocks[s]={price:+q.regularMarketPrice,pct:typeof q.regularMarketChangePercent==="number"?q.regularMarketChangePercent:null,at:Date.now(),t:+q.regularMarketTime||0,yh:true}; });
+      syms.forEach(function(s){ if(!got[s]&&!(stocks[s]&&stocks[s].price>0)) stocks[s]={missing:true,at:Date.now()}; });
+    });
+  }
   function loadStocks(){
-    if(!state.fh||stkBusy) return;
+    if(!usSrc()||stkBusy) return;
     var syms=[];
-    state.pos.forEach(function(p){ if(!p.meta) lookupMeta(p.sym); if(EU[p.sym]) return; if(syms.indexOf(p.sym)<0) syms.push(p.sym); });
+    state.pos.forEach(function(p){ if(!p.meta) lookupMeta(p.sym); if(EU[p.sym]||(NATIVE&&EU_Y[p.sym])) return; if(syms.indexOf(p.sym)<0) syms.push(p.sym); });   // en la APK los ETFs europeos van por yahooEU()
     if(syms.indexOf("SPY")<0) syms.push("SPY");   // referencia para los ETFs europeos, la foto diaria y la comparación
     stkBusy=true; var fail=null;
+    if(usSrc()==="yh"){
+      yahooQuotes(syms).catch(function(e){ fail=e||{}; }).then(function(){
+        stkErr=!fail?"":fail.busy?"busy":"net"; stkBusy=false; render();
+        if(!spxSpark){ sparkTried=0; loadSpxSpark(); }
+      });
+      return;
+    }
     Promise.all(syms.map(function(s){
       return fhGet("/quote?symbol="+encodeURIComponent(s)).then(function(j){
         if(j&&j.c>0) stocks[s]={price:+j.c,pct:typeof j.dp==="number"?j.dp:null,at:Date.now(),t:+j.t||0};
@@ -1198,8 +1254,10 @@ body.locked .wrap,body.locked .tabbar{display:none}
   /* ---------- sectores ---------- */
   var SECT_ES={technology:"Tecnología",communication_services:"Comunicaciones",consumer_cyclical:"Consumo cíclico",consumer_defensive:"Consumo básico",
     financial_services:"Financiero",healthcare:"Salud",industrials:"Industria",energy:"Energía",basic_materials:"Materiales",utilities:"Servicios públicos",realestate:"Inmobiliario"};
+  var YSECT={"technology":"technology","communication services":"communication_services","consumer cyclical":"consumer_cyclical","consumer defensive":"consumer_defensive",
+    "financial services":"financial_services","healthcare":"healthcare","industrials":"industrials","energy":"energy","utilities":"utilities","real estate":"realestate","basic materials":"basic_materials"};
   function sectorOf(ind){
-    var s=String(ind||"");
+    var s=String(ind||""); if(YSECT[s.toLowerCase()]) return YSECT[s.toLowerCase()];   // sector tal como lo da Yahoo
     if(/semicond|technolog|software|it services|electronic|computer|internet/i.test(s)) return "technology";
     if(/media|communic|telecom|entertainment|interactive/i.test(s)) return "communication_services";
     if(/retail|automobile|hotel|restaurant|leisure|textile|apparel|luxury|consumer durables|household durables|distributors|diversified consumer/i.test(s)) return "consumer_cyclical";
@@ -1238,13 +1296,31 @@ body.locked .wrap,body.locked .tabbar{display:none}
     return {items:items,tot:tot,chg:chg,gain:gain,cost:cost,missCost:missCost,miss:miss,eq:eq,priced:priced};
   }
 
-  /* ---------- logos ---------- */
+  /* ---------- logos ----------
+     Parqet (icono cuadrado; los ETFs europeos por ISIN, con el logo de su gestora), si no Financial Modeling Prep, si no el de Finnhub
+     y, si ninguno carga, las siglas. Todas las direcciones de logos salen de logoUrls() (CLAUDE.md, regla 4). */
+  function logoUrls(p){
+    var sym=String(p.sym||"").toUpperCase(), cat=EU_CAT[sym]||EU_CAT[ALIAS[sym]], y=sym.replace(/\./g,"-"), out=[];
+    if(!sym) return out;
+    if(cat&&cat.isin) out.push({u:"https://assets.parqet.com/logos/isin/"+cat.isin+"?format=png",full:true});
+    else out.push({u:"https://assets.parqet.com/logos/symbol/"+encodeURIComponent(y)+"?format=png",full:true});
+    out.push({u:"https://financialmodelingprep.com/image-stock/"+encodeURIComponent(cat?y+".DE":y)+".png"});
+    if(p.logo) out.push({u:p.logo});
+    return out;
+  }
+  var logoOk={};   // qué fuente funcionó para cada símbolo (en esta sesión), para no repetir intentos fallidos
   function logoNode(p,big){
-    var s=document.createElement("span"), mono=(p.sym||"?").slice(0,5);
+    var s=document.createElement("span"), mono=(p.sym||"?").slice(0,5), urls=logoUrls(p), i=logoOk[p.sym]||0;
     s.className="logo"+(big?" lg":""); s.style.setProperty("--c","var("+(p.kind==="etf"?"--c-etf":"--c-stock")+")"); s.textContent=mono;
     if(mono.length>=4) s.style.fontSize=big?(mono.length>4?"12px":"13px"):(mono.length>4?"9px":"10.5px");
-    if(p.logo){ var img=new Image(); img.alt=""; img.loading="lazy"; img.referrerPolicy="no-referrer"; img.decoding="async";
-      img.onload=function(){ s.textContent=""; s.appendChild(img); }; img.onerror=function(){ img.remove(); }; img.src=p.logo; }
+    function next(){
+      if(i>=urls.length){ logoOk[p.sym]=urls.length; return; }
+      var src=urls[i], img=new Image(); img.alt=""; img.referrerPolicy="no-referrer"; img.decoding="async"; if(src.full) img.className="full";
+      img.onload=function(){ if(img.naturalWidth<8){ i++; next(); return; } logoOk[p.sym]=i; s.textContent=""; s.appendChild(img); s.classList.add("img"); };
+      img.onerror=function(){ i++; next(); };
+      img.src=src.u;
+    }
+    next();
     return s;
   }
 
@@ -1338,7 +1414,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
     if(!n) sub.innerHTML='<span class="q hint">Toca para añadir o importar</span>';
     else sub.innerHTML='<span>'+n+(n===1?" posición":" posiciones")+'</span>'+(anyCost?'<span>'+gainSpan(g,c>0?g/c*100:null,false,true)+'</span>':'');
     v.textContent=!n?money(0,2):(any?money(val,2):"—");
-    if(n&&miss&&!any){ pill.className="pill warn"; pill.textContent=!state.fh?"Falta la clave":"Cargando…"; }
+    if(n&&miss&&!any){ pill.className="pill warn"; pill.textContent=!usSrc()?"Falta la clave":"Cargando…"; }
     else if(any){ var p=val-ch>0?ch/(val-ch)*100:0; pill.className=pillCls(p); pill.textContent=pct(p)+" hoy"; }
     else { pill.className="pill flat"; pill.textContent="—"; }
     var srcs=[], last=0; b.items.forEach(function(it){ if(it.type!=="pos") return; var s=qSrc(it.qt); if(!s) return; if(srcs.indexOf(s.n)<0) srcs.push(s.n); if(s.t>last) last=s.t; });
@@ -1366,16 +1442,17 @@ body.locked .wrap,body.locked .tabbar{display:none}
       el.querySelector(".v").textContent=it.val==null?"—":money(it.val,2);
       var pill=el.querySelector(".pill");
       if(!qt&&s&&s.missing){ pill.className="pill down"; pill.textContent="No encontrado"; }
-      else if(!qt){ pill.className="pill warn"; pill.textContent=state.fh?(stkErr?"Sin precio":"Cargando…"):"Falta la clave"; }
+      else if(!qt){ pill.className="pill warn"; pill.textContent=usSrc()?(stkErr?"Sin precio":"Cargando…"):"Falta la clave"; }
       else if(view==="total"){ if(it.gp!=null){ pill.className=pillCls(it.gp); pill.textContent=pct(it.gp,2); } else { pill.className="pill flat"; pill.textContent="Sin precio medio"; } }
       else { pill.className=pillCls(it.dp); pill.textContent=it.dp==null?"—":pct(it.dp)+(qt.proxy?" 24 h":""); }
       el.querySelector(".srow").addEventListener("click",function(){ openPos(p); });
       ul.appendChild(el);
     });
-    li.querySelector(".keybox").hidden=!!state.fh&&stkErr!=="key";
+    li.querySelector(".keybox").hidden=!!usSrc()&&stkErr!=="key";
     if(stkErr==="key"){ li.querySelector(".keybox p").textContent="Finnhub ya no acepta la clave guardada. Pon una clave válida."; }
     var notes=[];
-    if(state.fh) notes.push(stkErr==="busy"?"Finnhub pide esperar un poco; reintento en un minuto.":stkErr==="net"?"Finnhub no responde; se muestran los últimos precios.":"Precios de EE. UU.: Finnhub, en directo.");
+    var srcN=usSrc()==="yh"?"Yahoo":"Finnhub";
+    if(usSrc()) notes.push(stkErr==="busy"?srcN+" pide esperar un poco; reintento en un minuto.":stkErr==="net"?srcN+" no responde; se muestran los últimos precios.":"Precios de EE. UU.: "+srcN+", en directo.");
     var eus=rows.filter(function(it){return it.qt&&it.qt.eu});
     if(eus.length){ var e=EU[eus[0].p.sym], old=Date.now()/1000-e.t>4*86400;
       notes.push(eus.map(function(it){return it.p.sym}).join(", ")+": Yahoo ("+(e.y||"Europa")+"), último precio "+when(e.t*1000)+"."+(eus.some(function(it){return it.qt.est})?" Desde entonces, ≈ ajustado con el S&P 500.":"")+(old?" Hace días que no llega un precio nuevo: revisa Actions en GitHub.":"")); }
@@ -1564,7 +1641,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
   }
   function posSeries(p,range){
     return stockHist(p.sym).then(function(h){
-      if(!h) return {err:hCache["s:"+p.sym]?(NATIVE?"Yahoo no tiene histórico de "+p.sym+".":"Todavía no hay histórico de "+p.sym+". Lo publica el robot «Históricos» de GitHub; si es una acción poco común, puede no estar en su catálogo."):"No se pudo descargar el histórico. Inténtalo en un momento."};
+      if(!h) return {err:hCache["s:"+p.sym]?(NATIVE?"Yahoo no tiene histórico de "+p.sym+".":"No hay histórico de "+p.sym+" en la web. En la app de Android se pide a Yahoo."):"No se pudo descargar el histórico. Inténtalo en un momento."};
       var w=histWindow(h,range), pts=[]; w.t.forEach(function(t,i){ var v=toCur(w.v[i],h.cur,t); if(v!=null) pts.push({t:t,v:v}); });
       var qt=quoteOf(p.sym); if(qt&&qt.price>0) pts.push({t:Date.now(),v:conv(qt.price,"USD")});
       return {pts:pts,hourly:w.hourly,note:"Histórico de Yahoo Finance ("+(range==="1"||range==="7"?"por horas":"cierre de cada día")+"), actualizado "+hm(h.at)+". El último punto es el precio actual."};
@@ -1713,7 +1790,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
       '<div class="two"><div class="fl"><label for="p-q">Nº de acciones</label><div class="field"><input id="p-q" inputmode="decimal" autocomplete="off" placeholder="10"></div></div>'+
       '<div class="fl"><label for="p-avg">Precio medio</label><div class="field"><input id="p-avg" inputmode="decimal" autocomplete="off" placeholder="Opcional"><span class="unit" id="p-unit">$</span></div></div></div>'+
       '<div class="fl"><span>Tipo</span><div class="seg" data-k="stock" role="group" aria-label="Tipo"><button type="button" data-v="stock" aria-pressed="true">Acción</button><button type="button" data-v="etf" aria-pressed="false">ETF</button></div></div>'+
-      (state.fh?'':'<p class="muted">Sin la clave de Finnhub solo aparecen los ETFs europeos. <button type="button" class="tlink" data-key>Poner la clave</button></p>');
+      (usSrc()?'':'<p class="muted">Sin la clave de Finnhub solo aparecen los ETFs europeos. <button type="button" class="tlink" data-key>Poner la clave</button></p>');
     var f=openSheet({title:"Añadir acción o ETF",body:body,saveLabel:"Añadir",onSave:function(f){
       var sym=(picked&&picked.sym)||"", typed=f.querySelector("#p-sym").value.trim().toUpperCase();
       if(!sym&&(EU_CAT[typed]||EU_CAT[ALIAS[typed]])) sym=EU_CAT[typed]?typed:ALIAS[typed];
@@ -1775,9 +1852,17 @@ body.locked .wrap,body.locked .tabbar{display:none}
       function rank(s){ return s.sym===Q?0:s.sym.indexOf(Q)===0?1:(s.name||"").toUpperCase().indexOf(Q)===0?2:3; }
       all.sort(function(a,b){ return rank(a)-rank(b)||a.sym.length-b.sym.length; });
       sugList=all.slice(0,8); sugIdx=sugList.length?0:-1; drawSug();
-      sugMsg(sugList.length?"":!state.fh?"Sin la clave de Finnhub solo puedo buscar ETFs europeos.":"No encuentro nada con «"+q+"». Prueba con el nombre de la empresa.");
+      sugMsg(sugList.length?"":!usSrc()?"Sin la clave de Finnhub solo puedo buscar ETFs europeos.":"No encuentro nada con «"+q+"». Prueba con el nombre de la empresa.");
     }
-    if(!state.fh){ finish([]); return; }
+    if(!usSrc()){ finish([]); return; }
+    if(usSrc()==="yh"){   // buscador de Yahoo: solo acciones y ETFs que cotizan en EE. UU. (en dólares)
+      sugMsg("Buscando…");
+      yahooGet("/v1/finance/search?q="+encodeURIComponent(q)+"&quotesCount=12&newsCount=0&listsCount=0").then(function(j){
+        finish((j&&Array.isArray(j.quotes)?j.quotes:[]).filter(function(r){ return r&&/^(EQUITY|ETF)$/.test(r.quoteType||"")&&typeof r.symbol==="string"&&/^[A-Z0-9-]{1,10}$/.test(r.symbol)&&/^(NMS|NYQ|NGM|NCM|ASE|PCX|BTS|NAS|NYS|NIM)$/.test(r.exchange||""); })
+          .map(function(r){ var sym=r.symbol.replace(/-/g,"."); return {sym:sym,name:nice(r.longname||r.shortname||sym),kind:r.quoteType==="ETF"?"etf":"stock",have:!!have[sym]}; }));
+      }).catch(function(){ finish([]); if(seq===sugSeq) sugMsg("No se pudo buscar ahora mismo. Revisa la conexión."); });
+      return;
+    }
     sugMsg("Buscando…");
     fhGet("/search?q="+encodeURIComponent(q)+"&exchange=US").then(function(j){
       finish((j&&Array.isArray(j.result)?j.result:[]).filter(function(r){ return r&&isSym(r.symbol)&&!/warrant|right|unit|preferred|bond/i.test(r.type||""); })
@@ -1836,7 +1921,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
   }
   function openKeySheet(){
     var f=openSheet({title:"Clave de Finnhub",saveLabel:"Guardar clave",
-      body:'<p class="lead">Finnhub da los precios de las acciones y ETFs de EE. UU. La clave es gratuita y solo se pone una vez.</p>'+
+      body:'<p class="lead">'+(NATIVE?"Es opcional: sin clave, la app ya saca los precios de EE. UU. de Yahoo. Si prefieres Finnhub, la clave es gratuita y solo se pone una vez.":"Finnhub da los precios de las acciones y ETFs de EE. UU. La clave es gratuita y solo se pone una vez.")+'</p>'+
         '<ol class="muted" style="padding-left:20px;margin:0;display:flex;flex-direction:column;gap:4px"><li>Regístrate gratis en <a href="https://finnhub.io/register" target="_blank" rel="noopener" style="color:var(--brass);font-weight:600">finnhub.io</a>.</li><li>En el panel (Dashboard) copia tu «API key» y pégala aquí.</li></ol>'+
         '<div class="field"><input type="text" id="k-in" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Pega aquí tu clave" aria-label="Clave de Finnhub"></div>',
       onSaveAsync:function(f){
@@ -1939,6 +2024,10 @@ body.locked .wrap,body.locked .tabbar{display:none}
         '<div class="vsr"><span>El mismo dinero en el S&amp;P 500</span><b class="num">'+esc(money(bn.spx,0))+'</b><span class="trk"><i style="width:'+(bn.spx/mx*100).toFixed(1)+'%;background:var(--muted)"></i></span></div>'+
         '<div class="vsr"><span>Dinero neto que has metido</span><b class="num">'+esc(money(bn.net,0))+'</b><span class="trk"><i style="width:'+(Math.max(bn.net,0)/mx*100).toFixed(1)+'%;background:var(--line)"></i></span></div></div>'+
         '<p class="muted">Desde tu primera compra ('+esc(dLabel(bn.first))+'). Cada compra y venta de tu extracto se repite el mismo día en el S&amp;P 500, con el cambio del euro de ese día. Sin contar dividendos.</p>';
+      var ir=irrs(bn);
+      if(ir&&!ir.early&&ir.me!=null) h+='<div class="stats">'+statCell("Tu rentabilidad al año",'<span class="'+cls(ir.me)+'">'+esc(pct(ir.me*100,1))+'</span>')+
+          statCell("S&P 500, mismo dinero",ir.spx!=null?'<span class="'+cls(ir.spx)+'">'+esc(pct(ir.spx*100,1))+'</span>':"—")+'</div>'+
+        '<p class="muted">Tasa interna de retorno (TIR): tiene en cuenta cuándo metiste o sacaste cada euro. La tuya incluye los dividendos cobrados.</p>';
     }
     if(tw&&tw.length>2){
       var l=tw[tw.length-1];
@@ -1949,7 +2038,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
     }
     if(!bn&&!(tw&&tw.length>2)){
       h+='<p class="lead">¿Lo estás haciendo mejor que si lo hubieras metido todo en el índice?</p>'+
-        (state.tx.length?'<p class="muted">'+(HIST.SPY?"Falta el precio de alguna de tus posiciones. Vuelve en un momento.":"Falta el histórico del S&amp;P 500, que trae el proceso de GitHub. Sube el nuevo precios.yml y lánzalo una vez.")+'</p>':
+        (state.tx.length?'<p class="muted">'+(HIST.SPY?"Falta el precio de alguna de tus posiciones. Vuelve en un momento.":NATIVE?"Cargando el histórico del S&amp;P 500 de Yahoo…":"Falta el histórico del S&amp;P 500. En la web ya no se actualiza: en la app de Android llega solo.")+'</p>':
           '<p class="muted">Importa tu extracto de Revolut: cada compra y venta se repite en el S&amp;P 500 el mismo día y verás quién va ganando. Mientras, la app guarda una foto al día y en unos días te lo enseña igualmente.</p>'+
           '<div class="actions" style="justify-content:flex-start"><button type="button" class="btn primary" data-imp>Importar de Revolut</button></div>');
     }
@@ -1985,6 +2074,87 @@ body.locked .wrap,body.locked .tabbar{display:none}
     el.querySelectorAll("[data-d]").forEach(function(x){ x.addEventListener("click",function(){ state.dview=x.dataset.d; save(); renderAnalisis(); }); });
   }
 
+  /* ---------- reparto objetivo y dinero nuevo ----------
+     Tu reparto ideal por tipo de activo (sin la fianza, que no se puede mover). La app enseña cuánto te desvías
+     y cómo repartir el dinero nuevo para acercarte sin vender nada. */
+  var TCLS=CLASSES.filter(function(c){return c.k!=="dep"}), newMoney=null;
+  function cleanTarget(o){ var out={}, t=0; if(o&&typeof o==="object") TCLS.forEach(function(c){ var v=+o[c.k]; if(isFinite(v)&&v>0){ out[c.k]=Math.round(v*10)/10; t+=out[c.k]; } });
+    return Math.abs(t-100)<0.6?out:{}; }
+  function tgHoldings(b){ var by={}, tot=0; b.items.forEach(function(it){ if(it.val>0&&it.cls!=="dep"){ by[it.cls]=(by[it.cls]||0)+it.val; tot+=it.val; } }); return {by:by,tot:tot}; }
+  function tgPlan(H,X){   // reparte X entre lo que más falta para llegar al objetivo (sin vender)
+    var tg=state.target, T=H.tot+X, need={}, sum=0, out={};
+    Object.keys(tg).forEach(function(k){ var d=tg[k]/100*T-(H.by[k]||0); if(d>0){ need[k]=d; sum+=d; } });
+    Object.keys(need).forEach(function(k){ out[k]=X*need[k]/sum; }); return out;
+  }
+  function renderTarget(b){
+    var el=$("cTarget"), tg=state.target, has=Object.keys(tg).length>0, H=tgHoldings(b);
+    var h='<div class="card-h"><h2>Reparto objetivo</h2>'+(has?'<button type="button" class="tlink" data-tedit style="font-size:13.5px">Cambiar</button>':'')+'</div>';
+    if(!(H.tot>0)){ el.innerHTML=h+'<p class="muted">Cuando añadas lo que tienes podrás fijar cómo quieres repartirlo.</p>'; return; }
+    if(!has){
+      el.innerHTML=h+'<p class="lead">¿Cómo te gustaría tener repartido tu dinero? Por ejemplo 60 % ETFs, 10 % oro, 10 % bitcoin y 20 % efectivo.</p>'+
+        '<p class="muted">Pon tu reparto ideal y la app te dirá cuánto te desvías y dónde meter el dinero nuevo para acercarte, sin tener que vender.</p>'+
+        '<div class="actions" style="justify-content:flex-start"><button type="button" class="btn primary" data-tedit>Fijar mi reparto</button></div>';
+      el.querySelector("[data-tedit]").addEventListener("click",openTarget); return;
+    }
+    var keys=TCLS.filter(function(c){ return tg[c.k]||H.by[c.k]>0; }), worst=0;
+    h+='<div class="tgs">'+keys.map(function(c){ var cur=H.by[c.k]||0, cp=cur/H.tot*100, tp=tg[c.k]||0, diff=tp/100*H.tot-cur; worst=Math.max(worst,Math.abs(cp-tp));
+      return '<div class="tg"><span class="n"><i class="sw" style="background:var('+c.c+')"></i>'+esc(c.name)+'</span><span class="p"><b>'+esc(num(cp,1))+' %</b> · objetivo '+esc(num(tp,1))+' %</span>'+
+        '<span class="trk"><i style="width:'+Math.min(cp,100).toFixed(1)+'%;background:var('+c.c+')"></i>'+(tp>0?'<em style="left:'+Math.min(tp,100).toFixed(1)+'%"></em>':'')+'</span>'+
+        '<span class="x">'+(Math.abs(cp-tp)<1?"En su sitio":diff>0?"Faltan "+esc(money(diff,0)):"Sobran "+esc(money(-diff,0)))+'</span></div>'; }).join("")+'</div>'+
+      '<p class="muted">'+(worst<2?"Tu cartera está muy cerca de tu objetivo.":worst<5?"Te desvías un poco de tu objetivo.":"Te has desviado bastante de tu objetivo.")+' La raya marca el objetivo. Sin contar la fianza ('+esc(money(H.tot,0))+').</p>'+
+      '<div class="tplan"><h3>¿Dónde meto el dinero nuevo?</h3><div class="inline"><div class="field"><input id="tNew" inputmode="decimal" autocomplete="off" placeholder="500" aria-label="Dinero nuevo"><span class="unit">'+(state.cur==="EUR"?"€":"$")+'</span></div></div><div class="kv" id="tPlan"></div></div>';
+    el.innerHTML=h;
+    el.querySelector("[data-tedit]").addEventListener("click",openTarget);
+    var inp=el.querySelector("#tNew");
+    function plan(){ var X=parseNum(inp.value), box=el.querySelector("#tPlan"); newMoney=inp.value;
+      if(X===null||!isFinite(X)||X<=0){ box.innerHTML='<span class="k" style="grid-column:1/-1;font-size:12.5px">Escribe cuánto vas a meter y te digo cómo repartirlo para acercarte a tu objetivo.</span>'; return; }
+      var pl2=tgPlan(H,X), ks=Object.keys(pl2).filter(function(k){return pl2[k]>=0.5}).sort(function(a,z){return pl2[z]-pl2[a]});
+      box.innerHTML=ks.map(function(k){ var c=TCLS.filter(function(x){return x.k===k})[0]; return '<span class="k"><i class="sw" style="background:var('+c.c+');margin-right:7px"></i>'+esc(c.name)+'</span><span class="num">'+esc(money(pl2[k],0))+'</span>'; }).join(""); }
+    if(newMoney) inp.value=newMoney;
+    inp.addEventListener("input",plan); plan();
+  }
+  function openTarget(){
+    var H=tgHoldings(book()), tg=state.target;
+    var f=openSheet({title:"Reparto objetivo",saveLabel:"Guardar",
+      body:'<p class="muted" style="margin:0">El porcentaje que quieres de cada cosa. Tienen que sumar 100 %. Al lado, cómo lo tienes ahora.</p><div class="gbud">'+
+        TCLS.map(function(c){ var cp=H.tot>0?(H.by[c.k]||0)/H.tot*100:0;
+          return '<label class="gb"><span class="n"><i class="sw" style="background:var('+c.c+')"></i>'+esc(c.name)+'</span><span class="field"><input inputmode="decimal" data-k="'+c.k+'" placeholder="0" autocomplete="off" aria-label="Objetivo de '+esc(c.name)+'"><span class="unit">%</span></span>'+
+            '<span class="x">Ahora: '+esc(num(cp,1))+' %</span></label>'; }).join("")+'</div><p class="tsum" id="tSum"></p>'+
+        (Object.keys(tg).length?'<button type="button" class="tlink" id="tDel" style="font-size:13.5px;text-align:left">Quitar el objetivo</button>':''),
+      onSave:function(fm){
+        var out={}, t=0, bad=false;
+        fm.querySelectorAll(".gbud input").forEach(function(inp){ var v=parseNum(inp.value); if(v===null) return; if(!isFinite(v)||v<0||v>100){ bad=true; return; } if(v>0){ out[inp.dataset.k]=Math.round(v*10)/10; t+=out[inp.dataset.k]; } });
+        if(bad) return "Cada porcentaje tiene que estar entre 0 y 100.";
+        if(Math.abs(t-100)>=0.6) return "Los porcentajes suman "+num(t,1)+" %. Tienen que sumar 100 %.";
+        state.target=out; save();
+      }});
+    var ins=f.querySelectorAll(".gbud input");
+    function sum(){ var t=0; ins.forEach(function(i){ var v=parseNum(i.value); if(v>0) t+=v; }); var e=f.querySelector("#tSum"); e.textContent="Suma: "+num(t,1)+" %"+(Math.abs(t-100)<0.6?" ✓":""); e.className="tsum"+(Math.abs(t-100)<0.6?"":" bad"); }
+    ins.forEach(function(i){ var v=tg[i.dataset.k]; if(v>0) i.value=fmtIn(v,v%1?1:0); i.addEventListener("input",sum); }); sum();
+    var del=f.querySelector("#tDel"); if(del) del.addEventListener("click",function(){ state.target={}; save(); sheet.close(); render(); });
+  }
+
+  /* ---------- rentabilidad anual (TIR) ----------
+     Tasa interna de retorno: la rentabilidad al año que explica tus compras, ventas y dividendos y lo que vale hoy,
+     teniendo en cuenta cuándo metiste o sacaste cada euro. */
+  function xirr(fl){
+    if(fl.length<2) return null; var t0=fl[0].t;
+    function f(r){ var s=0; for(var i=0;i<fl.length;i++) s+=fl[i].v/Math.pow(1+r,(fl[i].t-t0)/31557600000); return s; }
+    var lo=-0.99, hi=10, flo=f(lo), fhi=f(hi); if(!isFinite(flo)||!isFinite(fhi)||flo*fhi>0) return null;
+    for(var i=0;i<200;i++){ var mid=(lo+hi)/2, fm=f(mid); if(Math.abs(fm)<1e-6) return mid; if(flo*fm<0){ hi=mid; } else { lo=mid; flo=fm; } }
+    return (lo+hi)/2;
+  }
+  function irrs(bn){
+    if(!bn) return null; var fl=[];
+    state.tx.forEach(function(t){ if(t.k!=="B"&&t.k!=="S"&&t.k!=="D") return;
+      var a=t.k==="D"?t.amt:(t.amt>0?t.amt:(t.px||0)*t.q), v=toDisp(a,t); if(v==null||!(v>0)) return;
+      fl.push({t:dayMs(t.d),v:t.k==="B"?-v:v,d:t.k==="D"}); });
+    fl.sort(function(a,z){return a.t-z.t}); if(!fl.length) return null;
+    var days=(Date.now()-fl[0].t)/864e5; if(days<180) return {early:true};
+    var now=Date.now();
+    return {me:xirr(fl.concat([{t:now,v:bn.actual}])),spx:xirr(fl.filter(function(x){return !x.d}).concat([{t:now,v:bn.spx}]))};
+  }
+
   /* ---------- mejores y peores ---------- */
   function renderMovers(b){
     var el=$("cMovers"), its=b.items.filter(function(it){return it.type==="pos"&&it.gp!=null}).sort(function(x,y){return y.gp-x.gp});
@@ -2011,7 +2181,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
     var name={other:"Otros",etf_nd:"ETFs sin desglose",pending:"Cargando sector…"}, rows=Object.keys(by).sort(function(a,z){return by[z]-by[a]});
     h+='<div class="hbars">'+rows.map(function(k){ var p=by[k]/eq*100;
       return '<div class="hb"><span class="n">'+esc(SECT_ES[k]||name[k]||k)+'</span><span class="p">'+esc(num(p,1))+' %</span><span class="trk"><i class="a" style="width:'+p.toFixed(1)+'%"></i></span></div>'; }).join("")+'</div>'+
-      '<p class="muted">Solo acciones y ETFs ('+esc(money(eq,0))+'). Los ETFs se reparten según el índice que siguen'+(nodata?"; de "+nodata+" aún no hay desglose (llega con el proceso de GitHub)":"")+'.</p>';
+      '<p class="muted">Solo acciones y ETFs ('+esc(money(eq,0))+'). Los ETFs se reparten según el índice que siguen'+(nodata?"; de "+nodata+" aún no hay desglose"+(NATIVE?" (se está cargando de Yahoo)":" (en la web ya no se actualiza)"):"")+'.</p>';
     el.innerHTML=h;
   }
   var XKEY={"BRK-B":"BRK.B","BRK/B":"BRK.B","GOOG":"GOOGL","FB":"META"};
@@ -2024,7 +2194,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
     });
     var h='<div class="card-h"><h2>Exposición real</h2></div>';
     if(!(etfV>0)){ el.hidden=true; return; } el.hidden=false;
-    if(!Object.keys(FONDOS).length){ el.innerHTML=h+'<p class="muted">Tus ETFs también tienen acciones dentro. Para verlo hace falta la composición de los índices, que trae el proceso de GitHub. Sube el nuevo precios.yml y lánzalo una vez.</p>'; return; }
+    if(!Object.keys(FONDOS).length){ el.innerHTML=h+'<p class="muted">Tus ETFs también tienen acciones dentro. Para verlo hace falta la composición de los índices'+(NATIVE?', que se está cargando de Yahoo.':'. En la web ya no se actualiza: en la app de Android llega sola.')+'</p>'; return; }
     state.pos.forEach(function(p){ if(names[XKEY[p.sym]||p.sym]&&p.name) names[XKEY[p.sym]||p.sym]=p.name; });
     var rows=Object.keys(ex).map(function(k){return {k:k,d:ex[k].d,e:ex[k].e,t:ex[k].d+ex[k].e}}).sort(function(a,z){return z.t-a.t}).slice(0,10), mx=rows.length?rows[0].t:1;
     h+='<p class="lead">Tus ETFs también tienen acciones dentro. Sumando lo que tienes directamente y lo que va dentro de tus ETFs, estas son las empresas que más pesan en tu cartera.</p>'+
@@ -2073,7 +2243,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
   function renderAnalisis(){
     if(state.tab!=="analisis") return;
     var b=book();
-    renderBench(b); renderDist(b); renderMovers(b); renderSect(b); renderXray(b); renderDivs(); renderReal();
+    renderBench(b); renderDist(b); renderTarget(b); renderMovers(b); renderSect(b); renderXray(b); renderDivs(); renderReal();
     document.querySelectorAll("#tab-analisis [data-imp]").forEach(function(x){ x.addEventListener("click",function(){ $("revFile").click(); }); });
   }
 
@@ -2315,13 +2485,21 @@ body.locked .wrap,body.locked .tabbar{display:none}
   }
   function cleanGastos(list){ return (Array.isArray(list)?list:[]).filter(function(g){return g&&isDay(g.d)&&typeof g.desc==="string"&&isFinite(g.amt)&&/^(out|ref|in|excl)$/.test(g.k)})
     .map(function(g){ var o={id:String(g.id||uid()).slice(0,140),d:g.d,desc:g.desc.slice(0,80),amt:+g.amt,ccy:/^[A-Z]{3}$/.test(g.ccy)?g.ccy:"EUR",t:str(g.t,20),k:g.k};
-      if(typeof g.cat==="string"&&/^[a-z0-9_]{1,24}$/.test(g.cat)&&g.cat!=="otros"&&g.cat!=="sin") o.cat=g.cat; return o; }); }
+      if(typeof g.cat==="string"&&/^[a-z0-9_]{1,24}$/.test(g.cat)&&g.cat!=="otros"&&g.cat!=="sin") o.cat=g.cat;
+      if(typeof g.n==="string"&&g.n.trim()) o.n=g.n.trim().slice(0,60);                       // nombre que le has puesto tú
+      if(g.k==="out"&&g.my!=null&&isFinite(g.my)&&+g.my>=0) o.my=Math.round(+g.my*100)/100;    // tu parte, si pagaste también por otros
+      return o; }); }
+  // presupuesto mensual por categoría, en euros
+  function cleanGBud(o){ var out={}; if(o&&typeof o==="object") Object.keys(o).forEach(function(k){ var v=+o[k]; if(/^[a-z0-9_]{1,24}$/.test(k)&&isFinite(v)&&v>0) out[k]=Math.round(v*100)/100; }); return out; }
+  function gDesc(g){ return g.n||g.desc; }            // nombre que se enseña (el del extracto se guarda tal cual para reconocer el comercio)
+  function gManual(g){ return g.t==="MANUAL"; }       // apuntado a mano (efectivo, otra tarjeta…)
+  function gBudOf(c){ var b=state.gBud[c]; return b>0&&gHas(c)?conv(b,"EUR"):null; }
   function cleanGCats(list){ var seen={}; return (Array.isArray(list)?list:[]).filter(function(c){ return c&&/^[a-z0-9_]{1,24}$/.test(c.k)&&c.k!=="sin"&&c.k!=="excl"&&typeof c.n==="string"&&c.n.trim()&&!seen[c.k]&&(seen[c.k]=1); })
     .map(function(c){ return {k:c.k,n:c.n.trim().slice(0,28),c:/^#[0-9A-Fa-f]{6}$/.test(c.c)?c.c:GPAL[0]}; }); }
   function cleanGRules(o){ var out={}; if(o&&typeof o==="object") Object.keys(o).forEach(function(k){ var v=o[k], c=typeof v==="string"?v:v&&v.c;
     if(/^(transfer|transferencia|bizum|to|para|pago|payment)( |$)/.test(k)) return;   // reglas antiguas demasiado generales (todas las transferencias juntas)
     if(typeof k==="string"&&k.length<=48&&typeof c==="string"&&/^[a-z0-9_]{1,24}$/.test(c)&&c!=="otros"&&c!=="sin") out[k]={c:c}; }); return out; }
-  function gVal(g){ return conv(g.k==="excl"?-g.amt:g.amt,g.ccy==="USD"?"USD":"EUR")||0; }   // en los movimientos excluidos se guardó el importe tal cual (negativo = salida)
+  function gVal(g){ var a=g.k==="out"&&g.my!=null?g.my:g.amt; return conv(g.k==="excl"?-a:a,g.ccy==="USD"?"USD":"EUR")||0; }   // en los movimientos excluidos se guardó el importe tal cual (negativo = salida)
   function gPending(){   // gastos sin clasificar, agrupados por comercio o persona
     var by={};
     state.gastos.forEach(function(g){ if(g.k==="in"||g.k==="excl"||gCat(g)!=="sin") return; var k=gKey(g.desc)||g.desc;
@@ -2522,18 +2700,18 @@ body.locked .wrap,body.locked .tabbar{display:none}
   }
 
   var gMonth=ym(), gFilter=null;
-  function gMonthData(m){
+  function gMonthData(m,upto){
     var out=0, inn=0, byC={}, byM={}, items=[], ex=[];
-    state.gastos.forEach(function(g){ if(g.d.slice(0,7)!==m) return; var c=gCat(g), v=gVal(g);
+    state.gastos.forEach(function(g){ if(g.d.slice(0,7)!==m||(upto&&+g.d.slice(8)>upto)) return; var c=gCat(g), v=gVal(g);
       if(g.k==="in"){ inn+=v; return; } if(c==="excl"){ ex.push({g:g,c:"excl",v:Math.abs(v)}); return; }
-      out+=v; byC[c]=(byC[c]||0)+v; var mk=gKey(g.desc)||g.desc; byM[mk]=byM[mk]||{n:g.desc,v:0,c:0}; byM[mk].v+=v; byM[mk].c++; items.push({g:g,c:c,v:v}); });
+      out+=v; byC[c]=(byC[c]||0)+v; var mk=gKey(g.desc)||g.desc; byM[mk]=byM[mk]||{n:g.desc,n1:gDesc(g),v:0,c:0}; byM[mk].v+=v; byM[mk].c++; items.push({g:g,c:c,v:v}); });
     return {out:out,inn:inn,byC:byC,byM:byM,items:items,ex:ex};
   }
   function renderGastos(){
     if(state.tab!=="gastos") return;
     var cur=ym(), ml=ymLabel(gMonth); $("gMonth").textContent=ml.charAt(0).toUpperCase()+ml.slice(1)+(gMonth===cur?" · este mes":"");
     $("gNext").disabled=gMonth>=cur;
-    var has=state.gastos.length>0, M=gMonthData(gMonth), P=gMonthData(addMonths(gMonth,-1));
+    var has=state.gastos.length>0, isCur=gMonth===cur, dom=new Date().getDate(), M=gMonthData(gMonth), P=gMonthData(addMonths(gMonth,-1),isCur?dom:0);   // este mes: se compara con lo que llevabas el mismo día del mes anterior
     $("gEmpty").hidden=has; $("gBody").hidden=!has;
     $("gImpInfo").textContent=state.gImp?"Último extracto: "+state.gImp.file+", importado "+when(state.gImp.at)+". Importa uno nuevo cuando quieras: solo se añaden los movimientos que faltan, y los comercios que ya clasificaste van solos a su categoría.":"";
     if(!has) return;
@@ -2548,21 +2726,31 @@ body.locked .wrap,body.locked .tabbar{display:none}
     $("gPend").hidden=!pend.length;
     if(pend.length) $("gPendT").textContent=pl(pn,"gasto sin clasificar","gastos sin clasificar")+" ("+money(pv,0)+") de "+pl(pend.length,"comercio","comercios")+". Clasifícalos una vez y la app los recordará.";
     var cmp=$("gCmp"), ch=[];
-    if(P.out>0&&M.out>0){ var d=M.out-P.out; ch.push('<span class="k">Frente a '+esc(ymLabel(addMonths(gMonth,-1)))+'</span><span class="num '+cls(-d)+'">'+esc(signed(d,0))+' ('+esc(pct(d/P.out*100,0))+')</span>'); }
+    if(P.out>0&&M.out>0){ var d=M.out-P.out, pm=addMonths(gMonth,-1);
+      ch.push('<span class="k">'+(isCur?'Frente a lo que llevabas el '+dom+' de '+esc(MONTHS[+pm.slice(5)-1]):'Frente a '+esc(ymLabel(pm)))+'</span><span class="num '+cls(-d)+'">'+esc(signed(d,0))+' ('+esc(pct(d/P.out*100,0))+')</span>'); }
+    var bTot=0, bOut=0; gCats().forEach(function(c){ var b=gBudOf(c.k); if(b){ bTot+=b; bOut+=M.byC[c.k]||0; } });   // solo las categorías con presupuesto
+    if(bTot>0){ var bl=bTot-bOut, dleft=isCur?new Date(+gMonth.slice(0,4),+gMonth.slice(5),0).getDate()-dom+1:0;
+      ch.push('<span class="k">Presupuesto del mes</span><span class="num">'+esc(money(bOut,0))+' de '+esc(money(bTot,0))+'</span>'+
+        '<span class="k strong">'+(bl>=0?"Te quedan":"Te has pasado")+'</span><span class="num strong '+(bl>=0?"up":"down")+'">'+esc(money(Math.abs(bl),0))+(bl>0&&dleft>0?' <small>· '+esc(money(bl/dleft,0))+' al día</small>':'')+'</span>'); }
     if(inc>0&&M.out>0) ch.push('<span class="k">Ingresos del mes</span><span class="num">'+esc(money(inc,0))+'</span><span class="k strong">Ahorras</span><span class="num strong '+cls(inc-M.out)+'">'+esc(money(inc-M.out,0))+' ('+esc(num((inc-M.out)/inc*100,0))+' %)</span>');
     var days=gMonth===cur?new Date().getDate():new Date(+gMonth.slice(0,4),+gMonth.slice(5),0).getDate();
     if(M.out>0) ch.push('<span class="k">Media por día</span><span class="num">'+esc(money(M.out/days,2))+'</span>');
     cmp.innerHTML=ch.join(""); cmp.hidden=!ch.length;
     // categorías
-    var cats=Object.keys(M.byC).sort(function(a,z){return (a==="sin")-(z==="sin")||M.byC[z]-M.byC[a]}), mx=Math.max.apply(null,cats.map(function(c){return M.byC[c]}).concat([1]));
-    $("gCats").innerHTML=cats.length?cats.map(function(c){ var x=gcat(c), n=M.items.filter(function(it){return it.c===c}).length;
-      return '<button type="button" class="gc" data-c="'+c+'" aria-pressed="'+(gFilter===c)+'"><span class="n"><i class="sw" style="background:'+x.c+'"></i>'+esc(x.n)+'</span><span class="p">'+esc(money(M.byC[c],0))+'</span>'+
-        '<span class="trk"><i style="width:'+(M.byC[c]/mx*100).toFixed(1)+'%;background:'+x.c+'"></i></span><span class="x">'+pl(n,"gasto","gastos")+' · '+esc(num(M.byC[c]/M.out*100,0))+' %'+(P.byC[c]&&c!=="sin"?' · '+(M.byC[c]>P.byC[c]?"más":"menos")+' que el mes anterior':'')+'</span></button>'; }).join(""):'<p class="muted">Sin gastos en este mes.</p>';
+    var cats=Object.keys(M.byC); gCats().forEach(function(c){ if(gBudOf(c.k)&&cats.indexOf(c.k)<0) cats.push(c.k); });   // con presupuesto aparecen aunque aún no haya gastos
+    cats.sort(function(a,z){return (a==="sin")-(z==="sin")||(M.byC[z]||0)-(M.byC[a]||0)});
+    var mx=Math.max.apply(null,cats.map(function(c){return M.byC[c]||0}).concat([1]));
+    $("gCats").innerHTML=cats.length?cats.map(function(c){ var x=gcat(c), n=M.items.filter(function(it){return it.c===c}).length, v=M.byC[c]||0, b=gBudOf(c), over=b&&v>b;
+      var info=pl(n,"gasto","gastos")+(M.out>0?' · '+esc(num(v/M.out*100,0))+' %':'')+
+        (b?' · '+(over?'<b class="down">te has pasado '+esc(money(v-b,0))+'</b>':'<b>te quedan '+esc(money(b-v,0))+'</b>'):(P.byC[c]&&c!=="sin"?' · '+(v>P.byC[c]?"más":"menos")+' que el mes anterior':''));
+      return '<button type="button" class="gc" data-c="'+c+'" aria-pressed="'+(gFilter===c)+'"><span class="n"><i class="sw" style="background:'+x.c+'"></i>'+esc(x.n)+'</span><span class="p">'+esc(money(v,0))+(b?' <small>/ '+esc(money(b,0))+'</small>':'')+'</span>'+
+        '<span class="trk"><i style="width:'+(b?Math.min(v/b,1)*100:v/mx*100).toFixed(1)+'%;background:'+(over?"var(--down)":x.c)+'"></i></span><span class="x">'+info+'</span></button>'; }).join(""):'<p class="muted">Sin gastos en este mes.</p>';
     $("gCats").querySelectorAll(".gc").forEach(function(b){ b.addEventListener("click",function(){ gFilter=gFilter===b.dataset.c?null:b.dataset.c; renderGastos(); }); });
     // comercios
     var ms=Object.keys(M.byM).sort(function(a,z){return M.byM[z].v-M.byM[a].v}).slice(0,5);
-    $("gTop").innerHTML=ms.map(function(k){ var o=M.byM[k]; return '<span class="k">'+esc(o.n)+' <small>· '+pl(o.c,"vez","veces")+'</small></span><span class="num">'+esc(money(o.v,2))+'</span>'; }).join("");
+    $("gTop").innerHTML=ms.map(function(k){ var o=M.byM[k]; return '<span class="k">'+esc(o.c===1?o.n1:o.n)+' <small>· '+pl(o.c,"vez","veces")+'</small></span><span class="num">'+esc(money(o.v,2))+'</span>'; }).join("");
     $("gTopCard").hidden=!ms.length;
+    renderFixed();
     // lista por días
     var list=(gFilter==="excl"?M.ex:M.items.filter(function(x){return !gFilter||x.c===gFilter})).sort(function(a,b){return a.g.d<b.g.d?1:a.g.d>b.g.d?-1:0}), ul=$("gList"), lastD="";
     $("gListH").textContent=gFilter?gcat(gFilter).n:"Todos los gastos"; $("gClear").hidden=!gFilter;
@@ -2574,7 +2762,8 @@ body.locked .wrap,body.locked .tabbar{display:none}
       var li=document.createElement("li"), c=gcat(x.c);
       li.innerHTML='<button type="button" class="grow"><span class="gdot"></span><span class="info"><span class="name"></span><span class="sub"><span></span></span></span><span class="v"></span></button>';
       li.querySelector(".gdot").style.background=c.c;
-      li.querySelector(".name").textContent=x.g.desc; li.querySelector(".sub span").textContent=c.n+(x.c==="sin"?" · tócalo para elegir":SRC[gSrc(x.g)]||"");
+      li.querySelector(".name").textContent=gDesc(x.g);
+      li.querySelector(".sub span").textContent=c.n+(x.c==="sin"?" · tócalo para elegir":SRC[gSrc(x.g)]||"")+(gManual(x.g)?" · a mano":"")+(x.g.my!=null?" · tu parte de "+money(conv(x.g.amt,x.g.ccy==="USD"?"USD":"EUR"),2):"");
       if(x.c==="sin") li.querySelector(".sub span").classList.add("pend");
       li.querySelector(".v").textContent=(x.v<0?"+":"")+money(Math.abs(x.v),2);
       if(x.v<0) li.querySelector(".v").classList.add("up");
@@ -2582,33 +2771,116 @@ body.locked .wrap,body.locked .tabbar{display:none}
       ul.appendChild(li);
     });
   }
+  // ficha de un gasto: nombre, tu parte del importe, categoría (y día, si lo apuntaste a mano)
   function openGasto(g){
-    var c=gCat(g), k=gKey(g.desc), person=k.charAt(0)==="@", sel=c==="excl"||c==="sin"?null:c, same=state.gastos.filter(function(x){return x!==g&&gKey(x.desc)===k&&x.k!=="in"}).length, autoEx=c==="excl"&&g.k==="excl";
+    var c=gCat(g), k=gKey(g.desc), person=k.charAt(0)==="@", sel=c==="excl"||c==="sin"?null:c, man=gManual(g), canAmt=g.k==="out", gc=g.ccy==="USD"?"USD":"EUR",
+        same=state.gastos.filter(function(x){return x!==g&&gKey(x.desc)===k&&x.k!=="in"}).length, autoEx=c==="excl"&&g.k==="excl";
     var body='<p class="lead">'+esc(dLabel(g.d))+' · <b>'+esc(money(gVal(g),2))+'</b>'+(c==="sin"?'':' · ahora en <b>'+esc(gcat(c).n)+'</b>')+'</p>'+
-      '<div class="fl"><span>Categoría</span>'+pickerHTML(sel)+'</div>'+
-      (k?'<label class="inline gremember"><input type="checkbox" id="g-all" checked> <span>Recordar para '+(person?"esta persona":"este comercio")+': '+(same===1?"su otro gasto y ":same>1?"sus otros "+same+" gastos y ":"")+'los de los próximos extractos irán a esta categoría</span></label>':'')+
+      '<label class="fl">Nombre<div class="field"><input type="text" id="g-name" maxlength="60" autocomplete="off"></div>'+(man||!g.n?'':'<span class="hintline" style="margin:0">En el extracto: '+esc(g.desc)+'</span>')+'</label>'+
+      (canAmt?'<div class="fl"><label for="g-amt">'+(man?"Importe":"Lo que cuenta como gasto tuyo")+'</label><div class="field"><input id="g-amt" inputmode="decimal" autocomplete="off"><span class="unit">'+(gc==="USD"?"$":"€")+'</span></div>'+
+        (man?'':'<span class="hintline" style="margin:0">Pagaste '+esc(money(g.amt,2,gc))+'. Si una parte era de otra persona (una reserva compartida, una cena…), pon solo la tuya. '+
+          '<button type="button" class="tlink" id="g-reset"'+(g.my!=null?'':' hidden')+'>Volver a '+esc(money(g.amt,2,gc))+'</button></span>')+'</div>':'')+
+      (man?'<label class="fl">Día<div class="field"><input type="date" id="g-day"></div></label>':'')+
+      '<div class="fl" id="g-cathost"><span>Categoría</span>'+pickerHTML(sel)+'</div>'+
+      (k?'<label class="inline gremember"><input type="checkbox" id="g-all"'+(man?'':' checked')+'> <span>Recordar para '+(person?"esta persona":"este comercio")+': '+(same===1?"su otro gasto y ":same>1?"sus otros "+same+" gastos y ":"")+'los de los próximos extractos irán a esta categoría</span></label>':'')+
       (autoEx?'<p class="muted">La app no lo cuenta como gasto porque parece un cambio de divisa o dinero que moviste a una hucha o inversión. Si sí es un gasto, elige su categoría.</p>':
         '<button type="button" class="tlink" id="g-excl" style="font-size:13.5px;text-align:left">'+(c==="excl"?"Volver a contarlo como gasto":"No es un gasto (dinero que te devolvieron, que moviste a otra cuenta…)")+'</button>');
-    var f=openSheet({head:'<h2 id="sheetTitle"></h2>',body:body,onSave:function(fm){
-      if(!sel) return "Elige una categoría.";
-      apply(sel,fm.querySelector("#g-all"));
-    }});
+    var f=openSheet({head:'<h2 id="sheetTitle"></h2>',body:body,
+      onSave:function(fm){
+        var nm=fm.querySelector("#g-name").value.trim().replace(/\s+/g," ").slice(0,60), a=null, day=null;
+        if(canAmt){ a=parseNum(fm.querySelector("#g-amt").value);
+          if(a===null||!isFinite(a)||a<0) return "Escribe el importe, por ejemplo 120 o 45,50.";
+          a=Math.round(a*100)/100;
+          if(!man&&a>g.amt+0.004) return "Tu parte no puede ser mayor que lo que pagaste ("+money(g.amt,2,gc)+")."; }
+        if(man){ day=fm.querySelector("#g-day").value; if(!isDay(day)) return "Elige el día del gasto."; if(!nm) return "Ponle un nombre al gasto."; }
+        if(man){ g.desc=nm; delete g.n; g.amt=a; g.d=day; sortGastos(); gMonth=day.slice(0,7); }
+        else{ if(nm&&nm!==g.desc) g.n=nm; else delete g.n;
+          if(canAmt){ if(Math.abs(a-g.amt)<0.005) delete g.my; else g.my=a; } }
+        if(sel) apply(sel,fm.querySelector("#g-all")); else save();
+      },
+      onDelete:man?function(){ state.gastos=state.gastos.filter(function(x){return x!==g}); save(); }:null,
+      delAsk:"¿Borrar este gasto?"});
     function apply(cat,all){
       if(all&&all.checked&&k){ state.gRules[k]={c:cat}; state.gastos.forEach(function(x){ if(gKey(x.desc)===k) delete x.cat; }); }
       else g.cat=cat;
       save();
     }
-    f.querySelector("#sheetTitle").textContent=g.desc;
+    f.querySelector("#sheetTitle").textContent=gDesc(g);
+    f.querySelector("#g-name").value=gDesc(g);
+    if(canAmt) f.querySelector("#g-amt").value=fmtIn(g.my!=null?g.my:g.amt,2);
+    if(man) f.querySelector("#g-day").value=g.d;
+    var rs=f.querySelector("#g-reset"); if(rs) rs.addEventListener("click",function(){ f.querySelector("#g-amt").value=fmtIn(g.amt,2); rs.hidden=true; });
+    var ai=f.querySelector("#g-amt"); if(ai&&rs) ai.addEventListener("input",function(){ rs.hidden=false; });
     function onPick(c2,created){
       sel=c2;
-      if(created){ var host=f.querySelector(".fl"); host.innerHTML='<span>Categoría</span>'+pickerHTML(sel); wirePicker(f,onPick); }
+      if(created){ var host=f.querySelector("#g-cathost"); host.innerHTML='<span>Categoría</span>'+pickerHTML(sel); wirePicker(host,onPick); }
     }
-    wirePicker(f,onPick);
+    wirePicker(f.querySelector("#g-cathost"),onPick);
     var ex=f.querySelector("#g-excl");
     if(ex) ex.addEventListener("click",function(){
       if(c==="excl"){ if(state.gRules[k]&&state.gRules[k].c==="excl") delete state.gRules[k]; delete g.cat; save(); sheet.close(); render(); return; }
       apply("excl",f.querySelector("#g-all")); sheet.close(); render();
     });
+  }
+  function sortGastos(){ state.gastos.sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:0}); }
+  // apuntar un gasto a mano (efectivo, otra tarjeta…)
+  function openNewGasto(){
+    var sel=null, today=dayKey(Date.now()), def=gMonth===ym()?today:(gMonth<ym()?addDays(addMonths(gMonth,1)+"-01",-1):today);
+    var f=openSheet({title:"Apuntar un gasto",saveLabel:"Añadir",
+      body:'<label class="fl">Concepto<div class="field"><input type="text" id="n-name" maxlength="60" autocomplete="off" placeholder="Ej. Cena, peluquería, mercadillo"></div></label>'+
+        '<div class="two"><div class="fl"><label for="n-amt">Importe</label><div class="field"><input id="n-amt" inputmode="decimal" autocomplete="off" placeholder="25"><span class="unit">€</span></div></div>'+
+        '<label class="fl">Día<div class="field"><input type="date" id="n-day"></div></label></div>'+
+        '<div class="fl" id="n-cathost"><span>Categoría</span>'+pickerHTML(null)+'</div>'+
+        '<p class="muted" style="margin:0">Para lo que pagas en efectivo o con otra tarjeta. Se suma a tus gastos del mes igual que los de Revolut.</p>',
+      onSave:function(fm){
+        var nm=fm.querySelector("#n-name").value.trim().replace(/\s+/g," ").slice(0,60), a=parseNum(fm.querySelector("#n-amt").value), day=fm.querySelector("#n-day").value;
+        if(!nm) return "Escribe qué has pagado.";
+        if(a===null||!isFinite(a)||a<=0) return "Escribe el importe, por ejemplo 25 o 12,50.";
+        if(!isDay(day)) return "Elige el día del gasto.";
+        var g={id:"m"+uid(),d:day,desc:nm,amt:Math.round(a*100)/100,ccy:"EUR",t:"MANUAL",k:"out"}; if(sel) g.cat=sel;
+        state.gastos.push(g); sortGastos(); gMonth=day.slice(0,7); gFilter=null; save();
+      }});
+    f.querySelector("#n-day").value=def; f.querySelector("#n-day").max=today;
+    function onPick(c2,created){ sel=c2; if(created){ var host=f.querySelector("#n-cathost"); host.innerHTML='<span>Categoría</span>'+pickerHTML(sel); wirePicker(host,onPick); } }
+    wirePicker(f.querySelector("#n-cathost"),onPick);
+    setTimeout(function(){ f.querySelector("#n-name").focus(); },60);
+  }
+  // presupuesto mensual por categoría, con la media de los últimos 3 meses como guía
+  function openBudgets(){
+    var cats=gCats(), avg={}, ms=[1,2,3].map(function(i){return addMonths(ym(),-i)});
+    ms.forEach(function(m){ var D=gMonthData(m); Object.keys(D.byC).forEach(function(c){ avg[c]=(avg[c]||0)+D.byC[c]/3; }); });
+    var f=openSheet({title:"Presupuestos",saveLabel:"Guardar",
+      body:'<p class="muted" style="margin:0">Cuánto quieres gastar como máximo cada mes en cada categoría. Déjalo vacío para no poner límite.</p><div class="gbud">'+
+        cats.map(function(c){ return '<label class="gb"><span class="n"><i class="sw" style="background:'+c.c+'"></i>'+esc(c.n)+'</span><span class="field"><input inputmode="decimal" data-k="'+c.k+'" placeholder="Sin límite" autocomplete="off" aria-label="Presupuesto de '+esc(c.n)+'"><span class="unit">€</span></span>'+
+          (avg[c.k]>0?'<span class="x">Media de los últimos 3 meses: '+esc(money(avg[c.k],0))+'</span>':'')+'</label>'; }).join("")+'</div>',
+      onSave:function(fm){
+        var out={}, bad=null;
+        fm.querySelectorAll(".gbud input").forEach(function(inp){ var v=parseNum(inp.value); if(v===null) return; if(!isFinite(v)||v<0){ bad=inp; return; } if(v>0) out[inp.dataset.k]=Math.round(v*100)/100; });
+        if(bad) return "Revisa los importes: escribe un número, por ejemplo 200, o déjalo vacío.";
+        state.gBud=out; save();
+      }});
+    f.querySelectorAll(".gbud input").forEach(function(inp){ var v=state.gBud[inp.dataset.k]; if(v>0) inp.value=fmtIn(v,v%1?2:0); });
+  }
+  // gastos fijos: comercios que se repiten casi todos los meses con un importe parecido (suscripciones, alquiler, facturas…)
+  function gFixed(m){
+    var ms=[0,1,2,3].map(function(i){return addMonths(m,-i)}), by={};
+    state.gastos.forEach(function(g){ var mm=g.d.slice(0,7); if(ms.indexOf(mm)<0||g.k!=="out") return; var c=gCat(g); if(c==="excl") return;
+      var k=gKey(g.desc)||g.desc, o=by[k]||(by[k]={n:gDesc(g),c:c,m:{},amts:[]}); o.m[mm]=(o.m[mm]||0)+gVal(g); o.amts.push(gVal(g)); if(g.n) o.n=g.n; });
+    var out=[];
+    Object.keys(by).forEach(function(k){ var o=by[k], months=Object.keys(o.m), per=o.amts.length/months.length;
+      if(months.length<3||per>2) return;
+      var mn=Math.min.apply(null,o.amts), mx=Math.max.apply(null,o.amts); if(!(mn>0)||mx/mn>1.3) return;
+      var v=months.map(function(x){return o.m[x]}).sort(function(a,z){return a-z}), med=v[Math.floor(v.length/2)];
+      out.push({n:o.n,c:o.c,v:med,last:o.m[m]>0}); });
+    return out.sort(function(a,z){return z.v-a.v});
+  }
+  function renderFixed(){
+    var fx=gFixed(gMonth), card=$("gFixCard"); card.hidden=!fx.length; if(!fx.length) return;
+    var tot=fx.reduce(function(s,x){return s+x.v},0);
+    $("gFixTot").textContent="≈ "+money(tot,0)+" al mes";
+    $("gFix").innerHTML=fx.slice(0,8).map(function(x){ var c=gcat(x.c);
+      return '<span class="k"><i class="sw" style="background:'+c.c+';margin-right:7px"></i>'+esc(x.n)+(x.last?'':' <small>· aún no este mes</small>')+'</span><span class="num">'+esc(money(x.v,2))+'</span>'; }).join("");
+    $("gFixNote").textContent="Se repiten casi todos los meses con un importe parecido. Revísalos de vez en cuando: es donde más fácil resulta ahorrar.";
   }
   $("gPrev").addEventListener("click",function(){ gMonth=addMonths(gMonth,-1); gFilter=null; renderGastos(); });
   $("gNext").addEventListener("click",function(){ gMonth=addMonths(gMonth,1); gFilter=null; renderGastos(); });
@@ -2616,6 +2888,8 @@ body.locked .wrap,body.locked .tabbar{display:none}
   $("gExcl").addEventListener("click",function(){ gFilter="excl"; renderGastos(); });
   $("gPendBtn").addEventListener("click",openWizard);
   $("gEditCats").addEventListener("click",openCatManager);
+  $("gBudBtn").addEventListener("click",openBudgets);
+  document.querySelectorAll("[data-gadd]").forEach(function(b){ b.addEventListener("click",openNewGasto); });
   document.querySelectorAll("[data-gimp]").forEach(function(b){ b.addEventListener("click",function(){ $("gasFile").click(); }); });
   /* ---------- render: Ingresos ---------- */
   function monthIncome(k){ var s=0, ok=true; state.income.forEach(function(e){ if(e.month!==k) return; var v=conv(e.amount,e.cur); if(v==null) ok=false; else s+=v; }); return ok?s:null; }
@@ -2794,11 +3068,11 @@ body.locked .wrap,body.locked .tabbar{display:none}
     var k=$("srcInfo"); if(!k) return;
     var euN=Object.keys(EU).length, e=euN?EU[Object.keys(EU)[0]]:null;
     k.innerHTML='<span class="k">Oro, plata, bitcoin y euro</span><span class="num">CoinGecko'+(market?" · "+esc(dayClock(market.at)):"")+'</span>'+
-      '<span class="k">Acciones de EE. UU.</span><span class="num">'+(state.fh?(stkErr==="key"?"Finnhub: clave no válida":"Finnhub, en directo"):"Falta la clave de Finnhub")+'</span>'+
-      '<span class="k">ETFs europeos</span><span class="num">'+(euN?"Yahoo · "+esc(when(e.t*1000)):(NATIVE?"Sin datos todavía":"Sin datos de GitHub"))+'</span>'+
-      '<span class="k">Histórico del S&amp;P 500</span><span class="num">'+(HIST.SPY?(NATIVE?"Yahoo · desde ":"Desde ")+esc(dLabel(HIST.SPY.d[0],true)):(NATIVE?"Sin datos todavía":"Sin datos de GitHub"))+'</span>'+
-      '<span class="k">Composición de índices</span><span class="num">'+(Object.keys(FONDOS).length?esc(Object.keys(FONDOS).join(", ")):(NATIVE?"Sin datos todavía":"Sin datos de GitHub"))+'</span>';
-    $("keyBtn").textContent=state.fh?"Cambiar la clave de Finnhub":"Poner la clave de Finnhub";
+      '<span class="k">Acciones de EE. UU.</span><span class="num">'+(state.fh?(stkErr==="key"?"Finnhub: clave no válida":"Finnhub, en directo"):NATIVE?"Yahoo, en directo":"Falta la clave de Finnhub")+'</span>'+
+      '<span class="k">ETFs europeos</span><span class="num">'+(euN?"Yahoo · "+esc(when(e.t*1000)):(NATIVE?"Sin datos todavía":"Sin datos en la web"))+'</span>'+
+      '<span class="k">Histórico del S&amp;P 500</span><span class="num">'+(HIST.SPY?(NATIVE?"Yahoo · desde ":"Desde ")+esc(dLabel(HIST.SPY.d[0],true)):(NATIVE?"Sin datos todavía":"Sin datos en la web"))+'</span>'+
+      '<span class="k">Composición de índices</span><span class="num">'+(Object.keys(FONDOS).length?esc(Object.keys(FONDOS).join(", ")):(NATIVE?"Sin datos todavía":"Sin datos en la web"))+'</span>';
+    $("keyBtn").textContent=state.fh?"Cambiar la clave de Finnhub":NATIVE?"Clave de Finnhub (opcional)":"Poner la clave de Finnhub";
     $("impInfo").textContent=state.imp?("Último extracto: "+state.imp.file+", importado "+when(state.imp.at)+" ("+state.imp.n+" movimientos, del "+dLabel(state.imp.from,true)+" al "+dLabel(state.imp.to,true)+"). Importa uno nuevo cuando compres o vendas; sustituye al anterior.")
       :"En Revolut: Invertir → Más → Documentos → Acciones → Extracto de cuenta, formato Excel, desde el principio. Rellena tus acciones y ETFs con su precio medio, y activa dividendos, ventas y la comparación con el S&P 500.";
   }
@@ -2858,7 +3132,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
       var j=JSON.parse(txt), d=j&&(j.app==="jxxvault"||j.app==="vaultjxxv"||j.app==="mi-cartera")?j.data:null;
       if(!d) throw new Error("no");
       if(!confirm("Esto sustituirá los datos de este móvil por los de la copia. ¿Continuar?")) return;
-      state.q={spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}; state.fiatCur="EUR"; state.aOrder=[]; state.days={}; state.pos=[]; state.tx=[]; state.cost={}; state.imp=null; state.gastos=[]; state.gRules={}; state.gImp=null; state.gCats=[]; state.banks=[];
+      state.q={spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}; state.fiatCur="EUR"; state.aOrder=[]; state.days={}; state.pos=[]; state.tx=[]; state.cost={}; state.imp=null; state.gastos=[]; state.gRules={}; state.gImp=null; state.gCats=[]; state.banks=[]; state.gBud={}; state.target={};
       stocks={}; metaTried={}; applySaved(d); save(); lastVals={}; render(); loadStocks(); loadEU();
       backupMsg("Copia importada: "+state.pos.length+" acciones y ETFs, "+state.income.length+" ingresos, "+Object.keys(state.snaps).length+" meses y "+Object.keys(state.days).length+" días con foto.");
     }).catch(function(){ backupMsg("Ese archivo no es una copia de Jxxvault."); });
