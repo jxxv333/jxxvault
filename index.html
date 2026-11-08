@@ -415,6 +415,16 @@ button.gico{border:0;padding:0;cursor:pointer}
 .sech::before{content:"";width:6px;height:22px;border-radius:3px;background:var(--muted);flex:none}
 .sech.spend::before{background:var(--spend)} .sech.save::before{background:var(--save)}
 .fsec{border-color:color-mix(in srgb,var(--save) 35%,var(--line))}
+.mes{border-color:color-mix(in srgb,var(--brass-fill) 38%,var(--line))}
+#gMain{border-color:color-mix(in srgb,var(--spend) 35%,var(--line))}
+.sech.inc::before{background:var(--brass-fill)}
+#mCards{position:relative;display:flex;flex-direction:column;gap:16px}
+#gWrap{display:flex;flex-direction:column;gap:16px}
+#mCards>.card-h,#mCards .card-h{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#mCards.reordering>:not(.dragging){opacity:.7}
+#mCards>.dragging{position:relative;z-index:5;pointer-events:none;border-radius:var(--r-card);box-shadow:0 14px 30px rgba(0,0,0,.45);outline:1.5px solid var(--brass)}
+#mCards.compact>.card>:not(.card-h),#mCards.compact #gEmpty>:not(.card-h),#mCards.compact #gMain>:not(.card-h){display:none!important}
+#mCards.compact>.card,#mCards.compact #gMain,#mCards.compact #gEmpty{gap:0;padding-top:12px;padding-bottom:12px}
 .ftot{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:2px}
 .ftot .v{font-family:var(--serif);font-size:34px;line-height:1;color:var(--save)}
 .ftot .v.neg{color:var(--down)}
@@ -661,13 +671,15 @@ body.locked .wrap,body.locked .tabbar{display:none}
       <span id="gMonth">—</span>
       <button type="button" id="gNext" aria-label="Mes siguiente">›</button>
     </div>
-    <section class="card mes" id="mSum" aria-live="polite"></section>
+    <div id="mCards">
+    <section class="card mes" id="mSum" data-m="mes" aria-live="polite"></section>
 
-    <section class="card fsec" id="iSec">
+    <section class="card fsec" id="iSec" data-m="inv">
       <div class="card-h"><h2 class="sech save">Inversión y ahorro</h2><button type="button" class="add" id="fAdd">+ Aportación</button></div>
       <div id="iBody"></div>
     </section>
 
+    <div id="gWrap" data-m="gastos">
     <section class="card" id="gEmpty">
       <h2 class="sech spend">Gastos</h2>
       <p class="lead">Importa el extracto de tu cuenta y la app clasifica cada gasto por comercio: supermercado, restaurantes, transporte, suscripciones…</p>
@@ -695,6 +707,8 @@ body.locked .wrap,body.locked .tabbar{display:none}
       <p class="muted" id="gImpInfo"></p>
       </div>
       </section>
+    </div>
+    </div>
     </div>
   </main>
 
@@ -870,7 +884,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
 
   /* ---------- state ---------- */
   var state = {q:{spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}, fiatCur:"EUR", cur:"EUR", income:[], snaps:{}, days:{}, tab:"cartera",
-               pos:[], fh:"", cost:{}, tx:[], imp:null, priv:false, pview:"total", dview:"cls", range:"30", gastos:[], gRules:{}, gImp:null, gCats:[], aOrder:[], banks:[], gBud:{}, target:{}, gLim:0, gLimM:{}, flows:[], fold:{}};
+               pos:[], fh:"", cost:{}, tx:[], imp:null, priv:false, pview:"total", dview:"cls", range:"30", gastos:[], gRules:{}, gImp:null, gCats:[], aOrder:[], banks:[], gBud:{}, target:{}, gLim:0, gLimM:{}, flows:[], fold:{}, mOrder:[]};
   // posiciones: {id, sym, kind:"etf"|"stock", q, name, avg (precio medio en su moneda), ccy, cEur (coste total en € con el cambio de cada compra), logo, ind, ctry, meta}
   function cleanPos(list){ return (Array.isArray(list)?list:[]).filter(function(p){return p&&isSym(p.sym)&&isFinite(p.q)&&p.q>0})
     .map(function(p){
@@ -925,6 +939,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
     if(["7","30","90","365","all"].indexOf(saved.range)>-1) state.range=saved.range;
     state.gastos=cleanGastos(saved.gastos); state.gRules=cleanGRules(saved.gRules); state.gCats=cleanGCats(saved.gCats); state.gBud=cleanGBud(saved.gBud); state.target=cleanTarget(saved.target);
     state.gLim=+saved.gLim>0&&isFinite(saved.gLim)?Math.round(+saved.gLim*100)/100:0; state.gLimM=cleanGLimM(saved.gLimM); state.flows=cleanFlows(saved.flows);
+    state.mOrder=(Array.isArray(saved.mOrder)?saved.mOrder:[]).filter(function(k,i,a){return ["mes","inv","gastos"].indexOf(k)>-1&&a.indexOf(k)===i});
     state.fold={}; if(saved.fold&&typeof saved.fold==="object") Object.keys(saved.fold).forEach(function(k){ if(/^[a-z0-9-]{1,40}$/i.test(k)&&saved.fold[k]===true) state.fold[k]=true; });
     if(saved.gImp&&typeof saved.gImp==="object") state.gImp={at:+saved.gImp.at||0,file:str(saved.gImp.file,80),from:isDay(saved.gImp.from)?saved.gImp.from:"",to:isDay(saved.gImp.to)?saved.gImp.to:"",n:+saved.gImp.n||0};
     if(TABS.indexOf(saved.tab)>-1) state.tab=saved.tab;
@@ -936,7 +951,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
     return ASSETS.slice().sort(function(a,b){ var i=o.indexOf(a.key), j=o.indexOf(b.key); return (i<0?99+ASSETS.indexOf(a):i)-(j<0?99+ASSETS.indexOf(b):j); }); }
   function stateData(){ syncFiat(); return {banks:state.banks,q:state.q,fiatCur:state.fiatCur,cur:state.cur,income:state.income,snaps:state.snaps,days:state.days,tab:state.tab,
     pos:state.pos,fh:state.fh,cost:state.cost,tx:state.tx,imp:state.imp,priv:state.priv,pview:state.pview,dview:state.dview,range:state.range,
-    gastos:state.gastos,gRules:state.gRules,gImp:state.gImp,gCats:state.gCats,gBud:state.gBud,target:state.target,gLim:state.gLim,gLimM:state.gLimM,flows:state.flows,fold:state.fold,aOrder:state.aOrder}; }
+    gastos:state.gastos,gRules:state.gRules,gImp:state.gImp,gCats:state.gCats,gBud:state.gBud,target:state.target,gLim:state.gLim,gLimM:state.gLimM,flows:state.flows,fold:state.fold,mOrder:state.mOrder,aOrder:state.aOrder}; }
   function save(){
     if(!DEK||!REC) return saveQ;
     var text=JSON.stringify(stateData()), dek=DEK, rec=REC;
@@ -2789,6 +2804,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
     grid.addEventListener("pointerdown",function(ev){
       var b=itemOf(ev.target); if(!b||drag||(ev.pointerType==="mouse"&&ev.button!==0)) return;
       if(ev.target.closest&&ev.target.closest(".panel")) return;   // dentro del panel desplegado no se arrastra
+      if(o.handle&&!o.handle(ev.target,b)) return;                 // solo desde el asa (p. ej. la cabecera de la tarjeta)
       start={x:ev.clientX,y:ev.clientY,b:b};
       timer=setTimeout(function(){ begin(start.b,start.x,start.y); },HOLD);
     });
@@ -3099,7 +3115,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
   function renderMes(M){
     var m=gMonth, inc=monthIncome(m)||0, sp=M.out||0, fl=monthFlows(m), inv=fl.reduce(function(s,x){return s+x.v},0), free=inc-sp-inv, el=$("mSum");
     function pc(v){ return inc>0&&v>0?num(v/inc*100,0)+" %":""; }
-    var h='<div class="card-h"><h2>Tu mes</h2><span class="fsum">'+(inc>0?esc(money(inc,0))+' · <span class="sp">'+esc(pc(sp)||"0 %")+'</span> gastado':"")+'</span><button type="button" class="tlink" id="mInc" style="font-size:13.5px">'+(inc>0?"Ver ingresos":"Apuntar ingresos")+'</button></div>';
+    var h='<div class="card-h"><h2 class="sech inc">Tu mes</h2><span class="fsum">'+(inc>0?esc(money(inc,0))+' · <span class="sp">'+esc(pc(sp)||"0 %")+'</span> gastado':"")+'</span><button type="button" class="tlink" id="mInc" style="font-size:13.5px">'+(inc>0?"Ver ingresos":"Apuntar ingresos")+'</button></div>';
     if(inc>0){ var base=Math.max(inc,sp+Math.max(inv,0));
       h+='<div class="mtop"><span class="k">Ingresos de '+esc(MONTHS[+m.slice(5)-1])+'</span><span class="v">'+esc(money(inc,0))+'</span></div>'+
         '<div class="mbar" role="img" aria-label="Gastado '+esc(money(sp,0))+', invertido y ahorrado '+esc(money(Math.max(inv,0),0))+'"><i class="sp" style="width:'+(sp/base*100).toFixed(1)+'%"></i><i class="iv" style="width:'+(Math.max(inv,0)/base*100).toFixed(1)+'%"></i></div>'; }
@@ -3367,6 +3383,18 @@ body.locked .wrap,body.locked .tabbar{display:none}
   /* ---------- tarjetas plegables ----------
      Cada tarjeta con título se puede minimizar tocando el título o la flecha; se recuerda en state.fold.
      Las tarjetas que se repintan llevan su .card-h; a las fijas (con un <h2> al principio) se les crea al vuelo. */
+  // orden de las tarjetas de Mi mes (Tu mes, Inversión y ahorro, Gastos): se cambia manteniendo pulsada su cabecera
+  var MKEYS=["mes","inv","gastos"];
+  function applyMOrder(){ var box=$("mCards"), o=(state.mOrder||[]).filter(function(k){return MKEYS.indexOf(k)>-1});
+    MKEYS.forEach(function(k){ if(o.indexOf(k)<0) o.push(k); });
+    o.forEach(function(k){ var el=box.querySelector(':scope>[data-m="'+k+'"]'); if(el) box.appendChild(el); }); }
+  function wireMCards(){
+    var box=$("mCards");
+    wireReorder(box,{sel:":scope>[data-m]",key:function(el){return el.dataset.m},
+      handle:function(t,item){ var h=t.closest&&t.closest(".card-h"); if(!h) return false; var c=h.parentNode; return c===item||(c&&c.parentNode&&(c.parentNode===item||c.parentNode.parentNode===item)&&(c.id==="gMain"||c.id==="gEmpty")); },
+      onStart:function(){ box.classList.add("compact"); },
+      onOrder:function(keys){ box.classList.remove("compact"); state.mOrder=keys; save(); }});
+  }
   function foldAll(){
     document.querySelectorAll("main.tab .card, main.tab .foldbox").forEach(function(c){
       var hd=c.querySelector(":scope > .card-h");
@@ -3482,7 +3510,33 @@ body.locked .wrap,body.locked .tabbar{display:none}
   ["EUR","USD"].forEach(function(c){$("cur-"+c).addEventListener("click",function(){
     if(state.cur===c) return; state.cur=c; save(); lastVals={}; render();
   })});
-  $("privBtn").addEventListener("click",function(){ state.priv=!state.priv; save(); lastVals={}; render(); });
+  // ocultar no pide nada; para volver a ver los importes hace falta la huella (o la contraseña)
+  $("privBtn").addEventListener("click",function(){ if(state.priv) revealAmounts(); else { state.priv=true; save(); lastVals={}; render(); } });
+  function revealAmounts(){
+    function ok(){ state.priv=false; save(); lastVals={}; render(); }
+    var b=REC&&REC.b, nb=nbio();
+    if(b&&b.mode==="native"&&nb){ nb.verifyIdentity(Object.assign({},nbioTxt(),{subtitle:"Usa tu huella para ver los importes"})).then(ok)
+        .catch(function(e){ var er=nbioErr(e); askPwReveal(ok,true,er.cancel?"":er.msg); }); return; }
+    if(b&&b.id&&(b.mode==="prf"||b.mode==="gate")&&window.PublicKeyCredential){ bioAssert(unb64(b.id),null).then(ok).catch(function(){ askPwReveal(ok,true,""); }); return; }
+    askPwReveal(ok,false,"");
+  }
+  function checkPw(pw){
+    var rec=REC; if(!rec||!pw) return Promise.resolve(false);
+    var mine=rec.u?pbkdf(pw,unb64(rec.u.salt),rec.u.it,["wrapKey","unwrapKey"]).then(function(k){ return unwrapDEK(unb64(rec.u.wrap),k,{name:"AES-GCM",iv:unb64(rec.u.iv)}); }):Promise.reject();
+    return mine.then(function(){return true},function(){
+      if(!sessionAdmin||!rec.a) return false;
+      return adminPriv(pw).then(function(pk){ return unwrapDEK(unb64(rec.a),pk,{name:"RSA-OAEP"}); }).then(function(){return true},function(){return false}); });
+  }
+  function askPwReveal(ok,hasBio,msg){
+    var f=openSheet({title:"Ver los importes",saveLabel:"Mostrar",
+      body:(msg?'<p class="err" style="margin:0">'+esc(msg)+'</p>':'')+
+        '<p class="muted" style="margin:0">'+(hasBio?"Escribe tu contraseña o vuelve a probar con la huella.":"Escribe tu contraseña para ver los importes. Si activas la huella en Evolución → Cuenta, bastará con el dedo.")+'</p>'+
+        '<div class="field"><input type="password" id="rv-pw" autocomplete="current-password" aria-label="Contraseña" placeholder="Contraseña"></div>'+
+        (hasBio?'<button type="button" class="tlink" id="rv-bio" style="text-align:left;font-size:13.5px">Usar la huella</button>':''),
+      onSaveAsync:function(fm){ return checkPw(fm.querySelector("#rv-pw").value).then(function(good){ if(!good) return "Contraseña incorrecta."; ok(); return null; }); }});
+    var rb=f.querySelector("#rv-bio"); if(rb) rb.addEventListener("click",function(){ sheet.close(); setTimeout(revealAmounts,200); });
+    setTimeout(function(){ var i=f.querySelector("#rv-pw"); if(i) i.focus(); },80);
+  }
   $("ranges").querySelectorAll("button").forEach(function(b){ b.addEventListener("click",function(){ state.range=b.dataset.r; save(); renderHero(); }); });
   $("impBtn2").addEventListener("click",function(){ $("revFile").click(); });
   $("keyBtn").addEventListener("click",function(){ openKeySheet(); });
@@ -3534,7 +3588,8 @@ body.locked .wrap,body.locked .tabbar{display:none}
     $("pw1").value=""; $("pw2").value="";
     $("lock").hidden=true; document.body.classList.remove("locked");
     if(started) return; started=true;
-    buildRows(); showTab(state.tab); render(); renderAccount(); if(market) liveStatus(); load(); schedule();
+    state.priv=true; gMonth=ym();                 // siempre se abre en Mi mes, en el mes actual y con los importes ocultos
+    buildRows(); applyMOrder(); wireMCards(); showTab("gastos"); render(); renderAccount(); if(market) liveStatus(); load(); schedule();
   }
   function renderAccount(){
     var u=REC&&REC.u?REC.u.user:"—";

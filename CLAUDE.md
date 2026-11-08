@@ -14,7 +14,7 @@ Si algo nuevo choca con estas reglas, se avisa antes de hacerlo.
 3. **Los datos solo en el dispositivo.** Todo lo personal se guarda cifrado en el almacenamiento local. Nunca un servidor propio ni datos personales en el repo.
 4. **Red solo para precios y datos públicos.** Cada servicio externo se llama desde una única función: CoinGecko (`load()`, `coinHist()`), Finnhub (`fhGet()`), Yahoo (`yahooGet()`, solo en la APK) y logos (`logoUrls()`: Parqet, Financial Modeling Prep y el logo de Finnhub, por ese orden).
 5. **Guardar archivos con una sola función: `saveFile()`.** En la web descarga; en la APK escribe en la caché y abre «Compartir».
-6. **La contraseña siempre sirve para entrar.** La huella es un extra: en la web, WebAuthn (modos `prf` y `gate`); en la APK, el complemento NativeBiometric (modo `native`).
+6. **La contraseña siempre sirve para entrar** (y para ver los importes). La huella es un extra: en la web, WebAuthn (modos `prf` y `gate`); en la APK, el complemento NativeBiometric (modo `native`).
 7. **Enlaces externos.** Los `target="_blank"` se abren en el navegador del sistema en la APK (lo hace un manejador de clics al final del script).
 8. **`sw.js` es solo para la web.** En la APK no se registra ni se copia.
 9. **Pensado para el móvil.** Respetar los márgenes seguros con `env(safe-area-inset-*)` (en la APK los rellena Capacitor, `SystemBars.insetsHandling: "css"`). Las hojas y diálogos se cierran con el botón «atrás» de Android (listener `backButton` al final del script).
@@ -41,8 +41,13 @@ Campos añadidos con el tiempo (las copias antiguas siguen funcionando porque to
 - `gLim`: límite de gasto mensual general (euros, 0 = sin límite) y `gLimM`: límite de un mes concreto (`{"2026-11": 800}`), que manda sobre el general. La barra de Gastos se mide contra `gLimFor(mes)`; lo pasado a Revolut solo se muestra como un dato.
 - En cada categoría de gastos (`gCats`): `i`, la clave de su icono (`GICONS`). Sin `i`, `gIcon()` usa el de la categoría por defecto o lo adivina por el nombre (`GGUESS`).
 - `flows`: aportaciones a inversión y ahorro `{id, d, c, v, n, src, s}`; `c` es el destino (`stock`, `etf`, `gold`, `silver`, `btc`, `fiat`, `otro`), `v` en euros (+ metes, − sacas), `src` `"cartera"` (la app preguntó al cambiar una cantidad en Cartera, `askFlow()`) o `"manual"`. Las compras y ventas del extracto de Revolut no se guardan aquí: se calculan con `txFlows()`; al importar el extracto se borran las de Cartera con símbolo en esas fechas para no contarlas dos veces.
+- `mOrder`: orden de las tarjetas de Mi mes (`mes`, `inv`, `gastos`); se cambia manteniendo pulsada la cabecera de la tarjeta (`wireMCards()`, que usa `wireReorder()` con un asa).
 - `fold`: tarjetas minimizadas (`{clave: true}`; la clave es el `id` de la tarjeta o su título). Lo gestiona `foldAll()`: toda `.card` con `.card-h` o un `<h2>` al principio se puede minimizar tocando el título o la flecha, y `.fsum` es el resumen que se ve al minimizarla.
 - `target`: reparto objetivo en % por tipo de activo (suma 100; sin la fianza).
+
+## Al abrir la app
+
+`start()` abre siempre **Mi mes** en el mes actual y con los **importes ocultos** (`state.priv=true`). Ocultarlos con el ojo no pide nada; para verlos, `revealAmounts()` pide la huella (nativa: `verifyIdentity`; web: WebAuthn) y, si no hay huella o falla, la contraseña (`checkPw()`).
 
 ## Pestaña «Mi mes» (id `tab-gastos`)
 
