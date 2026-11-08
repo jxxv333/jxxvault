@@ -40,7 +40,12 @@ Campos añadidos con el tiempo (las copias antiguas siguen funcionando porque to
 - `gBud`: presupuesto mensual por categoría, en euros.
 - `gLim`: límite de gasto mensual general (euros, 0 = sin límite) y `gLimM`: límite de un mes concreto (`{"2026-11": 800}`), que manda sobre el general. La barra de Gastos se mide contra `gLimFor(mes)`; lo pasado a Revolut solo se muestra como un dato.
 - En cada categoría de gastos (`gCats`): `i`, la clave de su icono (`GICONS`). Sin `i`, `gIcon()` usa el de la categoría por defecto o lo adivina por el nombre (`GGUESS`).
+- `flows`: aportaciones a inversión y ahorro `{id, d, c, v, n, src, s}`; `c` es el destino (`stock`, `etf`, `gold`, `silver`, `btc`, `fiat`, `otro`), `v` en euros (+ metes, − sacas), `src` `"cartera"` (la app preguntó al cambiar una cantidad en Cartera, `askFlow()`) o `"manual"`. Las compras y ventas del extracto de Revolut no se guardan aquí: se calculan con `txFlows()`; al importar el extracto se borran las de Cartera con símbolo en esas fechas para no contarlas dos veces.
 - `target`: reparto objetivo en % por tipo de activo (suma 100; sin la fianza).
+
+## Pestaña «Mi mes» (id `tab-gastos`)
+
+«Tu mes» (`renderMes()`): ingresos del mes (pestaña Ingresos) repartidos en **Gastado** (`--spend`, se va), **Invertido** (`--save`, sigue siendo tuyo: `monthFlows()`) y **Sin asignar**. Debajo, «Inversión y ahorro» (`renderFlows()`) y después los gastos. La barra del límite cambia de color con `limColor()`: verde, amarillo (60 %), naranja `--near` (85 %) y rojo (más del 100 %). Gasto e inversión no se mezclan nunca: los gastos de Revolut son gasto; lo que entra en Cartera es inversión o ahorro.
 
 ## Iconos
 
