@@ -20,7 +20,7 @@ definitions:
           - node -v && java -version
           - npm ci
           - npm run sync
-          - (cd android && ./gradlew assembleRelease --no-daemon)
+          - (cd android && chmod +x gradlew && ./gradlew assembleRelease --no-daemon)
           - mkdir -p apk && cp android/app/build/outputs/apk/release/app-release.apk "apk/jxxvault-$BITBUCKET_BUILD_NUMBER.apk"
           - >-
             if [ -n "$BB_DOWNLOADS_TOKEN" ]; then
