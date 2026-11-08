@@ -1,0 +1,54 @@
+# Compila la APK de Jxxvault en los servidores de Bitbucket.
+# - Se lanza sola cuando cambia algo de la app en main, y a mano desde Pipelines → Run pipeline → «apk».
+# - La APK firmada queda en la pestaña «Artifacts» del pipeline (14 días). Si existe la variable segura
+#   BB_DOWNLOADS_TOKEN (token de acceso del repositorio con permiso de escritura), también se sube a «Downloads».
+# - Necesita la variable segura JXX_KEYSTORE_PASSWORD: la contraseña de firma/jxxvault.p12.
+#   Sin la misma firma, Android no deja instalar una versión encima de otra (y desinstalar borra los datos).
+image:
+  name: cimg/android:2026.10.1-node   # Java 21, Node LTS y Android SDK 36
+  run-as-user: 0
+
+definitions:
+  steps:
+    - step: &apk
+        name: Compilar la APK
+        caches:
+          - node
+          - gradle
+        script:
+          - test -n "$JXX_KEYSTORE_PASSWORD" || { echo "Falta la variable segura JXX_KEYSTORE_PASSWORD (Repository settings → Pipelines → Repository variables)."; exit 1; }
+          - node -v && java -version
+          - npm ci
+          - npm run sync
+          - (cd android && ./gradlew assembleRelease --no-daemon)
+          - mkdir -p apk && cp android/app/build/outputs/apk/release/app-release.apk "apk/jxxvault-$BITBUCKET_BUILD_NUMBER.apk"
+          - >-
+            if [ -n "$BB_DOWNLOADS_TOKEN" ]; then
+            curl -sSf -H "Authorization: Bearer $BB_DOWNLOADS_TOKEN" -F files=@"apk/jxxvault-$BITBUCKET_BUILD_NUMBER.apk"
+            "https://api.bitbucket.org/2.0/repositories/$BITBUCKET_REPO_FULL_NAME/downloads" && echo "Subida a Downloads.";
+            fi
+          - echo "APK lista - apk/jxxvault-$BITBUCKET_BUILD_NUMBER.apk (pestaña Artifacts)"
+        artifacts:
+          - apk/*.apk
+
+pipelines:
+  branches:
+    main:
+      - step:
+          <<: *apk
+          condition:
+            changesets:
+              includePaths:   # solo si cambia la app, para no gastar minutos con cambios de documentación
+                - "index.html"
+                - "manifest.json"
+                - "icon-*.png"
+                - "package.json"
+                - "package-lock.json"
+                - "capacitor.config.json"
+                - "scripts/**"
+                - "android/**"
+                - "firma/**"
+                - "bitbucket-pipelines.yml"
+  custom:
+    apk:
+      - step: *apk

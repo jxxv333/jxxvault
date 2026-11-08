@@ -677,6 +677,10 @@ body.locked .wrap,body.locked .tabbar{display:none}
   var US_ETF = Object.keys(US_IX).concat(["VTI","SCHD","VUG","VTV","ARKK","GLD","SLV","IAU","TLT","BND","VEA","VWO","IWM","DIA","EFA","ACWI","SMH","SOXX","JEPI","VYM","VIG","IBIT"]);
 
   function $(id){return document.getElementById(id)}
+  /* ---------- web o APK (Capacitor) ----------
+     En la APK, Capacitor añade window.Capacitor con los complementos nativos. En la web no existe y todo sigue igual. */
+  var CAP=window.Capacitor, NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
+  function plugin(n){ return NATIVE&&CAP.Plugins?CAP.Plugins[n]||null:null; }
   function get(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}}
   function put(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
   function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
@@ -878,7 +882,20 @@ body.locked .wrap,body.locked .tabbar{display:none}
      La huella no guarda la contraseña: el sensor del móvil genera un secreto (extensión PRF)
      que solo sale tras verificar la huella, y con él se cifra una copia más de la clave de datos. */
   var BIO_INFO=new TextEncoder().encode("vaultjxxv-huella");
+  /* En la APK no hay WebAuthn: el complemento NativeBiometric guarda un secreto en el almacén seguro de Android (Keystore)
+     que solo se entrega tras verificar la huella, y con él se cifra la copia de la clave de datos (modo «native»).
+     Es el equivalente al modo PRF. La contraseña sigue sirviendo siempre (CLAUDE.md, regla 6). */
+  var NB_KEY="jxxvault-huella";
+  function nbio(){ return plugin("NativeBiometric"); }
+  function nbioTxt(){ return {reason:"Entrar en Jxxvault",title:"Jxxvault",subtitle:"Usa tu huella para entrar",negativeButtonText:"Usar contraseña"}; }
+  function nbioErr(e){ var c=String(e&&e.code!=null?e.code:""), m=String(e&&e.message||"");
+    if(c==="16"||c==="15"||/cancel/i.test(m)) return {cancel:true,msg:"Has cancelado la huella.",code:c};
+    if(c==="21") return {msg:"La huella guardada ya no sirve (¿has cambiado las huellas del móvil?). Entra con la contraseña y vuelve a activarla.",code:c};
+    if(c==="2"||c==="4") return {msg:"Demasiados intentos. Espera un poco o entra con la contraseña.",code:c};
+    return {msg:"No se pudo usar la huella.",code:c||m}; }
   function bioCapable(){
+    if(NATIVE){ var nb=nbio(); if(!SUB||!nb) return Promise.resolve(false);
+      return nb.isAvailable({useFallback:false}).then(function(r){ return !!(r&&r.isAvailable); }).catch(function(){ return false; }); }
     if(!SUB||!window.PublicKeyCredential||!PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) return Promise.resolve(false);
     return PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function(){return false});
   }
@@ -906,6 +923,12 @@ body.locked .wrap,body.locked .tabbar{display:none}
   function wrapWith(k,b){ var iv=rnd(12);
     return SUB.wrapKey("raw",DEK,k,{name:"AES-GCM",iv:iv}).then(function(w){ b.iv=b64(iv); b.wrap=b64(new Uint8Array(w)); REC.b=b; return save(); }); }
   function bioEnable(){
+    if(NATIVE){ var nb=nbio(), sec=rnd(32);
+      return nb.setData({key:NB_KEY,value:b64(sec),accessControl:2})   // 2 = BIOMETRY_ANY: sigue valiendo si añades otra huella
+        .then(function(){ return nb.getSecureData(Object.assign({key:NB_KEY},nbioTxt(),{subtitle:"Confirma tu huella para activarla"})); })
+        .then(function(d){ return bioKey(unb64(d.value)); })
+        .then(function(k){ return wrapWith(k,{mode:"native"}); })
+        .catch(function(e){ nb.deleteData({key:NB_KEY}).catch(function(){}); throw e&&e.msg?e:nbioErr(e); }); }
     var salt=rnd(32), user=REC.u.user, id;
     return navigator.credentials.create({publicKey:{rp:{name:"Jxxvault"},user:{id:rnd(16),name:user,displayName:user},challenge:rnd(32),
       pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],timeout:60000,attestation:"none",
@@ -922,10 +945,16 @@ body.locked .wrap,body.locked .tabbar{display:none}
           return idbReq("readwrite",function(st){ return st.put(k,"bio"); }).then(function(){ return wrapWith(k,{mode:"gate",id:b64(id)}); }); });
       });
   }
-  function bioDisable(){ delete REC.b; return Promise.all([save(), idbReq("readwrite",function(st){ return st.delete("bio"); }).catch(function(){})]); }
+  function bioDisable(){ delete REC.b; var nb=nbio();
+    return Promise.all([save(), nb?nb.deleteData({key:NB_KEY}).catch(function(){}):idbReq("readwrite",function(st){ return st.delete("bio"); }).catch(function(){})]); }
   function bioLogin(){
     var rec=get(ENC); if(!rec||rec.v!==2||!rec.b) return Promise.reject({msg:"La huella no está activada."});
     var b=rec.b, gate=b.mode==="gate";
+    if(b.mode==="native"){ var nb=nbio(); if(!nb) return Promise.reject({msg:"La huella no está disponible."});
+      return nb.getSecureData(Object.assign({key:NB_KEY},nbioTxt())).catch(function(e){ throw nbioErr(e); })
+        .then(function(d){ return bioKey(unb64(d.value)); })
+        .then(function(k){ return unwrapDEK(unb64(b.wrap),k,{name:"AES-GCM",iv:unb64(b.iv)}).catch(function(){ throw {msg:"La huella guardada ya no sirve. Entra con la contraseña y vuelve a activarla."}; }); })
+        .then(function(dek){ return openWith(dek,rec); }); }
     return bioAssert(unb64(b.id),gate?null:unb64(b.salt)).then(function(c){
         if(gate) return idbReq("readonly",function(st){ return st.get("bio"); }).then(function(k){
           if(!k) throw {msg:"La llave de la huella se borró de este navegador. Entra con la contraseña y vuelve a activarla."}; return k; });
@@ -964,6 +993,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
     return HIST.SPY&&HIST.SPY.c.length?HIST.SPY.c[HIST.SPY.c.length-1]:null; }
 
   /* ---------- ETFs europeos ----------
+     En la APK se piden directamente a Yahoo (yahooEU, más arriba). En la web,
      Yahoo no deja que el navegador le pida precios, así que un proceso de GitHub (Actions) los descarga
      cada 15 minutos y los guarda en data/precios.json de este mismo repositorio. Entre una descarga y otra,
      los que siguen al S&P 500 se mueven con el SPY de Finnhub. El mismo archivo trae el histórico del S&P 500
@@ -988,10 +1018,118 @@ body.locked .wrap,body.locked .tabbar{display:none}
     return Promise.all(urls.map(function(u){ return fetch(u,{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}); }))
       .then(function(list){ var best=null; list.forEach(function(j){ if(j&&test(j)&&+j.fetched_utc>0&&(!best||j.fetched_utc>best.fetched_utc)) best=j; }); return best; });
   }
+  /* ---------- Yahoo directo (APK) ----------
+     En la APK no hace falta el robot de GitHub: el móvil pide a Yahoo lo mismo que pedía el robot (precios de los ETFs
+     europeos, histórico del S&P 500 y del euro, composición de los índices e históricos de cada posición), con HTTP nativo,
+     que no tiene el bloqueo CORS del navegador. Todas las llamadas pasan por yahooGet() (CLAUDE.md, regla 4).
+     En la web Yahoo no deja y se siguen usando los archivos del robot. */
+  var YH="https://query1.finance.yahoo.com", YUA="Mozilla/5.0";   // Yahoo rechaza (429) los user-agent de navegador completos
+  var EU_Y={VUAA:["VUAA.DE","VUAA.MI"],VUSA:["VUSA.DE","VUSA.AS"],SXR8:["SXR8.DE"],EUNL:["EUNL.DE"],XDWD:["XDWD.DE"],VWCE:["VWCE.DE"],
+            VGWL:["VGWL.DE"],EQQQ:["EQQQ.DE"],SXRV:["SXRV.DE"],QDVE:["QDVE.DE"],IS3N:["IS3N.DE"],"4GLD":["4GLD.DE"]};
+  var FUND_IX=["SPY","QQQ","URTH","VT","XLK","EEM"], LS_YH="micartera.yhist.v1", yAuth=null;
+  function yahooGet(path,auth){
+    var H=plugin("CapacitorHttp"); if(!H) return Promise.reject(new Error("web"));
+    function go(a){
+      var h={"User-Agent":YUA,"Accept":"application/json"}; if(a&&a.cookie) h.Cookie=a.cookie;
+      return H.get({url:YH+path+(a?(path.indexOf("?")>-1?"&":"?")+"crumb="+encodeURIComponent(a.crumb):""),headers:h,responseType:"json",connectTimeout:15000,readTimeout:30000})
+        .then(function(r){
+          if(r.status===429){ var e=new Error("busy"); e.busy=true; throw e; }
+          if(a&&(r.status===401||r.status===403)) yAuth=null;
+          if(r.status<200||r.status>299) throw new Error("http "+r.status);
+          return typeof r.data==="string"?JSON.parse(r.data):r.data; });
+    }
+    return auth?yahooAuth().then(go):go(null);
+  }
+  // cookie y «crumb» que Yahoo pide para la composición de los fondos (se piden una vez por sesión)
+  function yahooAuth(){
+    if(yAuth) return yAuth;
+    var H=plugin("CapacitorHttp");
+    yAuth=H.get({url:"https://fc.yahoo.com",headers:{"User-Agent":YUA},responseType:"text"}).then(function(r){
+      var hs=r.headers||{}, sc=""; Object.keys(hs).forEach(function(k){ if(k.toLowerCase()==="set-cookie") sc+=","+hs[k]; });
+      var m=sc.match(/\bA3=[^;,\s]+/), cookie=m?m[0]:"";
+      return H.get({url:YH+"/v1/test/getcrumb",headers:{"User-Agent":YUA,"Cookie":cookie},responseType:"text"}).then(function(r2){
+        var crumb=String(r2.data==null?"":r2.data).trim();
+        if(r2.status!==200||!crumb||crumb.length>40||/[\s<{]/.test(crumb)) throw new Error("crumb");
+        return {cookie:cookie,crumb:crumb}; });
+    });
+    yAuth.catch(function(){ yAuth=null; });
+    return yAuth;
+  }
+  // velas de un gráfico de Yahoo: {meta, b:[[segundos, cierre]…]} sin huecos
+  function yChart(ysym,range,interval){
+    return yahooGet("/v8/finance/chart/"+encodeURIComponent(ysym)+"?range="+range+"&interval="+interval).then(function(j){
+      var r=j&&j.chart&&j.chart.result&&j.chart.result[0]; if(!r||!Array.isArray(r.timestamp)) return null;
+      var q=r.indicators&&r.indicators.quote&&r.indicators.quote[0], cl=q&&Array.isArray(q.close)?q.close:[], b=[];
+      r.timestamp.forEach(function(t,i){ var c=cl[i]; if(+t>0&&c!=null&&+c>0) b.push([+t,+c]); });
+      return {meta:r.meta||{},b:b};
+    });
+  }
+  function r4(v){ return Math.round(v*1e4)/1e4; }
+  function yDays(s){   // cierres diarios con la fecha de la bolsa, uno por día
+    var off=+s.meta.gmtoffset||0, d=[], c=[];
+    s.b.forEach(function(v){ var k=new Date((v[0]+off)*1000).toISOString().slice(0,10);
+      if(d.length&&d[d.length-1]===k) c[c.length-1]=r4(v[1]); else { d.push(k); c.push(r4(v[1])); } });
+    return {d:d,c:c};
+  }
+  // lo mismo que data/precios.json: último precio de cada ETF europeo que tienes, con el SPY y el euro de ese momento
+  function yahooEU(){
+    var want=[]; state.pos.forEach(function(p){ if(EU_Y[p.sym]&&want.indexOf(p.sym)<0) want.push(p.sym); });
+    if(!want.length) return Promise.resolve(null);
+    function ends(s){ return s&&s.b.length?s.b.map(function(v){ return [v[0]+300,v[1]]; }):[]; }   // fin de cada vela de 5 min
+    function at(b,ts){ var prev=null; for(var i=0;i<b.length;i++){ if(b[i][0]>ts) break; prev=b[i][1]; } return prev!=null?prev:(b.length?b[0][1]:null); }
+    function prevClose(b){ var day=new Date((b[b.length-1][0]-300)*1000).toISOString().slice(0,10), last=null;
+      b.forEach(function(v){ if(new Date((v[0]-300)*1000).toISOString().slice(0,10)<day) last=v[1]; }); return last==null?null:r4(last); }
+    return Promise.all([yChart("SPY","5d","5m").catch(function(){return null}),yChart("EURUSD=X","5d","5m").catch(function(){return null})]).then(function(ref){
+      var spy=ends(ref[0]), fx=ends(ref[1]), q={};
+      return Promise.all(want.map(function(sym){
+        var opts=EU_Y[sym].slice();
+        function next(){ var y=opts.shift(); if(!y) return null;
+          return yChart(y,"5d","5m").then(function(s){
+            var b=ends(s); if(!b.length) return next();
+            var last=b[b.length-1];
+            q[sym]={y:y,price:r4(last[1]),cur:s.meta.currency==="USD"?"USD":"EUR",t:last[0],prev:prevClose(b),spy:at(spy,last[0]),eurusd:at(fx,last[0])};
+          },function(e){ if(e&&e.busy) return null; return next(); }); }
+        return next();
+      })).then(function(){ return Object.keys(q).length?{fetched_utc:Math.floor(Date.now()/1000),q:q}:null; });
+    });
+  }
+  // lo mismo que data/historico.json: S&P 500 y euro de 10 años y composición de los índices. Datos públicos: se guardan un día.
+  function yahooHist(){
+    var old=get(LS_YH); if(old&&old.data&&Date.now()-old.at<20*3600000) return Promise.resolve(old.data);
+    var out={fetched_utc:Math.floor(Date.now()/1000),hist:{},fondos:{}};
+    var hist=Promise.all([["SPY","SPY"],["EURUSD","EURUSD=X"]].map(function(x){
+      return yChart(x[1],"10y","1d").then(function(s){ if(s&&s.b.length>1) out.hist[x[0]]=yDays(s); }).catch(function(){});
+    }));
+    var fondos=Promise.all(FUND_IX.map(function(ix){
+      return yahooGet("/v10/finance/quoteSummary/"+ix+"?modules=topHoldings",true).then(function(j){
+        var th=j&&j.quoteSummary&&j.quoteSummary.result&&j.quoteSummary.result[0]&&j.quoteSummary.result[0].topHoldings; if(!th) return;
+        var top=(Array.isArray(th.holdings)?th.holdings:[]).map(function(h){ return [String(h.symbol||""),String(h.holdingName||h.symbol||""),Math.round(((h.holdingPercent&&h.holdingPercent.raw)||0)*1e5)/1e5]; })
+          .filter(function(t){ return t[0]&&t[2]>0; });
+        var sec={}; (Array.isArray(th.sectorWeightings)?th.sectorWeightings:[]).forEach(function(o){ Object.keys(o||{}).forEach(function(k){ var v=o[k]&&o[k].raw; if(v>0) sec[k]=Math.round(v*1e5)/1e5; }); });
+        out.fondos[ix]={top:top,sec:sec};
+      }).catch(function(){});
+    }));
+    return Promise.all([hist,fondos]).then(function(){
+      if(!out.hist.SPY&&!Object.keys(out.fondos).length) return old&&old.data||null;
+      put(LS_YH,{at:Date.now(),data:out}); return out;
+    });
+  }
+  // lo mismo que h/<SÍMBOLO>.json de la rama «datos»: unos 400 días de cierres y la última semana hora a hora
+  function yahooStock(sym){
+    var y=EU_Y[sym]?EU_Y[sym][0]:sym.replace(/\./g,"-");
+    return Promise.all([yChart(y,"2y","1d"),yChart(y,"7d","60m").catch(function(){return null})]).then(function(x){
+      var s=x[0]; if(!s||s.b.length<5) return null;
+      var dd=yDays(s), n=dd.d.length, o={s:sym,y:y,cur:s.meta.currency==="EUR"?"EUR":"USD",t:Math.floor(Date.now()/1000),d:dd.d.slice(Math.max(0,n-400)),c:dd.c.slice(Math.max(0,n-400))};
+      var hh=x[1]; if(hh&&hh.b.length>1){ o.ht=hh.b.map(function(v){ return v[0]+3600; }); o.hc=hh.b.map(function(v){ return r4(v[1]); }); }   // fin de cada hora
+      return o;
+    });
+  }
+  var euWant="";
   function loadEU(force){
-    if(!force&&Date.now()-euTried<4*60000) return; euTried=Date.now();
+    var want=NATIVE?state.pos.filter(function(p){return EU_Y[p.sym]}).map(function(p){return p.sym}).sort().join(","):"";
+    if(!force&&want===euWant&&Date.now()-euTried<4*60000) return; euTried=Date.now(); euWant=want;   // en la APK, un ETF europeo nuevo se pide al momento
     if(Date.now()-histTried>6*3600000) loadHist();
-    repoFetch("precios.json",function(j){return j.q&&typeof j.q==="object"}).then(function(best){
+    (NATIVE?yahooEU().catch(function(){return null}):repoFetch("precios.json",function(j){return j.q&&typeof j.q==="object"})).then(function(best){
       if(!best||best.fetched_utc<=euAt) return;
       var q={}; Object.keys(best.q).forEach(function(k){ var e=best.q[k];
         if(isSym(k)&&e&&e.price>0&&+e.t>0) q[k.toUpperCase()]={price:+e.price,cur:e.cur==="USD"?"USD":"EUR",t:+e.t,prev:+e.prev||0,spy:+e.spy||0,eurusd:+e.eurusd||0,y:str(e.y,16)}; });
@@ -1001,7 +1139,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
   var histTried=0;
   function loadHist(){
     histTried=Date.now();
-    repoFetch("historico.json",function(j){return j.hist||j.fondos}).then(function(best){
+    (NATIVE?yahooHist().catch(function(){return null}):repoFetch("historico.json",function(j){return j.hist||j.fondos})).then(function(best){
       if(!best) return;
       if(best.hist){ var hs=cleanSeries(best.hist.SPY), he=cleanSeries(best.hist.EURUSD); if(hs) HIST.SPY=hs; if(he) HIST.EURUSD=he; }
       if(best.fondos&&typeof best.fondos==="object") Object.keys(best.fondos).forEach(function(ix){ var f=best.fondos[ix]; if(!f||ix==="t") return;
@@ -1374,8 +1512,8 @@ body.locked .wrap,body.locked .tabbar{display:none}
   /* ---------- históricos de precios y gráficos de evolución ----------
      Oro, plata y bitcoin: CoinGecko (hasta 1 año). Acciones y ETFs: los archivos que publica el robot «Históricos»
      de GitHub en la rama «datos». Es un catálogo amplio, así el repositorio público no revela lo que tienes;
-     la app solo descarga los de tus posiciones. En la APK, stockHist() pedirá estos datos directamente a Yahoo
-     (CLAUDE.md, regla 4). El último punto de cada gráfico es siempre el precio en directo. */
+     la app solo descarga los de tus posiciones. En la APK, stockHist() los pide directamente a Yahoo (yahooStock)
+     y la rama «datos» no hace falta. El último punto de cada gráfico es siempre el precio en directo. */
   var HREPO=(function(){ var m=location.hostname.match(/^([^.]+)\.github\.io$/i), r=location.pathname.split("/")[1]; return m&&r?m[1]+"/"+r:"jxxv333/jxxvault"; })();
   var hCache={}, chartRange="30", spxSpark=null;
   var CRANGES=[["1","1D"],["7","1S"],["30","1M"],["90","3M"],["365","1A"]];
@@ -1384,8 +1522,8 @@ body.locked .wrap,body.locked .tabbar{display:none}
     var p=fn().catch(function(){ delete hCache[key]; return null; }); hCache[key]={at:Date.now(),p:p}; return p; }
   function stockHist(sym){
     return cached("s:"+sym,30*60000,function(){
-      return fetch("https://raw.githubusercontent.com/"+HREPO+"/datos/h/"+encodeURIComponent(sym)+".json",{cache:"no-store"})
-        .then(function(r){ if(r.status===404) return null; if(!r.ok) throw new Error("http "+r.status); return r.json(); })
+      return (NATIVE?yahooStock(sym):fetch("https://raw.githubusercontent.com/"+HREPO+"/datos/h/"+encodeURIComponent(sym)+".json",{cache:"no-store"})
+        .then(function(r){ if(r.status===404) return null; if(!r.ok) throw new Error("http "+r.status); return r.json(); }))
         .then(function(j){ if(!j) return null; var d=cleanSeries({d:j.d,c:j.c}); if(!d) return null;
           var o={cur:j.cur==="EUR"?"EUR":"USD",d:d.d,c:d.c,dt:d.d.map(dayMs),at:+j.t*1000||0,ht:[],hc:[]};
           if(Array.isArray(j.ht)&&Array.isArray(j.hc)&&j.ht.length===j.hc.length)
@@ -1426,7 +1564,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
   }
   function posSeries(p,range){
     return stockHist(p.sym).then(function(h){
-      if(!h) return {err:hCache["s:"+p.sym]?"Todavía no hay histórico de "+p.sym+". Lo publica el robot «Históricos» de GitHub; si es una acción poco común, puede no estar en su catálogo.":"No se pudo descargar el histórico. Inténtalo en un momento."};
+      if(!h) return {err:hCache["s:"+p.sym]?(NATIVE?"Yahoo no tiene histórico de "+p.sym+".":"Todavía no hay histórico de "+p.sym+". Lo publica el robot «Históricos» de GitHub; si es una acción poco común, puede no estar en su catálogo."):"No se pudo descargar el histórico. Inténtalo en un momento."};
       var w=histWindow(h,range), pts=[]; w.t.forEach(function(t,i){ var v=toCur(w.v[i],h.cur,t); if(v!=null) pts.push({t:t,v:v}); });
       var qt=quoteOf(p.sym); if(qt&&qt.price>0) pts.push({t:Date.now(),v:conv(qt.price,"USD")});
       return {pts:pts,hourly:w.hourly,note:"Histórico de Yahoo Finance ("+(range==="1"||range==="7"?"por horas":"cierre de cada día")+"), actualizado "+hm(h.at)+". El último punto es el precio actual."};
@@ -2657,9 +2795,9 @@ body.locked .wrap,body.locked .tabbar{display:none}
     var euN=Object.keys(EU).length, e=euN?EU[Object.keys(EU)[0]]:null;
     k.innerHTML='<span class="k">Oro, plata, bitcoin y euro</span><span class="num">CoinGecko'+(market?" · "+esc(dayClock(market.at)):"")+'</span>'+
       '<span class="k">Acciones de EE. UU.</span><span class="num">'+(state.fh?(stkErr==="key"?"Finnhub: clave no válida":"Finnhub, en directo"):"Falta la clave de Finnhub")+'</span>'+
-      '<span class="k">ETFs europeos</span><span class="num">'+(euN?"Yahoo · "+esc(when(e.t*1000)):"Sin datos de GitHub")+'</span>'+
-      '<span class="k">Histórico del S&amp;P 500</span><span class="num">'+(HIST.SPY?"Desde "+esc(dLabel(HIST.SPY.d[0],true)):"Sin datos de GitHub")+'</span>'+
-      '<span class="k">Composición de índices</span><span class="num">'+(Object.keys(FONDOS).length?esc(Object.keys(FONDOS).join(", ")):"Sin datos de GitHub")+'</span>';
+      '<span class="k">ETFs europeos</span><span class="num">'+(euN?"Yahoo · "+esc(when(e.t*1000)):(NATIVE?"Sin datos todavía":"Sin datos de GitHub"))+'</span>'+
+      '<span class="k">Histórico del S&amp;P 500</span><span class="num">'+(HIST.SPY?(NATIVE?"Yahoo · desde ":"Desde ")+esc(dLabel(HIST.SPY.d[0],true)):(NATIVE?"Sin datos todavía":"Sin datos de GitHub"))+'</span>'+
+      '<span class="k">Composición de índices</span><span class="num">'+(Object.keys(FONDOS).length?esc(Object.keys(FONDOS).join(", ")):(NATIVE?"Sin datos todavía":"Sin datos de GitHub"))+'</span>';
     $("keyBtn").textContent=state.fh?"Cambiar la clave de Finnhub":"Poner la clave de Finnhub";
     $("impInfo").textContent=state.imp?("Último extracto: "+state.imp.file+", importado "+when(state.imp.at)+" ("+state.imp.n+" movimientos, del "+dLabel(state.imp.from,true)+" al "+dLabel(state.imp.to,true)+"). Importa uno nuevo cuando compres o vendas; sustituye al anterior.")
       :"En Revolut: Invertir → Más → Documentos → Acciones → Extracto de cuenta, formato Excel, desde el principio. Rellena tus acciones y ETFs con su precio medio, y activa dividendos, ventas y la comparación con el S&P 500.";
@@ -2696,12 +2834,22 @@ body.locked .wrap,body.locked .tabbar{display:none}
 
   /* ---------- copia de seguridad ---------- */
   function backupMsg(t){var m=$("backupMsg");m.textContent=t;m.hidden=false}
+  /* Guardar un archivo. Toda exportación pasa por aquí (CLAUDE.md, regla 5): en la web se descarga; en la APK se escribe
+     en la caché de la app y se abre «Compartir» para mandarlo a Drive, al correo, a Archivos… */
+  function saveFile(name,text,type){
+    var FS=plugin("Filesystem"), SH=plugin("Share");
+    if(FS&&SH) return FS.writeFile({path:name,data:text,directory:"CACHE",encoding:"utf8"})
+      .then(function(r){ return SH.share({title:name,files:[r.uri],dialogTitle:"Guardar "+name}); }).then(function(){ return "shared"; });
+    var blob=new Blob([text],{type:type||"application/octet-stream"}), a=document.createElement("a");
+    a.href=URL.createObjectURL(blob); a.download=name;
+    document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000);
+    return Promise.resolve("downloaded");
+  }
   $("exportBtn").addEventListener("click",function(){
     var data={app:"jxxvault",version:5,exportedAt:new Date().toISOString(),data:stateData()};
-    var blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"}), a=document.createElement("a");
-    a.href=URL.createObjectURL(blob); a.download="jxxvault-"+new Date().toISOString().slice(0,10)+".json";
-    document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000);
-    backupMsg("Copia descargada. Guárdala en un sitio seguro (Drive, correo…).");
+    saveFile("jxxvault-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(data,null,1),"application/json").then(function(how){
+      backupMsg(how==="shared"?"Copia lista. Si no la has guardado aún, guárdala en un sitio seguro (Drive, correo…).":"Copia descargada. Guárdala en un sitio seguro (Drive, correo…).");
+    }).catch(function(e){ backupMsg(/cancel/i.test(String(e&&(e.message||e)))?"No se ha guardado la copia.":"No se pudo preparar la copia. Inténtalo otra vez."); });
   });
   $("importBtn").addEventListener("click",function(){$("importFile").click()});
   $("importFile").addEventListener("change",function(){
@@ -2711,7 +2859,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
       if(!d) throw new Error("no");
       if(!confirm("Esto sustituirá los datos de este móvil por los de la copia. ¿Continuar?")) return;
       state.q={spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}; state.fiatCur="EUR"; state.aOrder=[]; state.days={}; state.pos=[]; state.tx=[]; state.cost={}; state.imp=null; state.gastos=[]; state.gRules={}; state.gImp=null; state.gCats=[]; state.banks=[];
-      stocks={}; metaTried={}; applySaved(d); save(); lastVals={}; render(); loadStocks();
+      stocks={}; metaTried={}; applySaved(d); save(); lastVals={}; render(); loadStocks(); loadEU();
       backupMsg("Copia importada: "+state.pos.length+" acciones y ETFs, "+state.income.length+" ingresos, "+Object.keys(state.snaps).length+" meses y "+Object.keys(state.days).length+" días con foto.");
     }).catch(function(){ backupMsg("Ese archivo no es una copia de Jxxvault."); });
   });
@@ -2823,6 +2971,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
     bioCapable().then(function(ok){
       if(sessionAdmin||!REC){ btn.hidden=true; info.hidden=!msg; info.textContent=msg||""; return; }
       if(!ok){ btn.hidden=true; info.hidden=false; info.textContent="Huella no disponible: "+(
+        NATIVE?"configura una huella en los ajustes del móvil y vuelve a abrir la app.":
         !window.isSecureContext?"abre la app desde su dirección https.":
         !window.PublicKeyCredential?"este navegador no la admite. Abre la app en Chrome (Android) o Safari (iPhone).":
         "el navegador no encuentra un sensor de huella o bloqueo de pantalla que pueda usar. Comprueba que tienes una huella configurada en el móvil y abre la app en Chrome o Safari."); return; }
@@ -2835,7 +2984,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
     if(REC.b){ if(!confirm("¿Desactivar la entrada con huella?")) return; bioDisable().then(function(){ renderBio("Huella desactivada."); }); return; }
     btn.disabled=true; $("bioInfo").textContent="Pon el dedo en el sensor…"; $("bioInfo").hidden=false;
     bioEnable().then(function(){ renderBio("Huella activada. La próxima vez podrás entrar con ella."); })
-      .catch(function(e){ delete REC.b; renderBio(e&&e.msg?e.msg:(e&&e.name==="NotAllowedError"?"Cancelado o el navegador no lo permite.":"No se pudo activar la huella.")+(e&&e.name?" ["+e.name+"]":"")); });
+      .catch(function(e){ if(e&&e.cancel) e.msg="No se ha activado la huella."; delete REC.b; renderBio(e&&e.msg?e.msg:(e&&e.name==="NotAllowedError"?"Cancelado o el navegador no lo permite.":"No se pudo activar la huella.")+(e&&e.name?" ["+e.name+"]":"")); });
   });
   $("chgPw").addEventListener("click",function(){
     var f=openSheet("Cambiar usuario y contraseña",
@@ -2861,7 +3010,23 @@ body.locked .wrap,body.locked .tabbar{display:none}
   if(!$("bioBtn").hidden) setTimeout(function(){ bioTry(true); },300);   // pide la huella nada más abrir
   else setTimeout(function(){ try{ ($("usr").value?$("pw1"):$("usr")).focus(); }catch(e){} },150);
 
-  if("serviceWorker" in navigator) window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
+  // sw.js es solo para la web: en la APK los archivos ya van dentro (CLAUDE.md, regla 8)
+  if(!NATIVE&&"serviceWorker" in navigator) window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
+
+  if(NATIVE){
+    // enlaces externos: en la APK se abren en el navegador del sistema (Capacitor lanza el navegador al salir de la app)
+    document.addEventListener("click",function(e){
+      var a=e.target&&e.target.closest&&e.target.closest('a[target="_blank"]'); if(!a||!/^https?:/i.test(a.href)) return;
+      e.preventDefault(); location.href=a.href; });
+    // botón «atrás» de Android: cierra la hoja o diálogo abierto, luego vuelve a Cartera y, desde ahí, sale al escritorio
+    var AP=plugin("App");
+    if(AP) AP.addListener("backButton",function(){
+      var dl=[].slice.call(document.querySelectorAll("dialog[open]")).pop();
+      if(dl){ dl.close(); return; }
+      if(started&&state.tab!=="cartera"){ showTab("cartera"); return; }
+      AP.minimizeApp();
+    });
+  }
 })();
 </script>
 </body>

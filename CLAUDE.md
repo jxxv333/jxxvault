@@ -2,30 +2,42 @@
 
 ## Plan
 
-- **Ahora:** web instalable (PWA) publicada con GitHub Pages desde este repo. Se sigue ampliando con nuevas utilidades.
-- **Al final:** una app Android (.apk) hecha con **Capacitor**, con todos los archivos de la web **dentro** de la APK, para que funcione sin depender de GitHub.
+- **Ahora:** app Android (.apk) hecha con **Capacitor**, con todos los archivos de la web **dentro** de la APK. El código vive en **Bitbucket** (`jxxv/jxxvault`, privado) y **Bitbucket Pipelines** compila la APK firmada cada vez que cambia la app en `main`.
+- **La web (PWA)** sigue funcionando con el mismo `index.html` (abierto en un navegador, sin Capacitor). Ya no hay GitHub Pages ni robots de GitHub Actions: en la web, los ETFs europeos y los gráficos de acciones solo tienen los datos que haya en `data/`.
 
-Todo cambio se hace pensando en ese paso final. Si algo nuevo choca con estas reglas, se avisa antes de hacerlo.
+Si algo nuevo choca con estas reglas, se avisa antes de hacerlo.
 
 ## Reglas para cada cambio
 
-1. **Todo autocontenido.** La app es `index.html` (más `manifest.json`, `sw.js` e iconos). Nada se carga de un CDN: ni librerías, ni fuentes, ni hojas de estilo. Si hace falta una librería, se copia dentro del proyecto.
-2. **Rutas relativas.** Nada de rutas que empiecen por `/` ni que supongan que la app vive en `*.github.io`. Si se usa `location.hostname`, tiene que haber alternativa para cuando no sea GitHub Pages.
+1. **Todo autocontenido.** La app es `index.html` (más `manifest.json`, `sw.js` e iconos). Nada se carga de un CDN: ni librerías, ni fuentes, ni hojas de estilo. Si hace falta una librería, se copia dentro del proyecto (como `capacitor.js`, que sale de `node_modules`).
+2. **Rutas relativas.** Nada de rutas que empiecen por `/` ni que supongan un dominio concreto.
 3. **Los datos solo en el dispositivo.** Todo lo personal se guarda cifrado en el almacenamiento local. Nunca un servidor propio ni datos personales en el repo.
-4. **Red solo para precios y datos públicos.** Cada servicio externo (CoinGecko, Finnhub, Yahoo…) se llama desde una única función, para poder cambiar la forma de llamarlo en la APK. Lo que hoy viene del robot de GitHub Actions (`data/*.json`) necesita un plan B para la APK: pedirlo directamente a la fuente, cosa que la APK sí puede hacer.
-5. **Guardar archivos con una sola función.** En la APK, `a.download` no funciona. Toda exportación (copia de seguridad, CSV…) pasa por la misma función, que en la APK se cambiará por el sistema de archivos o por "Compartir".
-6. **La contraseña siempre sirve para entrar.** La huella por WebAuthn no funciona dentro de la APK. Se sustituirá por un complemento biométrico nativo, así que ninguna función puede depender solo de la huella.
-7. **Enlaces externos.** Los `target="_blank"` se abrirán con el navegador del sistema en la APK.
-8. **`sw.js` es solo para la web.** En la APK no se registra porque los archivos ya están dentro.
-9. **Pensado para el móvil.** Respetar los márgenes seguros (cámara y barra de gestos). Las hojas y diálogos deben poder cerrarse con el botón "atrás" de Android.
-10. **La copia de seguridad es el puente.** Para pasar de la web a la APK se exporta la copia en la web y se importa en la APK. El formato de la copia debe seguir siendo compatible con versiones anteriores: se puede añadir campos, nunca romper los que hay.
+4. **Red solo para precios y datos públicos.** Cada servicio externo se llama desde una única función: CoinGecko (`load()`, `coinHist()`), Finnhub (`fhGet()`), Yahoo (`yahooGet()`, solo en la APK).
+5. **Guardar archivos con una sola función: `saveFile()`.** En la web descarga; en la APK escribe en la caché y abre «Compartir».
+6. **La contraseña siempre sirve para entrar.** La huella es un extra: en la web, WebAuthn (modos `prf` y `gate`); en la APK, el complemento NativeBiometric (modo `native`).
+7. **Enlaces externos.** Los `target="_blank"` se abren en el navegador del sistema en la APK (lo hace un manejador de clics al final del script).
+8. **`sw.js` es solo para la web.** En la APK no se registra ni se copia.
+9. **Pensado para el móvil.** Respetar los márgenes seguros con `env(safe-area-inset-*)` (en la APK los rellena Capacitor, `SystemBars.insetsHandling: "css"`). Las hojas y diálogos se cierran con el botón «atrás» de Android (listener `backButton` al final del script).
+10. **La copia de seguridad es el puente.** Para pasar de la web a la APK (o a otro móvil) se exporta la copia y se importa. El formato debe seguir siendo compatible con versiones anteriores: se puede añadir campos, nunca romper los que hay.
+11. **No cambiar el `appId` (`com.jxxv.jxxvault`) ni la firma (`firma/jxxvault.p12`).** Si cambian, Android no deja instalar la nueva versión encima y habría que desinstalar, que borra los datos.
 
-## Puntos conocidos para el paso a APK
+## Cómo está montada la APK
 
-- **ETFs europeos:** `repoFetch()` lee `data/precios.json` e `historico.json`, que genera `.github/workflows/precios.yml`. En la APK habrá que pedir a Yahoo directamente.
-- **Históricos de acciones y ETFs (gráficos):** `stockHist()` lee la rama `datos` (`h/<SÍMBOLO>.json`), que publica `.github/workflows/historico.yml` con un catálogo amplio para no revelar las posiciones. En la APK, `stockHist()` pedirá el histórico a Yahoo directamente y el catálogo dejará de hacer falta. Oro, plata y bitcoin (`coinHist()`) ya van directos a CoinGecko.
-- **Huella:** el bloque `huella (WebAuthn + PRF)` y el modo «llave» con IndexedDB necesitan un complemento biométrico nativo.
-- **Copia de seguridad:** el bloque `copia de seguridad` usa `URL.createObjectURL` + `a.download`.
-- **Service worker:** se registra al final del script (`navigator.serviceWorker.register`). Hay que saltarlo en la APK.
-- **Un enlace externo** con `target="_blank"` (registro en Finnhub).
-- `confirm()`, los selectores de archivo (`<input type="file">`), `localStorage`, IndexedDB y `DecompressionStream` funcionan en el WebView de Capacitor.
+- `NATIVE` (al principio del script) dice si la app corre dentro de la APK; `plugin(nombre)` da el complemento nativo o `null` en la web.
+- `scripts/web.mjs` prepara `www/` (lo que va dentro de la APK): copia la app sin `sw.js`, añade `capacitor.js` y registra los complementos `App`, `Filesystem`, `Share` y `NativeBiometric`. El `index.html` del repo no se toca.
+- **Datos de Yahoo en la APK:** `yahooEU()` (precios de los ETFs europeos, como `data/precios.json`), `yahooHist()` (S&P 500 y euro a 10 años y composición de los índices, como `data/historico.json`; se guarda un día en `localStorage` porque es público) y `yahooStock()` (histórico de cada posición, como la antigua rama `datos`). Todo pasa por `yahooGet()` con `CapacitorHttp` (HTTP nativo, sin CORS). Yahoo rechaza los user-agent de navegador completos: se usa `Mozilla/5.0`. La composición de los fondos necesita cookie y «crumb» (`yahooAuth()`).
+- **En la web** se siguen usando `repoFetch()` (`data/*.json`) y la rama `datos`; ya no se actualizan, porque los robots de `.github/workflows` eran de GitHub Actions.
+- **Huella nativa:** se guarda un secreto en el almacén seguro de Android con `accessControl` biométrico; solo sale tras verificar la huella y con él se cifra una copia de la clave de datos (`REC.b`, modo `native`).
+- **Versión:** `android/app/build.gradle` usa `BITBUCKET_BUILD_NUMBER` como `versionCode`, que siempre crece.
+- **Firma:** `firma/jxxvault.p12`, con la contraseña en la variable segura de Pipelines `JXX_KEYSTORE_PASSWORD`. Sin ella, el pipeline falla a propósito.
+
+## Compilar
+
+- **En Bitbucket:** `bitbucket-pipelines.yml`. Se lanza solo al cambiar la app en `main` (no con cambios de documentación) y a mano con el pipeline personalizado `apk`. La APK queda en la pestaña *Artifacts* y, si existe `BB_DOWNLOADS_TOKEN`, en *Downloads*.
+- **En local:** Node 22+, JDK 21 y Android SDK 36 (`ANDROID_HOME`). `npm ci`, y luego `JXX_KEYSTORE_PASSWORD=… npm run apk`.
+- Tras cambiar `capacitor.config.json` o los complementos: `npm run sync`.
+- Iconos: se generan desde `assets/` con `npx @capacitor/assets generate --android --assetPath assets`.
+
+## Probar sin móvil
+
+La lógica nativa se puede probar en Chromium (Playwright) cargando `www/index.html` con un `window.Capacitor` simulado (`androidBridge`, `PluginHeaders`, `nativePromise`) que implemente `CapacitorHttp.get` haciendo la petición de verdad. `confirm()`, los selectores de archivo, `localStorage`, IndexedDB y `DecompressionStream` funcionan en el WebView de Capacitor.

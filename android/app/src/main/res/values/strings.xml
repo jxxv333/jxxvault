@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Jxxvault</string>
+    <string name="title_activity_main">Jxxvault</string>
+    <string name="package_name">com.jxxv.jxxvault</string>
+    <string name="custom_url_scheme">com.jxxv.jxxvault</string>
+</resources>

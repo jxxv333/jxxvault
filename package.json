@@ -1,0 +1,22 @@
+{
+  "name": "jxxvault",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Jxxvault: tu patrimonio en privado. Web (PWA) y app Android con Capacitor.",
+  "scripts": {
+    "web": "node scripts/web.mjs",
+    "sync": "node scripts/web.mjs && cap sync android",
+    "apk": "node scripts/web.mjs && cap sync android && cd android && ./gradlew assembleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.0",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.0",
+    "@capacitor/filesystem": "8.1.5",
+    "@capacitor/share": "8.0.3",
+    "@capgo/capacitor-native-biometric": "8.9.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.0"
+  }
+}
