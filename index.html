@@ -306,11 +306,28 @@ dialog.sheet[open]{animation:rise .22s ease-out}
 .gc .trk i{display:block;height:100%;border-radius:3px}
 .gc .x{grid-column:1/-1;font-size:12px;color:var(--muted);margin-top:-2px}
 .gday{padding:9px 14px 5px;font-size:12px;color:var(--muted);font-weight:600;background:var(--raise)}
-.grow{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;border:0;background:transparent;padding:11px 14px;text-align:left;cursor:pointer}
+.grow{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;border:0;background:transparent;padding:11px 14px;text-align:left;cursor:pointer}
 .grow:active{background:var(--soft)}
 .grow .name{font-size:14.5px}
 .grow .v{font-size:14.5px}
-.gdot{width:10px;height:10px;border-radius:50%}
+.gico{--c:#8E99AB;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;flex:none;
+  background:color-mix(in srgb,var(--c) 20%,transparent);color:color-mix(in srgb,var(--c) 80%,var(--ink))}
+.gico svg{width:17px;height:17px}
+.gico.lg{width:38px;height:38px;border-radius:11px}
+.gico.lg svg{width:20px;height:20px}
+.gico.sm{width:24px;height:24px;border-radius:7px}
+.gico.sm svg{width:14px;height:14px}
+button.gico{border:0;padding:0;cursor:pointer}
+.gmp{grid-column:1/-1;display:flex;flex-direction:column;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--raise)}
+.gicons{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:6px}
+.gicons button{height:38px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.gicons button svg{width:19px;height:19px}
+.gicons button[aria-pressed="true"]{border-color:var(--brass);color:var(--ink);background:color-mix(in srgb,var(--brass-fill) 16%,transparent)}
+.gcols{display:flex;flex-wrap:wrap;gap:8px}
+.gcols button{width:26px;height:26px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+.gcols button[aria-pressed="true"]{border-color:var(--ink)}
+.gc .n .gico{margin-right:2px}
+.limrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
 .gpick{display:grid;grid-template-columns:1fr 1fr;gap:6px;position:relative}
 .gpick button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gpick .gnew{justify-content:center;border-style:dashed;color:var(--brass)}
@@ -328,7 +345,7 @@ dialog.sheet[open]{animation:rise .22s ease-out}
 .sub span.pend{color:var(--brass);font-weight:600}
 .wzname{font-family:var(--serif);font-size:30px;line-height:1.15;margin:2px 0 -4px;overflow-wrap:anywhere}
 .gman{display:flex;flex-direction:column;gap:8px}
-.gm{display:grid;grid-template-columns:32px minmax(0,1fr) auto 32px;gap:8px;align-items:center}
+.gm{display:grid;grid-template-columns:38px minmax(0,1fr) auto 32px;gap:8px;align-items:center}
 .gm .field input{font-size:15px;padding:9px 10px}
 .gsw{width:32px;height:32px;border-radius:9px;border:2px solid color-mix(in srgb,var(--ink) 15%,transparent);cursor:pointer;padding:0}
 .gmc{font-size:12px;color:var(--muted);min-width:22px;text-align:right}
@@ -443,6 +460,56 @@ body.locked .wrap,body.locked .tabbar{display:none}
     <symbol id="i-eye" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g></symbol>
     <symbol id="i-eyeoff" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 3.9M6.5 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.9 0 3.5-.6 4.9-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g></symbol>
     <symbol id="i-home" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-6 8 6"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/></g></symbol>
+    <!-- Iconos de categorías: Lucide (https://lucide.dev), licencia ISC. Copyright (c) 2026 Lucide Icons and Contributors.
+         Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted,
+         provided that the above copyright notice and this permission notice appear in all copies. -->
+    <symbol id="gi-cart" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18"/> <path d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25"/> <circle cx="18" cy="20" r="2"/> <circle cx="8" cy="20" r="2"/></g></symbol>
+    <symbol id="gi-food" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/> <path d="M7 2v20"/> <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></g></symbol>
+    <symbol id="gi-coffee" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v2"/> <path d="M14 2v2"/> <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/> <path d="M6 2v2"/></g></symbol>
+    <symbol id="gi-beer" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 11h1a3 3 0 0 1 0 6h-1"/> <path d="M9 12v6"/> <path d="M13 12v6"/> <path d="M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 2 11 2s2 1.5 3 1.5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5Z"/> <path d="M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8"/></g></symbol>
+    <symbol id="gi-car" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/> <circle cx="7" cy="17" r="2"/> <path d="M9 17h6"/> <circle cx="17" cy="17" r="2"/></g></symbol>
+    <symbol id="gi-fuel" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5"/> <path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16"/> <path d="M2 21h13"/> <path d="M3 9h11"/></g></symbol>
+    <symbol id="gi-bus" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/> <path d="M15 6v6"/> <path d="M2 12h19.6"/> <path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/> <circle cx="7" cy="18" r="2"/> <path d="M9 18h5"/> <circle cx="16" cy="18" r="2"/></g></symbol>
+    <symbol id="gi-train" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.1V7a4 4 0 0 0 8 0V3.1"/> <path d="m9 15-1-1"/> <path d="m15 15 1-1"/> <path d="M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z"/> <path d="m8 19-2 3"/> <path d="m16 19 2 3"/></g></symbol>
+    <symbol id="gi-plane" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></g></symbol>
+    <symbol id="gi-hotel" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/> <path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/> <path d="M12 4v6"/> <path d="M2 18h20"/></g></symbol>
+    <symbol id="gi-bag" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10a4 4 0 0 1-8 0"/> <path d="M3.103 6.034h17.794"/> <path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></g></symbol>
+    <symbol id="gi-shirt" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></g></symbol>
+    <symbol id="gi-repeat" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/> <path d="M3 11v-1a4 4 0 0 1 4-4h14"/> <path d="m7 22-4-4 4-4"/> <path d="M21 13v1a4 4 0 0 1-4 4H3"/></g></symbol>
+    <symbol id="gi-tv" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2-5 5-5-5"/> <rect width="20" height="15" x="2" y="7" rx="2"/></g></symbol>
+    <symbol id="gi-home" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></g></symbol>
+    <symbol id="gi-bolt" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z"/></g></symbol>
+    <symbol id="gi-phone" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/> <path d="M12 18h.01"/></g></symbol>
+    <symbol id="gi-wifi" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01"/> <path d="M2 8.82a15 15 0 0 1 20 0"/> <path d="M5 12.859a10 10 0 0 1 14 0"/> <path d="M8.5 16.429a5 5 0 0 1 7 0"/></g></symbol>
+    <symbol id="gi-heart" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/> <path d="M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></g></symbol>
+    <symbol id="gi-pill" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/> <path d="m8.5 8.5 7 7"/></g></symbol>
+    <symbol id="gi-gym" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z"/> <path d="m2.5 21.5 1.4-1.4"/> <path d="m20.1 3.9 1.4-1.4"/> <path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z"/> <path d="m9.6 14.4 4.8-4.8"/></g></symbol>
+    <symbol id="gi-scissors" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/> <path d="M8.12 8.12 12 12"/> <path d="M20 4 8.12 15.88"/> <circle cx="6" cy="18" r="3"/> <path d="M14.8 14.8 20 20"/></g></symbol>
+    <symbol id="gi-ticket" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/> <path d="M13 5v2"/> <path d="M13 17v2"/> <path d="M13 11v2"/></g></symbol>
+    <symbol id="gi-game" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="10" y1="11" y2="11"/> <line x1="8" x2="8" y1="9" y2="13"/> <line x1="15" x2="15.01" y1="12" y2="12"/> <line x1="18" x2="18.01" y1="10" y2="10"/> <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/></g></symbol>
+    <symbol id="gi-film" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12.296 3.464 3.02 3.956"/> <path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z"/> <path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/> <path d="m6.18 5.276 3.1 3.899"/></g></symbol>
+    <symbol id="gi-music" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19"/> <circle cx="18" cy="16" r="3"/> <circle cx="6" cy="19" r="3"/></g></symbol>
+    <symbol id="gi-book" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/> <path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"/></g></symbol>
+    <symbol id="gi-school" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/> <path d="M22 10v6"/> <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></g></symbol>
+    <symbol id="gi-gift" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/> <path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/> <path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5"/> <rect x="3" y="7" width="18" height="4" rx="1"/></g></symbol>
+    <symbol id="gi-paw" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="4" r="2"/> <circle cx="18" cy="8" r="2"/> <circle cx="20" cy="16" r="2"/> <path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/></g></symbol>
+    <symbol id="gi-baby" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5"/> <path d="M15 12h.01"/> <path d="M19.38 6.813A9 9 0 0 1 20.8 10.2a2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1"/> <path d="M9 12h.01"/></g></symbol>
+    <symbol id="gi-cash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="12" x="2" y="6" rx="2"/> <circle cx="12" cy="12" r="2"/> <path d="M6 12h.01M18 12h.01"/></g></symbol>
+    <symbol id="gi-transfer" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 7l4 4"/> <path d="M4 7h16"/> <path d="m16 21 4-4-4-4"/> <path d="M20 17H4"/></g></symbol>
+    <symbol id="gi-fee" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" x2="5" y1="5" y2="19"/> <circle cx="6.5" cy="6.5" r="2.5"/> <circle cx="17.5" cy="17.5" r="2.5"/></g></symbol>
+    <symbol id="gi-card" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/> <line x1="2" x2="22" y1="10" y2="10"/> <path d="M6 14h2"/></g></symbol>
+    <symbol id="gi-piggy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z"/> <path d="M16 10h.01"/> <path d="M2 8v1a2 2 0 0 0 2 2h1"/></g></symbol>
+    <symbol id="gi-bank" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 18v-7"/> <path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"/> <path d="M14 18v-7"/> <path d="M18 18v-7"/> <path d="M3 22h18"/> <path d="M6 18v-7"/></g></symbol>
+    <symbol id="gi-tax" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17V7"/> <path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8"/> <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"/></g></symbol>
+    <symbol id="gi-shield" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/> <path d="m9 12 2 2 4-4"/></g></symbol>
+    <symbol id="gi-tool" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/></g></symbol>
+    <symbol id="gi-sofa" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3"/> <path d="M2 16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z"/> <path d="M4 18v2"/> <path d="M20 18v2"/> <path d="M12 4v9"/></g></symbol>
+    <symbol id="gi-users" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/> <path d="M16 3.128a4 4 0 0 1 0 7.744"/> <path d="M22 21v-2a4 4 0 0 0-3-3.87"/> <circle cx="9" cy="7" r="4"/></g></symbol>
+    <symbol id="gi-sparkles" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/> <path d="M20 2v4"/> <path d="M22 4h-4"/> <circle cx="4" cy="20" r="2"/></g></symbol>
+    <symbol id="gi-leaf" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20a10 10 0 0010-10 25.9 25.9 0 00-1.04-7.281 1 1 0 00-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0011 20"/> <path d="M2 21a5 5 0 012.911-4.544C7.613 15.212 8.351 15.24 11 13"/></g></symbol>
+    <symbol id="gi-tag" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/> <circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></g></symbol>
+    <symbol id="gi-help" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/> <path d="M12 17h.01"/></g></symbol>
+    <symbol id="gi-ban" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/> <path d="M4.929 4.929 19.07 19.071"/></g></symbol>
     <symbol id="i-stocks" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l5-5 4 3 7-8"/><path d="M15 7h5v5"/></g></symbol>
   </defs>
 </svg>
@@ -727,7 +794,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
 
   /* ---------- state ---------- */
   var state = {q:{spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}, fiatCur:"EUR", cur:"EUR", income:[], snaps:{}, days:{}, tab:"cartera",
-               pos:[], fh:"", cost:{}, tx:[], imp:null, priv:false, pview:"total", dview:"cls", range:"30", gastos:[], gRules:{}, gImp:null, gCats:[], aOrder:[], banks:[], gBud:{}, target:{}};
+               pos:[], fh:"", cost:{}, tx:[], imp:null, priv:false, pview:"total", dview:"cls", range:"30", gastos:[], gRules:{}, gImp:null, gCats:[], aOrder:[], banks:[], gBud:{}, target:{}, gLim:0, gLimM:{}};
   // posiciones: {id, sym, kind:"etf"|"stock", q, name, avg (precio medio en su moneda), ccy, cEur (coste total en € con el cambio de cada compra), logo, ind, ctry, meta}
   function cleanPos(list){ return (Array.isArray(list)?list:[]).filter(function(p){return p&&isSym(p.sym)&&isFinite(p.q)&&p.q>0})
     .map(function(p){
@@ -781,6 +848,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
     if(saved.dview==="pos"||saved.dview==="cls") state.dview=saved.dview;
     if(["7","30","90","365","all"].indexOf(saved.range)>-1) state.range=saved.range;
     state.gastos=cleanGastos(saved.gastos); state.gRules=cleanGRules(saved.gRules); state.gCats=cleanGCats(saved.gCats); state.gBud=cleanGBud(saved.gBud); state.target=cleanTarget(saved.target);
+    state.gLim=+saved.gLim>0&&isFinite(saved.gLim)?Math.round(+saved.gLim*100)/100:0; state.gLimM=cleanGLimM(saved.gLimM);
     if(saved.gImp&&typeof saved.gImp==="object") state.gImp={at:+saved.gImp.at||0,file:str(saved.gImp.file,80),from:isDay(saved.gImp.from)?saved.gImp.from:"",to:isDay(saved.gImp.to)?saved.gImp.to:"",n:+saved.gImp.n||0};
     if(TABS.indexOf(saved.tab)>-1) state.tab=saved.tab;
     state.aOrder=cleanAOrder(saved.aOrder);
@@ -791,7 +859,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
     return ASSETS.slice().sort(function(a,b){ var i=o.indexOf(a.key), j=o.indexOf(b.key); return (i<0?99+ASSETS.indexOf(a):i)-(j<0?99+ASSETS.indexOf(b):j); }); }
   function stateData(){ syncFiat(); return {banks:state.banks,q:state.q,fiatCur:state.fiatCur,cur:state.cur,income:state.income,snaps:state.snaps,days:state.days,tab:state.tab,
     pos:state.pos,fh:state.fh,cost:state.cost,tx:state.tx,imp:state.imp,priv:state.priv,pview:state.pview,dview:state.dview,range:state.range,
-    gastos:state.gastos,gRules:state.gRules,gImp:state.gImp,gCats:state.gCats,gBud:state.gBud,target:state.target,aOrder:state.aOrder}; }
+    gastos:state.gastos,gRules:state.gRules,gImp:state.gImp,gCats:state.gCats,gBud:state.gBud,target:state.target,gLim:state.gLim,gLimM:state.gLimM,aOrder:state.aOrder}; }
   function save(){
     if(!DEK||!REC) return saveQ;
     var text=JSON.stringify(stateData()), dek=DEK, rec=REC;
@@ -2403,13 +2471,32 @@ body.locked .wrap,body.locked .tabbar{display:none}
        1) lo que tú decidiste para ese comercio o persona (se recuerda para siempre, también en los próximos extractos);
        2) si no, una sugerencia por el nombre del comercio (Mercadona → Supermercado…);
        3) si no, «Sin clasificar», y la app te pide que lo clasifiques. */
+  // iconos de categoría: clave → nombre (para el selector). Los dibujos son los <symbol id="gi-…"> del principio.
+  var GICONS=[["cart","Supermercado"],["food","Comida"],["coffee","Café"],["beer","Bar y copas"],["car","Coche"],["fuel","Gasolina"],["bus","Autobús y metro"],["train","Tren"],
+    ["plane","Avión"],["hotel","Hotel"],["bag","Compras"],["shirt","Ropa"],["repeat","Suscripción"],["tv","Tele y streaming"],["home","Casa"],["bolt","Luz y facturas"],["phone","Móvil"],
+    ["wifi","Internet"],["heart","Salud"],["pill","Farmacia"],["gym","Deporte"],["scissors","Peluquería"],["ticket","Ocio"],["game","Juegos"],["film","Cine"],["music","Música"],
+    ["book","Libros"],["school","Estudios"],["gift","Regalos"],["paw","Mascotas"],["baby","Niños"],["cash","Efectivo"],["transfer","Transferencias"],["fee","Comisiones"],
+    ["card","Tarjeta"],["piggy","Ahorro"],["bank","Banco"],["tax","Impuestos"],["shield","Seguros"],["tool","Reparaciones"],["sofa","Muebles"],["users","Familia y amigos"],
+    ["sparkles","Caprichos"],["leaf","Naturaleza"],["tag","Otros"]];
+  var GICON={}; GICONS.forEach(function(x){ GICON[x[0]]=x[1]; });
+  var GDEFI={super:"cart",rest:"food",trans:"car",viajes:"plane",compras:"bag",subs:"repeat",hogar:"home",salud:"heart",ocio:"ticket",efectivo:"cash",transf:"transfer",comis:"fee",sin:"help",excl:"ban"};
+  var GGUESS=[[/piso|alquiler|casa|hogar|comunidad|vivienda/,"home"],[/telef|movil|phone/,"phone"],[/internet|wifi|fibra/,"wifi"],[/luz|electric|\bgas\b|agua|factura|suministro/,"bolt"],
+    [/gasolin|combustib|carbur|diesel/,"fuel"],[/coche|taller|parking|moto|peaje/,"car"],[/bus|metro|transporte|abono/,"bus"],[/tren|renfe/,"train"],[/vuelo|avion/,"plane"],
+    [/hotel|aloja|airbnb/,"hotel"],[/cafe/,"coffee"],[/cerveza|copa|\bbar\b|fiesta|alcohol|vino/,"beer"],[/comida|restaur|cena|almuerzo|delivery|glovo/,"food"],
+    [/super|mercado|alimenta/,"cart"],[/ropa|moda|zapat/,"shirt"],[/regalo|cumple/,"gift"],[/gym|gimnas|deporte|padel|futbol|tenis|running/,"gym"],[/pelu|estetica|belleza|barber/,"scissors"],
+    [/farmacia|medic/,"pill"],[/salud|medico|dentist|clinica|hospital/,"heart"],[/mascota|perro|gato|veterin/,"paw"],[/bebe|nino|hijo|guarderia/,"baby"],
+    [/colegio|universi|curso|formacion|academia|estudio|clase/,"school"],[/libro/,"book"],[/musica|spotify|concierto/,"music"],[/cine|pelicula|serie|netflix|hbo|streaming|tele/,"tv"],
+    [/juego|consola|gaming|videojuego/,"game"],[/ahorro|hucha/,"piggy"],[/banco|hipoteca|prestamo|credito/,"bank"],[/impuesto|hacienda|multa|ibi|tasa/,"tax"],[/seguro/,"shield"],
+    [/mueble|decora/,"sofa"],[/familia|amigo/,"users"],[/suscrip/,"repeat"],[/viaje|vacacion/,"plane"],[/ocio|plan/,"ticket"],[/capricho|antojo/,"sparkles"],[/compra/,"bag"]];
+  function gIcon(c){ if(c.i&&GICON[c.i]) return c.i; if(GDEFI[c.k]) return GDEFI[c.k]; var n=gNorm(c.n); for(var i=0;i<GGUESS.length;i++) if(GGUESS[i][0].test(n)) return GGUESS[i][1]; return "tag"; }
+  function gChip(c,size,tag){ tag=tag||"span"; return '<'+tag+' class="gico'+(size?" "+size:"")+'" style="--c:'+c.c+'"><svg aria-hidden="true"><use href="#gi-'+gIcon(c)+'"/></svg></'+tag+'>'; }
   var GPAL=["#3CC7B4","#F39B3A","#7C9BF2","#5FC3E4","#B48CF2","#F27C9B","#D9B13F","#3BC48C","#E58C6A","#B7C2CC","#8E99AB","#FF6B78","#A3D96C","#6CB4D9","#D96CC4","#C4A484"];
   var GDEF=[
     {k:"super",n:"Supermercado",c:"#3CC7B4"},{k:"rest",n:"Restaurantes y bares",c:"#F39B3A"},{k:"trans",n:"Movilidad",c:"#7C9BF2"},
     {k:"viajes",n:"Viajes",c:"#5FC3E4"},{k:"compras",n:"Compras",c:"#B48CF2"},{k:"subs",n:"Suscripciones",c:"#F27C9B"},
     {k:"hogar",n:"Hogar y facturas",c:"#D9B13F"},{k:"salud",n:"Salud y cuidado",c:"#3BC48C"},{k:"ocio",n:"Ocio",c:"#E58C6A"},
     {k:"efectivo",n:"Efectivo",c:"#B7C2CC"},{k:"transf",n:"Transferencias",c:"#8E99AB"},{k:"comis",n:"Comisiones",c:"#FF6B78"}];
-  var GSIN={k:"sin",n:"Sin clasificar",c:"#6C7A8A"}, GEXCL={k:"excl",n:"No cuenta como gasto",c:"var(--line)"};
+  var GSIN={k:"sin",n:"Sin clasificar",c:"#8E99AB"}, GEXCL={k:"excl",n:"No cuenta como gasto",c:"#6C7A8A"};
   var GRULES=[
     ["super",/mercadona|carrefour|lidl|aldi|\bdia\b|eroski|alcampo|consum|bonpreu|caprabo|hipercor|ahorramas|gadis|froiz|\bspar\b|condis|coviran|masymas|family cash|supermercado|supercor|bm supermercados|simply|el arbol|hiber|mas y mas|fruteria|carniceria|panaderia|horno|charcuteria|pescaderia|mercado/i],
     ["rest",/restaurante|\bbar\b|cafe|cafeteria|burger|mcdonald|kfc|telepizza|domino|five guys|goiko|starbucks|\btgb\b|montaditos|vips|ginos|foster|taberna|cerveceria|pizzeria|pizza|sushi|kebab|glovo|just ?eat|uber ?eats|deliveroo|tapas|asador|bodega|churreria|heladeria|llaollao|rodilla|pans ?&|granier|udon|wok|tagliatella|meson|terraza|braseria|bocateria/i],
@@ -2421,7 +2508,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
     ["ocio",/cine|cinesa|yelmo|kinepolis|teatro|ticketmaster|entradas|concierto|steam|epic games|bolera|museo|parque|escape|padel|fever|eventbrite|atrapalo|loteria|apuestas|bet365|codere/i],
     ["compras",/amazon|amzn|aliexpress|shein|zara|primark|mango|h&m|\bh ?& ?m\b|decathlon|corte ingles|mediamarkt|fnac|pccomponentes|temu|wallapop|sprinter|pull ?& ?bear|bershka|stradivarius|massimo|uniqlo|nike|adidas|foot locker|jd sports|tiger|action|miniso|apple store|xiaomi|vinted|etsy|ebay|casa del libro/i]
   ];
-  function gCats(){ if(!state.gCats.length) state.gCats=GDEF.map(function(c){return {k:c.k,n:c.n,c:c.c}}); return state.gCats; }
+  function gCats(){ if(!state.gCats.length) state.gCats=GDEF.map(function(c){return {k:c.k,n:c.n,c:c.c,i:GDEFI[c.k]}}); return state.gCats; }
   function gcat(k){ if(k==="excl") return GEXCL; var c=gCats().filter(function(x){return x.k===k})[0]; return c||GSIN; }
   function gHas(k){ return k==="excl"||gCats().some(function(x){return x.k===k}); }
   function gNorm(s){ return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9&]+/g," ").replace(/\s+/g," ").trim(); }
@@ -2491,11 +2578,14 @@ body.locked .wrap,body.locked .tabbar{display:none}
       return o; }); }
   // presupuesto mensual por categoría, en euros
   function cleanGBud(o){ var out={}; if(o&&typeof o==="object") Object.keys(o).forEach(function(k){ var v=+o[k]; if(/^[a-z0-9_]{1,24}$/.test(k)&&isFinite(v)&&v>0) out[k]=Math.round(v*100)/100; }); return out; }
+  // límite de gasto del mes: el general (gLim) o el de ese mes (gLimM), en euros. 0 en gLimM = sin límite ese mes.
+  function cleanGLimM(o){ var out={}; if(o&&typeof o==="object") Object.keys(o).forEach(function(k){ var v=+o[k]; if(isYM(k)&&isFinite(v)&&v>=0) out[k]=Math.round(v*100)/100; }); return out; }
+  function gLimFor(m){ var v=state.gLimM[m]!=null?state.gLimM[m]:state.gLim; return v>0?conv(v,"EUR"):null; }
   function gDesc(g){ return g.n||g.desc; }            // nombre que se enseña (el del extracto se guarda tal cual para reconocer el comercio)
   function gManual(g){ return g.t==="MANUAL"; }       // apuntado a mano (efectivo, otra tarjeta…)
   function gBudOf(c){ var b=state.gBud[c]; return b>0&&gHas(c)?conv(b,"EUR"):null; }
   function cleanGCats(list){ var seen={}; return (Array.isArray(list)?list:[]).filter(function(c){ return c&&/^[a-z0-9_]{1,24}$/.test(c.k)&&c.k!=="sin"&&c.k!=="excl"&&typeof c.n==="string"&&c.n.trim()&&!seen[c.k]&&(seen[c.k]=1); })
-    .map(function(c){ return {k:c.k,n:c.n.trim().slice(0,28),c:/^#[0-9A-Fa-f]{6}$/.test(c.c)?c.c:GPAL[0]}; }); }
+    .map(function(c){ var o={k:c.k,n:c.n.trim().slice(0,28),c:/^#[0-9A-Fa-f]{6}$/.test(c.c)?c.c:GPAL[0]}; if(typeof c.i==="string"&&GICON[c.i]) o.i=c.i; return o; }); }
   function cleanGRules(o){ var out={}; if(o&&typeof o==="object") Object.keys(o).forEach(function(k){ var v=o[k], c=typeof v==="string"?v:v&&v.c;
     if(/^(transfer|transferencia|bizum|to|para|pago|payment)( |$)/.test(k)) return;   // reglas antiguas demasiado generales (todas las transferencias juntas)
     if(typeof k==="string"&&k.length<=48&&typeof c==="string"&&/^[a-z0-9_]{1,24}$/.test(c)&&c!=="otros"&&c!=="sin") out[k]={c:c}; }); return out; }
@@ -2510,7 +2600,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
   /* selector de categoría (con «+ Nueva categoría») */
   function pickerHTML(sel){
     return '<div class="gpick" role="radiogroup" aria-label="Categoría">'+gCats().map(function(x){
-        return '<button type="button" role="radio" data-c="'+x.k+'" aria-checked="'+(x.k===sel)+'"><i class="sw" style="background:'+x.c+'"></i><span>'+esc(x.n)+'</span></button>'; }).join("")+
+        return '<button type="button" role="radio" data-c="'+x.k+'" aria-checked="'+(x.k===sel)+'">'+gChip(x,"sm")+'<span>'+esc(x.n)+'</span></button>'; }).join("")+
       '<button type="button" class="gnew" data-new>+ Nueva categoría</button></div>'+
       '<div class="inline gnewrow" hidden><div class="field"><input type="text" maxlength="28" placeholder="Nombre, por ejemplo Cerveza" aria-label="Nombre de la nueva categoría"></div><button type="button" class="btn primary" data-create>Crear</button></div><p class="err gnewerr" hidden></p>';
   }
@@ -2519,7 +2609,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
     if(!name) return {err:"Escribe un nombre para la categoría."};
     var dup=gCats().filter(function(c){return c.n.toLowerCase()===name.toLowerCase()})[0]; if(dup) return {c:dup};
     var used={}; gCats().forEach(function(c){used[c.c]=1}); var col=GPAL.filter(function(p){return !used[p]})[0]||GPAL[gCats().length%GPAL.length];
-    var c={k:"u"+Date.now().toString(36).slice(-6)+Math.random().toString(36).slice(2,4),n:name,c:col}; state.gCats.push(c); save(); return {c:c};
+    var c={k:"u"+Date.now().toString(36).slice(-6)+Math.random().toString(36).slice(2,4),n:name,c:col}; c.i=gIcon(c); state.gCats.push(c); save(); return {c:c};
   }
   function wirePicker(root,onPick){
     root.querySelectorAll(".gpick [data-c]").forEach(function(b){ b.addEventListener("click",function(){
@@ -2616,7 +2706,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
       var body='<p class="lead">'+esc(file.name)+'<br><span class="muted">Del '+esc(dLabel(from))+' al '+esc(dLabel(to))+'. '+(nuevos.length?pl(nuevos.length,"movimiento nuevo","movimientos nuevos"):"Todos los movimientos ya estaban importados")+
           (r.rows.length-nuevos.length&&nuevos.length?" ("+(r.rows.length-nuevos.length)+" ya estaban)":"")+'.</span></p>'+
         (spend.length?'<div class="kv"><span class="k strong">Gastos nuevos</span><span class="num strong">'+esc(money(tot,2))+'</span>'+
-          Object.keys(byC).sort(function(a,z){return (a==="sin")-(z==="sin")||byC[z]-byC[a]}).map(function(c){ var x=gcat(c); return '<span class="k"><i class="sw" style="background:'+x.c+';margin-right:7px"></i>'+esc(x.n)+'</span><span class="num">'+esc(money(byC[c],2))+'</span>'; }).join("")+'</div>':'')+
+          Object.keys(byC).sort(function(a,z){return (a==="sin")-(z==="sin")||byC[z]-byC[a]}).map(function(c){ var x=gcat(c); return '<span class="k" style="display:flex;align-items:center;gap:8px">'+gChip(x,"sm")+esc(x.n)+'</span><span class="num">'+esc(money(byC[c],2))+'</span>'; }).join("")+'</div>':'')+
         (nRule?'<p class="muted">'+pl(nRule,"gasto va","gastos van")+' a la categoría que ya elegiste para ese comercio.</p>':'')+
         (nSin?'<p class="muted">'+pl(nSin,"gasto queda","gastos quedan")+' sin clasificar. Al añadirlos te ayudo a clasificarlos, comercio por comercio.</p>':'')+
         '<p class="muted">No cuentan como gasto el dinero que pasas a Revolut, los cambios de divisa ni lo que mueves a huchas o inversiones'+(r.skipped?"; "+pl(r.skipped,"movimiento cancelado o de hucha se ignora","movimientos cancelados o de huchas se ignoran"):"")+'.</p>';
@@ -2661,7 +2751,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
 
   /* gestionar categorías y comercios recordados */
   function openCatManager(){
-    var wc=gCats().map(function(c){return {k:c.k,n:c.n,c:c.c}}), del={}, rules=JSON.parse(JSON.stringify(state.gRules));
+    var wc=gCats().map(function(c){return {k:c.k,n:c.n,c:c.c,i:gIcon(c)}}), del={}, rules=JSON.parse(JSON.stringify(state.gRules)), openI=-1;
     var f=openSheet({title:"Categorías de gastos",body:'<div id="gm"></div>',saveLabel:"Guardar",onSave:function(){
       var names={};
       for(var i=0;i<wc.length;i++){ var n=(wc[i].n||"").trim(); if(del[wc[i].k]) continue; if(!n) return "Cada categoría necesita un nombre."; if(names[n.toLowerCase()]) return "Hay dos categorías llamadas «"+n+"». Cambia una."; names[n.toLowerCase()]=1; wc[i].n=n.slice(0,28); }
@@ -2675,16 +2765,20 @@ body.locked .wrap,body.locked .tabbar{display:none}
       var box=$("gm"), count={};
       state.gastos.forEach(function(g){ if(g.k!=="in"){ var c=gCat(g); count[c]=(count[c]||0)+1; } });
       var rk=Object.keys(rules).sort(function(a,z){return gName(a).localeCompare(gName(z))});
-      box.innerHTML='<p class="muted" style="margin:0">Toca el color para cambiarlo. Borrar una categoría deja sus gastos sin clasificar.</p><div class="gman">'+wc.map(function(c,i){ if(del[c.k]) return "";
-          return '<div class="gm"><button type="button" class="gsw" data-i="'+i+'" style="background:'+c.c+'" aria-label="Cambiar color de '+esc(c.n)+'"></button><div class="field"><input type="text" maxlength="28" data-i="'+i+'" aria-label="Nombre"></div>'+
-            '<span class="gmc">'+(count[c.k]||0)+'</span><button type="button" class="gdel" data-i="'+i+'" aria-label="Borrar '+esc(c.n)+'">×</button></div>'; }).join("")+'</div>'+
+      box.innerHTML='<p class="muted" style="margin:0">Toca el icono para cambiar el dibujo o el color. Borrar una categoría deja sus gastos sin clasificar.</p><div class="gman">'+wc.map(function(c,i){ if(del[c.k]) return "";
+          return '<div class="gm"><button type="button" class="gico lg gsw" data-i="'+i+'" style="--c:'+c.c+'" aria-expanded="'+(openI===i)+'" aria-label="Icono y color de '+esc(c.n)+'"><svg aria-hidden="true"><use href="#gi-'+gIcon(c)+'"/></svg></button><div class="field"><input type="text" maxlength="28" data-i="'+i+'" aria-label="Nombre"></div>'+
+            '<span class="gmc">'+(count[c.k]||0)+'</span><button type="button" class="gdel" data-i="'+i+'" aria-label="Borrar '+esc(c.n)+'">×</button>'+
+            (openI===i?'<div class="gmp"><div class="gicons" role="group" aria-label="Icono">'+GICONS.map(function(x){ return '<button type="button" data-ic="'+x[0]+'" aria-pressed="'+(gIcon(c)===x[0])+'" aria-label="'+esc(x[1])+'" title="'+esc(x[1])+'"><svg aria-hidden="true"><use href="#gi-'+x[0]+'"/></svg></button>'; }).join("")+'</div>'+
+              '<div class="gcols" role="group" aria-label="Color">'+GPAL.map(function(p){ return '<button type="button" data-col="'+p+'" style="background:'+p+'" aria-pressed="'+(c.c===p)+'" aria-label="Color"></button>'; }).join("")+'</div></div>':'')+'</div>'; }).join("")+'</div>'+
         '<div class="inline"><div class="field"><input type="text" id="gm-new" maxlength="28" placeholder="Nueva categoría"></div><button type="button" class="btn" id="gm-add">Añadir</button></div>'+
         '<div class="sep"></div><h3>Comercios y personas recordados</h3>'+
         (rk.length?'<div class="grules">'+rk.map(function(k){ var c=rules[k].c, x=c==="excl"?GEXCL:(wc.filter(function(y){return y.k===c&&!del[y.k]})[0]||GSIN);
-            return '<div class="gr"><span class="n"></span><span class="c"><i class="sw" style="background:'+x.c+'"></i>'+esc(x.n)+'</span><button type="button" class="tlink" data-forget="'+esc(k)+'">Olvidar</button></div>'; }).join("")+'</div>'
+            return '<div class="gr"><span class="n"></span><span class="c">'+gChip(x,"sm")+esc(x.n)+'</span><button type="button" class="tlink" data-forget="'+esc(k)+'">Olvidar</button></div>'; }).join("")+'</div>'
           :'<p class="muted" style="margin:0">Aún ninguno. Cuando clasifiques un gasto, la app recordará ese comercio para los siguientes.</p>');
       box.querySelectorAll(".gm input").forEach(function(inp){ var c=wc[+inp.dataset.i]; inp.value=c.n; inp.addEventListener("input",function(){ c.n=inp.value; }); });
-      box.querySelectorAll(".gsw").forEach(function(b){ b.addEventListener("click",function(){ var c=wc[+b.dataset.i]; c.c=GPAL[(GPAL.indexOf(c.c)+1)%GPAL.length]; b.style.background=c.c; }); });
+      box.querySelectorAll(".gsw").forEach(function(b){ b.addEventListener("click",function(){ var i=+b.dataset.i; openI=openI===i?-1:i; draw(); }); });
+      box.querySelectorAll("[data-ic]").forEach(function(b){ b.addEventListener("click",function(){ wc[openI].i=b.dataset.ic; draw(); }); });
+      box.querySelectorAll("[data-col]").forEach(function(b){ b.addEventListener("click",function(){ wc[openI].c=b.dataset.col; draw(); }); });
       box.querySelectorAll(".gdel").forEach(function(b){ b.addEventListener("click",function(){ var c=wc[+b.dataset.i], n=count[c.k]||0;
         if(n&&!confirm("¿Borrar «"+c.n+"»? Sus "+n+" gastos quedarán sin clasificar.")) return; del[c.k]=1; draw(); }); });
       var names=box.querySelectorAll(".gr .n"); rk.forEach(function(k,j){ names[j].textContent=gName(k); });
@@ -2692,7 +2786,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
       function add(){ var inp=$("gm-new"), n=inp.value.trim().slice(0,28); if(!n) return;
         if(wc.some(function(c){return !del[c.k]&&c.n.toLowerCase()===n.toLowerCase()})){ inp.select(); return; }
         var used={}; wc.forEach(function(c){used[c.c]=1});
-        wc.push({k:"u"+Date.now().toString(36).slice(-6)+Math.random().toString(36).slice(2,4),n:n,c:GPAL.filter(function(p){return !used[p]})[0]||GPAL[wc.length%GPAL.length]}); draw(); }
+        var nc={k:"u"+Date.now().toString(36).slice(-6)+Math.random().toString(36).slice(2,4),n:n,c:GPAL.filter(function(p){return !used[p]})[0]||GPAL[wc.length%GPAL.length]}; nc.i=gIcon(nc); wc.push(nc); draw(); }
       $("gm-add").addEventListener("click",add);
       $("gm-new").addEventListener("keydown",function(ev){ if(ev.key==="Enter"){ ev.preventDefault(); add(); } });
     }
@@ -2716,21 +2810,24 @@ body.locked .wrap,body.locked .tabbar{display:none}
     $("gImpInfo").textContent=state.gImp?"Último extracto: "+state.gImp.file+", importado "+when(state.gImp.at)+". Importa uno nuevo cuando quieras: solo se añaden los movimientos que faltan, y los comercios que ya clasificaste van solos a su categoría.":"";
     if(!has) return;
     bigMoney($("gTotal"),M.out);
-    var sub=$("gSub"), inc=monthIncome(gMonth);
-    if(M.inn>0){ var left=M.inn-M.out, p=Math.min(M.out/M.inn,1)*100;
-      sub.innerHTML='de <b>'+esc(money(M.inn,0))+'</b> que pasaste a Revolut · '+(left>=0?'te quedan <b class="up">'+esc(money(left,0))+'</b>':'te has pasado <b class="down">'+esc(money(-left,0))+'</b>')+
-        '<span class="gbar"><i style="width:'+p.toFixed(1)+'%;background:'+(left>=0?"var(--chart)":"var(--down)")+'"></i></span>'; }
-    else sub.textContent=M.out>0?"Este mes no has pasado dinero a Revolut (o no está en el extracto).":"Sin gastos este mes.";
+    var sub=$("gSub"), inc=monthIncome(gMonth), lim=gLimFor(gMonth);
+    if(lim){ var left=lim-M.out, p=Math.min(M.out/lim,1)*100, dl=isCur?new Date(+gMonth.slice(0,4),+gMonth.slice(5),0).getDate()-dom+1:0;
+      sub.innerHTML='de tu límite de <b>'+esc(money(lim,0))+'</b> · '+(left>=0?'te quedan <b class="up">'+esc(money(left,0))+'</b>'+(isCur&&left>0&&dl>0?' · '+esc(money(left/dl,0))+' al día':''):'te has pasado <b class="down">'+esc(money(-left,0))+'</b>')+
+        '<span class="gbar"><i style="width:'+p.toFixed(1)+'%;background:'+(left>=0?(p>85?"var(--warn)":"var(--chart)"):"var(--down)")+'"></i></span>'+
+        '<span class="limrow"><span class="muted" style="font-size:12.5px">'+(state.gLimM[gMonth]!=null?"Límite solo de este mes":"Límite de todos los meses")+'</span><button type="button" class="tlink" id="gLimBtn">Cambiar límite</button></span>'; }
+    else sub.innerHTML=(M.out>0?'':'Sin gastos este mes. ')+'<span class="limrow"><span class="muted" style="font-size:12.5px">Ponte un máximo para el mes y verás cuánto te queda.</span><button type="button" class="tlink" id="gLimBtn">Poner límite</button></span>';
+    $("gLimBtn").addEventListener("click",openLimit);
     // pendientes
     var pend=gPending(), pv=pend.reduce(function(s,g){return s+g.v},0), pn=pend.reduce(function(s,g){return s+g.list.length},0);
     $("gPend").hidden=!pend.length;
     if(pend.length) $("gPendT").textContent=pl(pn,"gasto sin clasificar","gastos sin clasificar")+" ("+money(pv,0)+") de "+pl(pend.length,"comercio","comercios")+". Clasifícalos una vez y la app los recordará.";
     var cmp=$("gCmp"), ch=[];
+    if(M.inn>0) ch.push('<span class="k">Pasado a Revolut</span><span class="num">'+esc(money(M.inn,0))+'</span>');
     if(P.out>0&&M.out>0){ var d=M.out-P.out, pm=addMonths(gMonth,-1);
       ch.push('<span class="k">'+(isCur?'Frente a lo que llevabas el '+dom+' de '+esc(MONTHS[+pm.slice(5)-1]):'Frente a '+esc(ymLabel(pm)))+'</span><span class="num '+cls(-d)+'">'+esc(signed(d,0))+' ('+esc(pct(d/P.out*100,0))+')</span>'); }
     var bTot=0, bOut=0; gCats().forEach(function(c){ var b=gBudOf(c.k); if(b){ bTot+=b; bOut+=M.byC[c.k]||0; } });   // solo las categorías con presupuesto
     if(bTot>0){ var bl=bTot-bOut, dleft=isCur?new Date(+gMonth.slice(0,4),+gMonth.slice(5),0).getDate()-dom+1:0;
-      ch.push('<span class="k">Presupuesto del mes</span><span class="num">'+esc(money(bOut,0))+' de '+esc(money(bTot,0))+'</span>'+
+      ch.push('<span class="k">Presupuestos por categoría</span><span class="num">'+esc(money(bOut,0))+' de '+esc(money(bTot,0))+'</span>'+
         '<span class="k strong">'+(bl>=0?"Te quedan":"Te has pasado")+'</span><span class="num strong '+(bl>=0?"up":"down")+'">'+esc(money(Math.abs(bl),0))+(bl>0&&dleft>0?' <small>· '+esc(money(bl/dleft,0))+' al día</small>':'')+'</span>'); }
     if(inc>0&&M.out>0) ch.push('<span class="k">Ingresos del mes</span><span class="num">'+esc(money(inc,0))+'</span><span class="k strong">Ahorras</span><span class="num strong '+cls(inc-M.out)+'">'+esc(money(inc-M.out,0))+' ('+esc(num((inc-M.out)/inc*100,0))+' %)</span>');
     var days=gMonth===cur?new Date().getDate():new Date(+gMonth.slice(0,4),+gMonth.slice(5),0).getDate();
@@ -2743,7 +2840,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
     $("gCats").innerHTML=cats.length?cats.map(function(c){ var x=gcat(c), n=M.items.filter(function(it){return it.c===c}).length, v=M.byC[c]||0, b=gBudOf(c), over=b&&v>b;
       var info=pl(n,"gasto","gastos")+(M.out>0?' · '+esc(num(v/M.out*100,0))+' %':'')+
         (b?' · '+(over?'<b class="down">te has pasado '+esc(money(v-b,0))+'</b>':'<b>te quedan '+esc(money(b-v,0))+'</b>'):(P.byC[c]&&c!=="sin"?' · '+(v>P.byC[c]?"más":"menos")+' que el mes anterior':''));
-      return '<button type="button" class="gc" data-c="'+c+'" aria-pressed="'+(gFilter===c)+'"><span class="n"><i class="sw" style="background:'+x.c+'"></i>'+esc(x.n)+'</span><span class="p">'+esc(money(v,0))+(b?' <small>/ '+esc(money(b,0))+'</small>':'')+'</span>'+
+      return '<button type="button" class="gc" data-c="'+c+'" aria-pressed="'+(gFilter===c)+'"><span class="n">'+gChip(x)+esc(x.n)+'</span><span class="p">'+esc(money(v,0))+(b?' <small>/ '+esc(money(b,0))+'</small>':'')+'</span>'+
         '<span class="trk"><i style="width:'+(b?Math.min(v/b,1)*100:v/mx*100).toFixed(1)+'%;background:'+(over?"var(--down)":x.c)+'"></i></span><span class="x">'+info+'</span></button>'; }).join(""):'<p class="muted">Sin gastos en este mes.</p>';
     $("gCats").querySelectorAll(".gc").forEach(function(b){ b.addEventListener("click",function(){ gFilter=gFilter===b.dataset.c?null:b.dataset.c; renderGastos(); }); });
     // comercios
@@ -2760,8 +2857,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
     list.forEach(function(x){
       if(x.g.d!==lastD){ lastD=x.g.d; var hd=document.createElement("li"); hd.className="gday"; hd.textContent=dLabel(x.g.d).replace(/ de \d{4}$/,""); ul.appendChild(hd); }
       var li=document.createElement("li"), c=gcat(x.c);
-      li.innerHTML='<button type="button" class="grow"><span class="gdot"></span><span class="info"><span class="name"></span><span class="sub"><span></span></span></span><span class="v"></span></button>';
-      li.querySelector(".gdot").style.background=c.c;
+      li.innerHTML='<button type="button" class="grow">'+gChip(c,"lg")+'<span class="info"><span class="name"></span><span class="sub"><span></span></span></span><span class="v"></span></button>';
       li.querySelector(".name").textContent=gDesc(x.g);
       li.querySelector(".sub span").textContent=c.n+(x.c==="sin"?" · tócalo para elegir":SRC[gSrc(x.g)]||"")+(gManual(x.g)?" · a mano":"")+(x.g.my!=null?" · tu parte de "+money(conv(x.g.amt,x.g.ccy==="USD"?"USD":"EUR"),2):"");
       if(x.c==="sin") li.querySelector(".sub span").classList.add("pend");
@@ -2845,13 +2941,35 @@ body.locked .wrap,body.locked .tabbar{display:none}
     wirePicker(f.querySelector("#n-cathost"),onPick);
     setTimeout(function(){ f.querySelector("#n-name").focus(); },60);
   }
+  // límite de gasto mensual: para todos los meses o solo para uno
+  function openLimit(){
+    var m=gMonth, ml=ymLabel(m), own=state.gLimM[m]!=null, cur=own?state.gLimM[m]:state.gLim, avg=0;
+    [1,2,3].forEach(function(i){ avg+=gMonthData(addMonths(ym(),-i)).out/3; });
+    var f=openSheet({title:"Límite de gasto mensual",saveLabel:"Guardar",
+      body:'<p class="muted" style="margin:0">Lo máximo que quieres gastar en un mes. La barra de Gastos se mide contra este límite.</p>'+
+        '<div class="fl"><label for="l-amt">Límite</label><div class="field"><input id="l-amt" inputmode="decimal" autocomplete="off" placeholder="1.200"><span class="unit">€</span></div>'+
+        (avg>0?'<span class="hintline" style="margin:0">Has gastado de media '+esc(money(avg,0))+' al mes en los últimos 3 meses.</span>':'')+'</div>'+
+        '<div class="fl"><span>Se aplica a</span><div class="seg" data-k="'+(own?"one":"all")+'" role="group" aria-label="Se aplica a"><button type="button" data-v="all" aria-pressed="'+(!own)+'">Todos los meses</button><button type="button" data-v="one" aria-pressed="'+own+'">Solo '+esc(ml)+'</button></div></div>'+
+        (state.gLim>0||own?'<button type="button" class="tlink" id="l-del" style="font-size:13.5px;text-align:left">Quitar el límite'+(own?" de "+esc(ml):"")+'</button>':''),
+      onSave:function(fm){
+        var v=parseNum(fm.querySelector("#l-amt").value), scope=fm.querySelector(".seg[data-k]").dataset.k;
+        if(v===null||!isFinite(v)||v<=0) return "Escribe el límite, por ejemplo 1.200.";
+        v=Math.round(v*100)/100;
+        if(scope==="one") state.gLimM[m]=v; else { state.gLim=v; delete state.gLimM[m]; }
+        save();
+      }});
+    if(cur>0) f.querySelector("#l-amt").value=fmtIn(cur,cur%1?2:0);
+    var del=f.querySelector("#l-del");
+    if(del) del.addEventListener("click",function(){ if(own) delete state.gLimM[m]; else state.gLim=0; save(); sheet.close(); render(); });
+    setTimeout(function(){ f.querySelector("#l-amt").focus(); },60);
+  }
   // presupuesto mensual por categoría, con la media de los últimos 3 meses como guía
   function openBudgets(){
     var cats=gCats(), avg={}, ms=[1,2,3].map(function(i){return addMonths(ym(),-i)});
     ms.forEach(function(m){ var D=gMonthData(m); Object.keys(D.byC).forEach(function(c){ avg[c]=(avg[c]||0)+D.byC[c]/3; }); });
     var f=openSheet({title:"Presupuestos",saveLabel:"Guardar",
       body:'<p class="muted" style="margin:0">Cuánto quieres gastar como máximo cada mes en cada categoría. Déjalo vacío para no poner límite.</p><div class="gbud">'+
-        cats.map(function(c){ return '<label class="gb"><span class="n"><i class="sw" style="background:'+c.c+'"></i>'+esc(c.n)+'</span><span class="field"><input inputmode="decimal" data-k="'+c.k+'" placeholder="Sin límite" autocomplete="off" aria-label="Presupuesto de '+esc(c.n)+'"><span class="unit">€</span></span>'+
+        cats.map(function(c){ return '<label class="gb"><span class="n">'+gChip(c,"sm")+esc(c.n)+'</span><span class="field"><input inputmode="decimal" data-k="'+c.k+'" placeholder="Sin límite" autocomplete="off" aria-label="Presupuesto de '+esc(c.n)+'"><span class="unit">€</span></span>'+
           (avg[c.k]>0?'<span class="x">Media de los últimos 3 meses: '+esc(money(avg[c.k],0))+'</span>':'')+'</label>'; }).join("")+'</div>',
       onSave:function(fm){
         var out={}, bad=null;
@@ -2879,7 +2997,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
     var tot=fx.reduce(function(s,x){return s+x.v},0);
     $("gFixTot").textContent="≈ "+money(tot,0)+" al mes";
     $("gFix").innerHTML=fx.slice(0,8).map(function(x){ var c=gcat(x.c);
-      return '<span class="k"><i class="sw" style="background:'+c.c+';margin-right:7px"></i>'+esc(x.n)+(x.last?'':' <small>· aún no este mes</small>')+'</span><span class="num">'+esc(money(x.v,2))+'</span>'; }).join("");
+      return '<span class="k" style="display:flex;align-items:center;gap:8px">'+gChip(c,"sm")+'<span>'+esc(x.n)+(x.last?'':' <small>· aún no este mes</small>')+'</span></span><span class="num">'+esc(money(x.v,2))+'</span>'; }).join("");
     $("gFixNote").textContent="Se repiten casi todos los meses con un importe parecido. Revísalos de vez en cuando: es donde más fácil resulta ahorrar.";
   }
   $("gPrev").addEventListener("click",function(){ gMonth=addMonths(gMonth,-1); gFilter=null; renderGastos(); });
@@ -3132,7 +3250,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
       var j=JSON.parse(txt), d=j&&(j.app==="jxxvault"||j.app==="vaultjxxv"||j.app==="mi-cartera")?j.data:null;
       if(!d) throw new Error("no");
       if(!confirm("Esto sustituirá los datos de este móvil por los de la copia. ¿Continuar?")) return;
-      state.q={spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}; state.fiatCur="EUR"; state.aOrder=[]; state.days={}; state.pos=[]; state.tx=[]; state.cost={}; state.imp=null; state.gastos=[]; state.gRules={}; state.gImp=null; state.gCats=[]; state.banks=[]; state.gBud={}; state.target={};
+      state.q={spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}; state.fiatCur="EUR"; state.aOrder=[]; state.days={}; state.pos=[]; state.tx=[]; state.cost={}; state.imp=null; state.gastos=[]; state.gRules={}; state.gImp=null; state.gCats=[]; state.banks=[]; state.gBud={}; state.target={}; state.gLim=0; state.gLimM={};
       stocks={}; metaTried={}; applySaved(d); save(); lastVals={}; render(); loadStocks(); loadEU();
       backupMsg("Copia importada: "+state.pos.length+" acciones y ETFs, "+state.income.length+" ingresos, "+Object.keys(state.snaps).length+" meses y "+Object.keys(state.days).length+" días con foto.");
     }).catch(function(){ backupMsg("Ese archivo no es una copia de Jxxvault."); });

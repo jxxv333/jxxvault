@@ -38,7 +38,13 @@ Campos añadidos con el tiempo (las copias antiguas siguen funcionando porque to
 - `banks`: cuentas de Efectivo `{id, name, amount, cur}`; `q.fiat`/`fiatCur` guardan la suma para versiones anteriores.
 - En cada gasto: `n` (nombre que le pone la persona; `desc` es el del extracto y sirve para reconocer el comercio), `my` (su parte del importe, si pagó también por otros) y `t: "MANUAL"` para los apuntados a mano (id `m…`).
 - `gBud`: presupuesto mensual por categoría, en euros.
+- `gLim`: límite de gasto mensual general (euros, 0 = sin límite) y `gLimM`: límite de un mes concreto (`{"2026-11": 800}`), que manda sobre el general. La barra de Gastos se mide contra `gLimFor(mes)`; lo pasado a Revolut solo se muestra como un dato.
+- En cada categoría de gastos (`gCats`): `i`, la clave de su icono (`GICONS`). Sin `i`, `gIcon()` usa el de la categoría por defecto o lo adivina por el nombre (`GGUESS`).
 - `target`: reparto objetivo en % por tipo de activo (suma 100; sin la fianza).
+
+## Iconos
+
+Los iconos de categorías son de [Lucide](https://lucide.dev) (licencia ISC; el aviso va junto a los `<symbol id="gi-…">` al principio de `index.html`). Para añadir uno: copiar su SVG del paquete `lucide-static` como `<symbol>` con el mismo envoltorio `<g …>` y añadirlo a `GICONS`.
 
 ## Compilar
 
