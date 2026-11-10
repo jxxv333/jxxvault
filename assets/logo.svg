@@ -1,7 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 20 68 68">
-  <!-- Logo de Jxxvault: tres arcos (la bóveda y, a la vez, una huella). Es el mismo dibujo que el símbolo i-vault de index.html. -->
-  <defs><linearGradient id="arc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2D27A"/><stop offset="1" stop-color="#C99A2E"/></linearGradient></defs>
-  <g fill="none" stroke="url(#arc)" stroke-width="5.2" stroke-linecap="round">
-    <path d="M28 80V52a26 26 0 0 1 52 0v20"/><path d="M37.5 74V52a16.5 16.5 0 0 1 33 0v28"/><path d="M47 68V52a7 7 0 0 1 14 0v22"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 4 84 84">
+  <!-- Logo de Jxxvault: «J••», la J y los puntos con los que la app tapa tus cifras (•••• €). Es el mismo dibujo que el símbolo i-vault de index.html. -->
+  <path d="M44 22V56a12.5 12.5 0 0 1-25 0" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="62" cy="62" r="6.6" fill="#fff"/><circle cx="79" cy="62" r="6.6" fill="#fff"/>
 </svg>

@@ -1,11 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
-  <!-- Icono de la app (108 = rejilla de los iconos adaptables de Android). De aquí salen icon-only/foreground, icon-192 e icon-512. -->
+  <!-- Icono de la app (108 = rejilla de los iconos adaptables de Android): el logo en blanco sobre el aura (las manchas de color de la app).
+       De aquí salen icon-only/foreground, icon-192 e icon-512. -->
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1B2333"/><stop offset="1" stop-color="#0B0F16"/></linearGradient>
-    <linearGradient id="arc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2D27A"/><stop offset="1" stop-color="#C99A2E"/></linearGradient>
+    <radialGradient id="a1" cx=".15" cy=".1" r=".85"><stop offset="0" stop-color="#6D4AFF"/><stop offset="1" stop-color="#6D4AFF" stop-opacity="0"/></radialGradient>
+    <radialGradient id="a2" cx=".95" cy=".95" r=".8"><stop offset="0" stop-color="#FF5C8A"/><stop offset="1" stop-color="#FF5C8A" stop-opacity="0"/></radialGradient>
+    <radialGradient id="a3" cx=".95" cy=".05" r=".6"><stop offset="0" stop-color="#E3BC4D"/><stop offset="1" stop-color="#E3BC4D" stop-opacity="0"/></radialGradient>
   </defs>
-  <rect width="108" height="108" fill="url(#bg)"/>
-  <g fill="none" stroke="url(#arc)" stroke-width="5.2" stroke-linecap="round">
-    <path d="M28 80V52a26 26 0 0 1 52 0v20"/><path d="M37.5 74V52a16.5 16.5 0 0 1 33 0v28"/><path d="M47 68V52a7 7 0 0 1 14 0v22"/>
+  <rect width="108" height="108" fill="#0C0D16"/>
+  <rect width="108" height="108" fill="url(#a1)"/><rect width="108" height="108" fill="url(#a2)" opacity=".85"/><rect width="108" height="108" fill="url(#a3)" opacity=".7"/>
+  <g transform="translate(54 54) scale(.72) translate(-49.3 -45.25)">
+    <path d="M44 22V56a12.5 12.5 0 0 1-25 0" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+    <circle cx="62" cy="62" r="6.6" fill="#fff"/><circle cx="79" cy="62" r="6.6" fill="#fff"/>
   </g>
 </svg>
