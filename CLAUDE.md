@@ -53,6 +53,11 @@ Campos añadidos con el tiempo (las copias antiguas siguen funcionando porque to
 
 Sin textos de relleno: los recuadros solo llevan el importe y el % de los ingresos. La lista de gastos va de mayor a menor importe (el día va en cada fila). Tocar una categoría en «Por categoría» despliega sus gastos debajo de ella (`gOpenCat`), en un panel compacto con el color de la categoría, una línea por gasto y los 6 primeros con «Ver los N» (`gOpenAll`); la lista de abajo nunca se filtra por categoría (solo enseña, si se pide, lo que «no cuenta como gasto»). «Dónde más gastas» se quitó a petición. «Tu mes» (`renderMes()`): ingresos del mes (pestaña Ingresos) repartidos en **Gastado** (`--spend`, se va), **Invertido** (`--save`, sigue siendo tuyo: `monthFlows()`) y **Sin asignar**. Debajo, «Inversión y ahorro» (`renderFlows()`) y después los gastos. La barra del límite cambia de color con `limColor()`: verde, amarillo (60 %), naranja `--near` (85 %) y rojo (más del 100 %). Gasto e inversión no se mezclan nunca: los gastos de Revolut son gasto; lo que entra en Cartera es inversión o ahorro.
 
+## Estilo visual y textos
+
+- **Tipografía:** IBM Plex Sans («Plex») para todo el texto, con solo cinco tamaños (`--fs-xs` 11,5, `--fs-sm` 12,5, `--fs-base` 13,5, `--fs-md` 15, `--fs-lg` 17) y `--fs-h` (19) para los títulos de tarjeta. La serifa («Ledger», Instrument Serif) es **solo para las cifras grandes** (patrimonio, gastado, ingresos, lo invertido, el precio en las fichas) y la marca de la pantalla de acceso. No usar tamaños en px sueltos para texto: siempre las variables. Los títulos (`h2`) van en Plex, nunca en serifa.
+- **Textos:** cortos y directos. Una frase si basta; sin explicar lo que ya se ve en pantalla. Las instrucciones paso a paso van plegadas (`<details class="how">`). Los mensajes de error dicen qué hacer, en una línea.
+
 ## Iconos
 
 Los iconos de categorías son de [Lucide](https://lucide.dev) (licencia ISC; el aviso va junto a los `<symbol id="gi-…">` al principio de `index.html`). Para añadir uno: copiar su SVG del paquete `lucide-static` como `<symbol>` con el mismo envoltorio `<g …>` y añadirlo a `GICONS`.
