@@ -323,7 +323,16 @@ dialog.sheet[open]{animation:rise .22s ease-out}
 .gbar i{display:block;height:100%;border-radius:4px}
 .gcats{display:flex;flex-direction:column;gap:2px}
 .gc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;border:0;background:transparent;padding:8px;margin:0 -8px;border-radius:10px;text-align:left;cursor:pointer;font-size:14px;color:var(--ink)}
-.gc[aria-pressed="true"]{background:var(--soft)}
+.gc[aria-expanded="true"]{background:var(--soft)}
+.gcw{display:flex;flex-direction:column}
+.gcl{list-style:none;margin:0 0 8px;padding:0 0 0 38px;display:flex;flex-direction:column}
+.gcl li+li{border-top:1px solid var(--line)}
+.gcl button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;border:0;background:transparent;padding:8px 0;text-align:left;cursor:pointer;color:var(--ink)}
+.gcl .info{display:flex;flex-direction:column;min-width:0}
+.gcl .n{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gcl .s{font-size:12px;color:var(--muted)}
+.gcl .a{font-weight:600;font-size:14px;white-space:nowrap}
+.gcl0{margin:2px 0 8px 38px}
 .gc .n{display:flex;align-items:center;gap:8px;font-weight:600;min-width:0}
 .gc .p{font-weight:600;text-align:right}
 .gc .trk{grid-column:1/-1;height:6px;border-radius:3px;background:var(--soft);overflow:hidden}
@@ -2962,7 +2971,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
     draw();
   }
 
-  var gMonth=ym(), gFilter=null;
+  var gMonth=ym(), gFilter=null, gOpenCat=null;   // gFilter: solo «excl» (movimientos que no cuentan); gOpenCat: categoría desplegada
   function gMonthData(m,upto){
     var out=0, inn=0, byC={}, byM={}, items=[], ex=[];
     state.gastos.forEach(function(g){ if(g.d.slice(0,7)!==m||(upto&&+g.d.slice(8)>upto)) return; var c=gCat(g), v=gVal(g);
@@ -3012,14 +3021,21 @@ body.locked .wrap,body.locked .tabbar{display:none}
     $("gCats").innerHTML=cats.length?cats.map(function(c){ var x=gcat(c), n=M.items.filter(function(it){return it.c===c}).length, v=M.byC[c]||0, b=gBudOf(c), over=b&&v>b;
       var info=pl(n,"gasto","gastos")+(M.out>0?' · '+esc(num(v/M.out*100,0))+' %':'')+
         (b?' · '+(over?'<b class="down">te has pasado '+esc(money(v-b,0))+'</b>':'<b>te quedan '+esc(money(b-v,0))+'</b>'):(P.byC[c]&&c!=="sin"?' · '+(v>P.byC[c]?"más":"menos")+' que el mes anterior':''));
-      return '<button type="button" class="gc" data-c="'+c+'" aria-pressed="'+(gFilter===c)+'"><span class="n">'+gChip(x)+esc(x.n)+'</span><span class="p">'+esc(money(v,0))+(b?' <small>/ '+esc(money(b,0))+'</small>':'')+'</span>'+
-        '<span class="trk"><i style="width:'+(b?Math.min(v/b,1)*100:v/mx*100).toFixed(1)+'%;background:'+(over?"var(--down)":x.c)+'"></i></span><span class="x">'+info+'</span></button>'; }).join(""):'<p class="muted">Sin gastos en este mes.</p>';
-    $("gCats").querySelectorAll(".gc").forEach(function(b){ b.addEventListener("click",function(){ gFilter=gFilter===b.dataset.c?null:b.dataset.c; renderGastos(); }); });
+      var open=gOpenCat===c, its=open?M.items.filter(function(it){return it.c===c}).sort(function(a,z){return Math.abs(z.v)-Math.abs(a.v)||(a.g.d<z.g.d?1:-1)}):[];
+      return '<div class="gcw"><button type="button" class="gc" data-c="'+c+'" aria-expanded="'+open+'"><span class="n">'+gChip(x)+esc(x.n)+'</span><span class="p">'+esc(money(v,0))+(b?' <small>/ '+esc(money(b,0))+'</small>':'')+'</span>'+
+        '<span class="trk"><i style="width:'+(b?Math.min(v/b,1)*100:v/mx*100).toFixed(1)+'%;background:'+(over?"var(--down)":x.c)+'"></i></span><span class="x">'+info+'</span></button>'+
+        (open?(its.length?'<ul class="gcl">'+its.map(function(it,i){ return '<li><button type="button" data-gi="'+i+'"><span class="info"><span class="n"></span><span class="s">'+esc(dLabel(it.g.d,true).replace(/ \d{2}$/,""))+(gManual(it.g)?" · a mano":"")+(it.g.my!=null?" · tu parte":"")+'</span></span><span class="a'+(it.v<0?" up":"")+'">'+(it.v<0?"+":"")+esc(money(Math.abs(it.v),2))+'</span></button></li>'; }).join("")+'</ul>'
+          :'<p class="muted gcl0">Sin gastos este mes en esta categoría.</p>'):'')+'</div>'; }).join(""):'<p class="muted">Sin gastos en este mes.</p>';
+    // tocar una categoría despliega sus gastos debajo de ella (y otra vez, los recoge)
+    $("gCats").querySelectorAll(".gcw").forEach(function(w){ var c=w.querySelector(".gc").dataset.c;
+      w.querySelector(".gc").addEventListener("click",function(){ gOpenCat=gOpenCat===c?null:c; renderGastos(); });
+      var its=M.items.filter(function(it){return it.c===c}).sort(function(a,z){return Math.abs(z.v)-Math.abs(a.v)||(a.g.d<z.g.d?1:-1)});
+      w.querySelectorAll("[data-gi]").forEach(function(b){ var it=its[+b.dataset.gi]; b.querySelector(".n").textContent=gDesc(it.g); b.addEventListener("click",function(){ openGasto(it.g); }); }); });
     // comercios
     renderFixed();
     // lista por días
-    var list=(gFilter==="excl"?M.ex:M.items.filter(function(x){return !gFilter||x.c===gFilter})).sort(function(a,b){return Math.abs(b.v)-Math.abs(a.v)||(a.g.d<b.g.d?1:-1)}), ul=$("gList");   // de mayor a menor importe
-    $("gListH").textContent=gFilter?gcat(gFilter).n:"Todos los gastos"; $("gClear").hidden=!gFilter;
+    var list=(gFilter==="excl"?M.ex:M.items).sort(function(a,b){return Math.abs(b.v)-Math.abs(a.v)||(a.g.d<b.g.d?1:-1)}), ul=$("gList");   // de mayor a menor importe
+    $("gListH").textContent=gFilter==="excl"?"No cuentan como gasto":"Todos los gastos"; $("gClear").hidden=gFilter!=="excl";
     ul.textContent=""; $("gExcl").hidden=!M.ex.length||gFilter==="excl"; $("gExcl").textContent="Ver "+pl(M.ex.length,"movimiento que no cuenta","movimientos que no cuentan")+" como gasto";
     if(!list.length){ var e0=document.createElement("li"); e0.className="empty"; e0.textContent="No hay gastos de este tipo en el mes."; ul.appendChild(e0); }
     var SRC={rule:" · recordado",manual:" · elegido a mano",auto:""};
