@@ -2796,9 +2796,10 @@ body.locked .wrap,body.locked .tabbar{display:none}
     rows.slice(hi+1).forEach(function(r){
       var st=col.st!=null?String(r[col.st]||"").toUpperCase():"COMPLETED";
       if(/REVERT|DECLIN|FAIL|CANCEL|RECHAZ|REVERTID|FALLID/.test(st)){ skipped++; return; }
-      var prod=col.product!=null?String(r[col.product]||""):"";
-      if(/saving|ahorro|deposit|pocket|hucha|vault/i.test(prod)){ skipped++; return; }
-      var raw=r[col.started!=null?col.started:col.completed], d=parseDate(raw), desc=String(r[col.desc]||"").trim().slice(0,80), amt=parseAmt(r[col.amt]), fee=col.fee!=null?parseAmt(r[col.fee])||0:0, type=col.type!=null?String(r[col.type]||""):"";
+      var prod=col.product!=null?String(r[col.product]||""):"", type=col.type!=null?String(r[col.type]||""):"";
+      // de las huchas («Savings») solo cuentan los pagos con tarjeta y sus devoluciones: el resto son traspasos entre tus cuentas
+      if(/saving|ahorro|deposit|pocket|hucha|vault/i.test(prod)&&!/card|tarjeta|refund|reembolso|devoluci/i.test(type)){ skipped++; return; }
+      var raw=r[col.started!=null?col.started:col.completed], d=parseDate(raw), desc=String(r[col.desc]||"").trim().slice(0,80), amt=parseAmt(r[col.amt]), fee=col.fee!=null?parseAmt(r[col.fee])||0:0;
       if(!d||!desc||amt==null||amt===0&&!fee){ skipped++; return; }
       var ccy=col.ccy!=null&&/^[A-Z]{3}$/.test(String(r[col.ccy]).trim())?String(r[col.ccy]).trim():"EUR";
       var id=(typeof raw==="number"?String(raw):String(raw||d))+"|"+desc+"|"+amt;

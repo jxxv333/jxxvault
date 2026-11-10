@@ -29,7 +29,7 @@ Si algo nuevo choca con estas reglas, se avisa antes de hacerlo.
 - **Acciones de EE. UU. en la APK sin clave de Finnhub:** `usSrc()` devuelve `"fh"` (Finnhub, si hay clave), `"yh"` (Yahoo, en la APK) o `""`. Con Yahoo: cotizaciones de todas las posiciones en una llamada (`yahooQuotes()`, `/v7/finance/quote`), buscador (`/v1/finance/search`) y nombre, tipo y sector (`quoteSummary` con `assetProfile`; `sectorOf()` entiende los sectores de Yahoo). La clave de Finnhub es opcional en la APK.
 - **En la web** se siguen usando `repoFetch()` (`data/*.json`) y la rama `datos`; ya no se actualizan, porque los robots de `.github/workflows` eran de GitHub Actions.
 - **Huella nativa:** se guarda un secreto en el almacén seguro de Android con `accessControl` biométrico; solo sale tras verificar la huella y con él se cifra una copia de la clave de datos (`REC.b`, modo `native`).
-- **Versión:** `android/app/build.gradle` usa `BITBUCKET_BUILD_NUMBER` como `versionCode` y `scripts/web.mjs` la escribe en `#appVer`. Al compilar a mano hay que pasar el siguiente número (mira el último `versionCode` en el historial: la versión 12, de noviembre de 2026, trajo las fotos de tickets). Nunca repetir ni bajar el número.
+- **Versión:** `android/app/build.gradle` usa `BITBUCKET_BUILD_NUMBER` como `versionCode` y `scripts/web.mjs` la escribe en `#appVer`. Al compilar a mano hay que pasar el siguiente número (mira el último `versionCode` en el historial: la versión 13, de noviembre de 2026, cuenta los pagos hechos desde huchas). Nunca repetir ni bajar el número.
 - **Firma:** `firma/jxxvault.p12`, con la contraseña en la variable segura de Pipelines `JXX_KEYSTORE_PASSWORD`. Sin ella, el pipeline falla a propósito.
 
 ## Datos que guarda la app (todo en `state`, cifrado, y en la copia de seguridad)
@@ -60,6 +60,8 @@ Campos añadidos con el tiempo (las copias antiguas siguen funcionando porque to
 ## Pestaña «Mi mes» (id `tab-gastos`)
 
 Sin textos de relleno: los recuadros solo llevan el importe y el % de los ingresos. La lista de gastos va de mayor a menor importe (el día va en cada fila). Tocar una categoría en «Por categoría» despliega sus gastos debajo de ella (`gOpenCat`), en un panel compacto con el color de la categoría, una línea por gasto y los 6 primeros con «Ver los N» (`gOpenAll`); la lista de abajo nunca se filtra por categoría (solo enseña, si se pide, lo que «no cuenta como gasto»). «Dónde más gastas» se quitó a petición. «Tu mes» (`renderMes()`): ingresos del mes (pestaña Ingresos) repartidos en **Gastado** (`--spend`, se va), **Invertido** (`--save`, sigue siendo tuyo: `monthFlows()`) y **Sin asignar**. Debajo, «Inversión y ahorro» (`renderFlows()`) y después los gastos. La barra del límite cambia de color con `limColor()`: verde, amarillo (60 %), naranja `--near` (85 %) y rojo (más del 100 %). Gasto e inversión no se mezclan nunca: los gastos de Revolut son gasto; lo que entra en Cartera es inversión o ahorro.
+
+**Extracto de Revolut** (`parseCuenta()`): se ignoran los movimientos cancelados, revertidos o fallidos. De las huchas (columna *Product* «Savings», pockets) solo cuentan los **pagos con tarjeta y sus devoluciones** (se puede pagar con el dinero de una hucha); los traspasos entre la cuenta y las huchas no son gasto (en la cuenta los marca `OWN` como «no cuenta»). El id de cada movimiento es fecha de inicio|concepto|importe, así que volver a importar el mismo extracto solo añade lo que falte.
 
 ## Estilo visual y textos
 
