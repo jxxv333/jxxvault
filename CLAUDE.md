@@ -13,11 +13,11 @@ Si algo nuevo choca con estas reglas, se avisa antes de hacerlo.
 2. **Rutas relativas.** Nada de rutas que empiecen por `/` ni que supongan un dominio concreto.
 3. **Los datos solo en el dispositivo.** Todo lo personal se guarda cifrado en el almacenamiento local. Nunca un servidor propio ni datos personales en el repo.
 4. **Red solo para precios y datos públicos.** Cada servicio externo se llama desde una única función: CoinGecko (`load()`, `coinHist()`), Finnhub (`fhGet()`), Yahoo (`yahooGet()`, solo en la APK) y logos (`logoUrls()`: Parqet, Financial Modeling Prep y el logo de Finnhub, por ese orden).
-5. **Guardar archivos con una sola función: `saveFile()`.** En la web descarga; en la APK escribe en la caché y abre «Compartir».
+5. **Guardar archivos con una sola función: `saveFile()`.** En la web descarga; en la APK escribe en la caché y abre «Compartir». Acepta texto o un `Blob` (las fotos de tickets).
 6. **La contraseña siempre sirve para entrar** (y para ver los importes). La huella es un extra: en la web, WebAuthn (modos `prf` y `gate`); en la APK, el complemento NativeBiometric (modo `native`).
 7. **Enlaces externos.** Los `target="_blank"` se abren en el navegador del sistema en la APK (lo hace un manejador de clics al final del script).
 8. **`sw.js` es solo para la web.** En la APK no se registra ni se copia.
-9. **Pensado para el móvil.** Respetar los márgenes seguros con `env(safe-area-inset-*)` (en la APK los rellena Capacitor, `SystemBars.insetsHandling: "css"`). Las hojas y diálogos se cierran con el botón «atrás» de Android (listener `backButton` al final del script).
+9. **Pensado para el móvil.** Respetar los márgenes seguros con `env(safe-area-inset-*)` (en la APK los rellena Capacitor, `SystemBars.insetsHandling: "css"`). La cabecera fija (`.top`) se mete bajo la barra de estado y la cubre, para que al desplazar no se monte encima. Las hojas y diálogos se cierran con el botón «atrás» de Android (listener `backButton` al final del script).
 10. **La copia de seguridad es el puente.** Para pasar de la web a la APK (o a otro móvil) se exporta la copia y se importa. El formato debe seguir siendo compatible con versiones anteriores: se puede añadir campos, nunca romper los que hay.
 11. **No cambiar el `appId` (`com.jxxv.jxxvault`) ni la firma (`firma/jxxvault.p12`).** Si cambian, Android no deja instalar la nueva versión encima y habría que desinstalar, que borra los datos.
 
@@ -29,14 +29,14 @@ Si algo nuevo choca con estas reglas, se avisa antes de hacerlo.
 - **Acciones de EE. UU. en la APK sin clave de Finnhub:** `usSrc()` devuelve `"fh"` (Finnhub, si hay clave), `"yh"` (Yahoo, en la APK) o `""`. Con Yahoo: cotizaciones de todas las posiciones en una llamada (`yahooQuotes()`, `/v7/finance/quote`), buscador (`/v1/finance/search`) y nombre, tipo y sector (`quoteSummary` con `assetProfile`; `sectorOf()` entiende los sectores de Yahoo). La clave de Finnhub es opcional en la APK.
 - **En la web** se siguen usando `repoFetch()` (`data/*.json`) y la rama `datos`; ya no se actualizan, porque los robots de `.github/workflows` eran de GitHub Actions.
 - **Huella nativa:** se guarda un secreto en el almacén seguro de Android con `accessControl` biométrico; solo sale tras verificar la huella y con él se cifra una copia de la clave de datos (`REC.b`, modo `native`).
-- **Versión:** `android/app/build.gradle` usa `BITBUCKET_BUILD_NUMBER` como `versionCode` y `scripts/web.mjs` la escribe en `#appVer`. Al compilar a mano hay que pasar el siguiente número (mira el último `versionCode` en el historial: la versión 11, de noviembre de 2026, estrenó el logo de los arcos). Nunca repetir ni bajar el número.
+- **Versión:** `android/app/build.gradle` usa `BITBUCKET_BUILD_NUMBER` como `versionCode` y `scripts/web.mjs` la escribe en `#appVer`. Al compilar a mano hay que pasar el siguiente número (mira el último `versionCode` en el historial: la versión 12, de noviembre de 2026, trajo las fotos de tickets). Nunca repetir ni bajar el número.
 - **Firma:** `firma/jxxvault.p12`, con la contraseña en la variable segura de Pipelines `JXX_KEYSTORE_PASSWORD`. Sin ella, el pipeline falla a propósito.
 
 ## Datos que guarda la app (todo en `state`, cifrado, y en la copia de seguridad)
 
 Campos añadidos con el tiempo (las copias antiguas siguen funcionando porque todos son opcionales):
 - `banks`: cuentas de Efectivo `{id, name, amount, cur}`; `q.fiat`/`fiatCur` guardan la suma para versiones anteriores.
-- En cada gasto: `n` (nombre que le pone la persona; `desc` es el del extracto y sirve para reconocer el comercio), `my` (su parte del importe, si pagó también por otros) y `t: "MANUAL"` para los apuntados a mano (id `m…`).
+- En cada gasto: `n` (nombre que le pone la persona; `desc` es el del extracto y sirve para reconocer el comercio), `my` (su parte del importe, si pagó también por otros) `t: "MANUAL"` para los apuntados a mano (id `m…`) y `tk`: ids de sus fotos de tickets (máx. 10; ver «Fotos de tickets»).
 - `gBud`: presupuesto mensual por categoría, en euros.
 - `gLim`: límite de gasto mensual general (euros, 0 = sin límite) y `gLimM`: límite de un mes concreto (`{"2026-11": 800}`), que manda sobre el general. La barra de Gastos se mide contra `gLimFor(mes)`; lo pasado a Revolut solo se muestra como un dato.
 - En cada categoría de gastos (`gCats`): `i`, la clave de su icono (`GICONS`). Sin `i`, `gIcon()` usa el de la categoría por defecto o lo adivina por el nombre (`GGUESS`).
@@ -44,6 +44,14 @@ Campos añadidos con el tiempo (las copias antiguas siguen funcionando porque to
 - `mOrder`: orden de las tarjetas de Mi mes (`mes`, `inv`, `gastos`); se cambia manteniendo pulsada la cabecera de la tarjeta (`wireMCards()`, que usa `wireReorder()` con un asa).
 - `fold`: tarjetas minimizadas (`{clave: true}`; la clave es el `id` de la tarjeta o su título). Lo gestiona `foldAll()`: toda `.card` con `.card-h` o un `<h2>` al principio se puede minimizar tocando el título o la flecha, y `.fsum` es el resumen que se ve al minimizarla.
 - `target`: reparto objetivo en % por tipo de activo (suma 100; sin la fianza).
+
+## Fotos de tickets
+
+- Cada gasto puede llevar fotos (ficha del gasto y «Apuntar un gasto»: botones **Foto**, que abre la cámara con `capture`, y **Galería**). `tkPut()` las reduce a 1600 px (JPEG) más una miniatura de 240 px y las guarda **cifradas con la clave de datos** (AES-GCM, el id como dato adicional) en IndexedDB `jxxvault-tickets`; en `state` solo van los ids (`g.tk`). En localStorage no cabrían.
+- Con los importes ocultos, las miniaturas salen difuminadas: tocarlas pide la huella o la contraseña (`revealAmounts(después)`) y abre el visor. El visor (`#tkv`, `tkView()`) va después de `#sheet` en el HTML para que «atrás» lo cierre antes que la ficha; «Guardar» usa `saveFile()` y «Borrar» quita la foto.
+- Las fotos se borran al borrar la foto, el gasto a mano o al cancelar un gasto nuevo. Al importar una copia se sustituyen todas (`tkImport()`).
+- En la APK, la cámara deja una copia sin cifrar en `Android/data/…/files/Pictures` (`JPEG_*.jpg`): `tkCleanTmp()` la borra tras cada foto y al entrar (y entonces también los `ticket-*.jpg` compartidos de la caché). Para que «Foto» abra la cámara en Android 11+ el manifiesto declara el intent `IMAGE_CAPTURE` en `<queries>`; no hace falta el permiso `CAMERA`.
+- **Copia de seguridad:** con la casilla «Incluir las fotos de los tickets», el archivo lleva `tickets: {id: {f, t}}` (JPEG en base64) junto a `data`. Las copias sin ese campo siguen valiendo: los gastos se quedan sin fotos.
 
 ## Al abrir la app
 

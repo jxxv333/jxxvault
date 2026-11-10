@@ -29,6 +29,14 @@
         </provider>
     </application>
 
+    <!-- Para que «Foto» (fotos de tickets) abra la cámara: desde Android 11 hay que declarar que la app usa ese intent.
+         No hace falta el permiso CAMERA: la foto la hace la app de cámara del móvil. -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
