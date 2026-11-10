@@ -2,7 +2,7 @@
 
 ## Plan
 
-- **Ahora:** app Android (.apk) hecha con **Capacitor**, con todos los archivos de la web **dentro** de la APK. El código vive en **Bitbucket** (`jxxv/jxxvault`, privado). Bitbucket Pipelines no se pudo activar, así que **la APK la compila Claude en la sesión** y la sube a *Downloads* del repositorio (`bitbucket-pipelines.yml` sigue listo por si se activa algún día).
+- **Ahora:** app Android (.apk) hecha con **Capacitor**, con todos los archivos de la web **dentro** de la APK. El código vive en **Bitbucket** (`jxxv/jxxvault`, privado). Bitbucket Pipelines no se pudo activar, así que **la APK la compila Claude en la sesión** y se la manda a la persona por el chat (`jxxvault-N.apk`). *Downloads* de Bitbucket no sirve: el plan gratuito no deja subir ni descargar archivos (error 402 desde noviembre de 2026). `bitbucket-pipelines.yml` sigue listo por si algún día se activa.
 - **La web (PWA)** sigue funcionando con el mismo `index.html` (abierto en un navegador, sin Capacitor). Ya no hay GitHub Pages ni robots de GitHub Actions: en la web, los ETFs europeos y los gráficos de acciones solo tienen los datos que haya en `data/`.
 
 Si algo nuevo choca con estas reglas, se avisa antes de hacerlo.
@@ -29,7 +29,7 @@ Si algo nuevo choca con estas reglas, se avisa antes de hacerlo.
 - **Acciones de EE. UU. en la APK sin clave de Finnhub:** `usSrc()` devuelve `"fh"` (Finnhub, si hay clave), `"yh"` (Yahoo, en la APK) o `""`. Con Yahoo: cotizaciones de todas las posiciones en una llamada (`yahooQuotes()`, `/v7/finance/quote`), buscador (`/v1/finance/search`) y nombre, tipo y sector (`quoteSummary` con `assetProfile`; `sectorOf()` entiende los sectores de Yahoo). La clave de Finnhub es opcional en la APK.
 - **En la web** se siguen usando `repoFetch()` (`data/*.json`) y la rama `datos`; ya no se actualizan, porque los robots de `.github/workflows` eran de GitHub Actions.
 - **Huella nativa:** se guarda un secreto en el almacén seguro de Android con `accessControl` biométrico; solo sale tras verificar la huella y con él se cifra una copia de la clave de datos (`REC.b`, modo `native`).
-- **Versión:** `android/app/build.gradle` usa `BITBUCKET_BUILD_NUMBER` como `versionCode` y `scripts/web.mjs` la escribe en `#appVer`. Al compilar a mano hay que pasar el siguiente número (la última publicada está en *Downloads*: `jxxvault-N.apk`). Nunca repetir ni bajar el número.
+- **Versión:** `android/app/build.gradle` usa `BITBUCKET_BUILD_NUMBER` como `versionCode` y `scripts/web.mjs` la escribe en `#appVer`. Al compilar a mano hay que pasar el siguiente número (mira el último `versionCode` en el historial: la versión 8 fue la de noviembre de 2026 con las categorías desplegables). Nunca repetir ni bajar el número.
 - **Firma:** `firma/jxxvault.p12`, con la contraseña en la variable segura de Pipelines `JXX_KEYSTORE_PASSWORD`. Sin ella, el pipeline falla a propósito.
 
 ## Datos que guarda la app (todo en `state`, cifrado, y en la copia de seguridad)
@@ -60,7 +60,7 @@ Los iconos de categorías son de [Lucide](https://lucide.dev) (licencia ISC; el 
 ## Compilar
 
 - **En Bitbucket:** `bitbucket-pipelines.yml`. Se lanza solo al cambiar la app en `main` (no con cambios de documentación) y a mano con el pipeline personalizado `apk`. La APK queda en la pestaña *Artifacts* y, si existe `BB_DOWNLOADS_TOKEN`, en *Downloads*.
-- **En local (lo habitual):** Node 22+, JDK 21 y Android SDK 36 (`ANDROID_HOME`). `npm ci`, y luego `BITBUCKET_BUILD_NUMBER=<siguiente> JXX_KEYSTORE_PASSWORD=… npm run apk`. La contraseña de firma la guarda la persona; pídesela de forma segura, nunca en el chat. La APK sale en `android/app/build/outputs/apk/release/` y se sube a *Downloads* como `jxxvault-N.apk`.
+- **En local (lo habitual):** Node 22+, JDK 21 y Android SDK 36 (`ANDROID_HOME`). `npm ci`, y luego `BITBUCKET_BUILD_NUMBER=<siguiente> JXX_KEYSTORE_PASSWORD=… npm run apk`. La contraseña de firma la guarda la persona; pídesela de forma segura, nunca en el chat. La APK sale en `android/app/build/outputs/apk/release/` y se manda por el chat como `jxxvault-N.apk`.
 - Tras cambiar `capacitor.config.json` o los complementos: `npm run sync`.
 - Iconos: se generan desde `assets/` con `npx @capacitor/assets generate --android --assetPath assets`.
 
