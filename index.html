@@ -67,6 +67,7 @@ h3{margin:0;font-size:var(--fs-md);font-weight:600}
 body.scrolled .top{color:var(--ink);background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
 .brand{display:flex;align-items:center;gap:8px;font-family:var(--brand);font-weight:700;font-size:var(--fs-lg);letter-spacing:-.03em}
 .brand svg{width:26px;height:26px;flex:none}
+button.brand{border:0;background:transparent;color:inherit;padding:4px 6px 4px 0;cursor:pointer}
 .hright{display:flex;align-items:center;gap:8px}
 .iconbtn{border:1px solid var(--line);background:var(--surface);color:var(--muted);width:38px;height:38px;border-radius:999px;display:grid;place-items:center;cursor:pointer;flex:none}
 .iconbtn svg{width:18px;height:18px}
@@ -101,6 +102,57 @@ body.scrolled .top .seg button[aria-pressed="true"]{background:var(--surface);co
 @keyframes au2{to{transform:translate3d(-20vw,18vw,0) scale(.9)}}
 @keyframes au3{to{transform:translate3d(18vw,-12vw,0) scale(1.2)}}
 .wrap{position:relative;z-index:1}
+body.locked #aura{display:none}
+/* temas (galería «Temas»): cambian el fondo del aura. «aura» es el dinámico (colores según tus datos) */
+.aura .cv,.aura .fx{position:absolute;inset:0;width:100%;height:100%;display:none}
+.aura[data-th]:not([data-th="aura"]) i{display:none}
+.aura[data-th="lines"]{background:#04050A}
+.aura[data-th="lines"] .cv{display:block}
+.aura[data-th="glow"]{background:linear-gradient(180deg,#4A6BFF 0%,#2338E6 34%,#0C1477 70%,#05060F 100%)}
+.aura[data-th="glow"] .fx{display:block;background:radial-gradient(70% 45% at 50% 0%,rgba(150,178,255,.55),transparent 72%);animation:thGlow 7s ease-in-out infinite alternate}
+@keyframes thGlow{to{opacity:.45;transform:scale(1.08)}}
+.aura[data-th="min"]{background:#09090B}
+.aura[data-th="min"]::after,.aura[data-th="lines"]::after,.aura[data-th="gold"]::after,.aura[data-th="silk"]::after,.aura[data-th="carbon"]::after{display:none}
+.aura[data-th="gold"]{background:radial-gradient(120% 90% at 85% 0%,#2B2414 0%,#0C0B08 62%)}
+.aura[data-th="gold"] .fx{display:block;overflow:hidden;background:linear-gradient(115deg,transparent 34%,rgba(227,188,77,.3) 45%,rgba(255,236,190,.55) 50%,rgba(227,188,77,.26) 55%,transparent 68%);background-size:240% 100%;animation:thSheen 10s ease-in-out infinite alternate}
+.aura[data-th="gold"] .fx::before{content:"";position:absolute;width:230%;height:260%;left:-55%;top:-178%;border-radius:50%;border:1.5px solid rgba(240,205,110,.7);box-shadow:0 0 18px rgba(227,188,77,.25);animation:thArc 15s ease-in-out infinite alternate}
+@keyframes thSheen{from{background-position:100% 0}to{background-position:0 0}}
+@keyframes thArc{to{transform:translate3d(-9%,5%,0) rotate(7deg)}}
+.aura[data-th="silk"]{background:linear-gradient(170deg,#0B1226,#05070F 75%)}
+.aura[data-th="silk"] .fx{display:block;overflow:hidden}
+.aura[data-th="silk"] .fx::before,.aura[data-th="silk"] .fx::after{content:"";position:absolute;width:190%;height:130%;left:-45%;top:-35%;border-radius:46%;
+  background:linear-gradient(160deg,transparent 33%,rgba(110,140,215,.55) 46%,rgba(230,236,255,.38) 50.5%,transparent 62%);filter:blur(8px);animation:thSilk 17s ease-in-out infinite alternate}
+.aura[data-th="silk"] .fx::after{top:-5%;left:-70%;opacity:.75;animation-duration:23s;animation-direction:alternate-reverse}
+@keyframes thSilk{to{transform:translate3d(13%,7%,0) rotate(9deg)}}
+.aura[data-th="carbon"]{background:radial-gradient(90% 70% at 25% 0%,rgba(255,255,255,.11),transparent 62%),repeating-linear-gradient(45deg,#1A1A1E 0 3px,#0B0B0D 3px 7px),#0B0B0D}
+.aura[data-th="carbon"] .fx{display:block;background:radial-gradient(50% 40% at 45% 35%,rgba(255,255,255,.13),transparent 70%);animation:thSpot 12s ease-in-out infinite alternate}
+@keyframes thSpot{to{transform:translate3d(18%,10%,0)}}
+/* galería de temas */
+dialog.thv{border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:var(--bg);color:var(--ink);overflow:auto}
+dialog.thv::backdrop{background:var(--bg)}
+.thv-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:14px;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.thv-top .iconbtn{background:var(--soft);border-color:transparent;color:var(--ink);width:44px;height:44px}
+.thv-top h2{font-size:var(--fs-h)}
+.thv-body{padding:4px 0 calc(env(safe-area-inset-bottom,0px) + 28px);max-width:600px;margin:0 auto}
+.thv-body h3{font-size:var(--fs-lg);margin:14px 16px 12px}
+.throw{display:flex;gap:12px;overflow-x:auto;padding:4px 16px 8px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.throw::-webkit-scrollbar{display:none}
+.thc{flex:none;width:136px;border:0;background:transparent;padding:0;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;color:var(--muted);scroll-snap-align:start}
+.thp{position:relative;display:block;width:136px;height:268px;border-radius:22px;overflow:hidden;background:#0C0D16;outline:2px solid transparent;outline-offset:3px;transition:outline-color .15s}
+.thc[aria-pressed="true"] .thp{outline-color:var(--brass)}
+.thc[aria-pressed="true"] .thn{color:var(--ink);font-weight:600}
+.thn{font-size:var(--fs-base)}
+.thd{font-size:var(--fs-xs);color:var(--muted);margin-top:-6px;text-align:center}
+.aura.mini{position:absolute;inset:0;height:auto!important;border-radius:0;transition:none}
+.aura.mini i{width:150%;height:auto;aspect-ratio:1;max-width:none;max-height:none}
+.aura.mini .b1{left:-70%;top:-60%} .aura.mini .b2{right:-80%;top:-20%} .aura.mini .b3{left:-40%;top:20%}
+.sk{position:absolute;inset:0;pointer-events:none}
+.sk i{position:absolute;background:rgba(255,255,255,.16);border-radius:999px}
+.sk .c1{left:12px;top:14px;width:18px;height:18px} .sk .c2{right:12px;top:14px;width:18px;height:18px} .sk .pl{left:42px;right:42px;top:16px;height:14px}
+.sk .bg{left:34px;right:34px;top:62px;height:26px;border-radius:8px;background:rgba(255,255,255,.22)}
+.sk .a1,.sk .a2,.sk .a3,.sk .a4{top:124px;width:20px;height:20px}
+.sk .a1{left:14px} .sk .a2{left:44px} .sk .a3{left:74px} .sk .a4{left:104px}
+.sk .cd{left:10px;right:10px;top:160px;bottom:10px;border-radius:14px;background:rgba(18,20,27,.82)}
 /* escenario: la cifra principal de cada pestaña, en blanco sobre el aura */
 .stage{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;color:#fff;padding:12px 0 6px;margin-bottom:22px}
 .stage .hl{color:rgba(255,255,255,.8);font-weight:500;display:flex;align-items:center;gap:6px;justify-content:center}
@@ -742,7 +794,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
 <div class="aura" id="aura" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
 <div class="wrap">
   <header class="top">
-    <div class="brand"><svg aria-hidden="true"><use href="#i-vault"/></svg>jxxvault</div>
+    <button type="button" class="brand" data-themes aria-label="Temas"><svg aria-hidden="true"><use href="#i-vault"/></svg>jxxvault</button>
     <div class="hright">
       <button type="button" class="iconbtn" id="privBtn" aria-pressed="false" aria-label="Ocultar importes"><svg aria-hidden="true"><use href="#i-eye"/></svg></button>
       <div class="seg" role="group" aria-label="Moneda">
@@ -895,6 +947,12 @@ body.locked .wrap,body.locked .tabbar{display:none}
     </section>
 
     <section class="card">
+      <h2>Apariencia</h2>
+      <div class="kv"><span class="k">Tema</span><span id="thName">Dinámico</span></div>
+      <div class="actions" style="justify-content:flex-start"><button type="button" class="btn" data-themes>Cambiar tema</button></div>
+    </section>
+
+    <section class="card">
       <h2>Cuenta</h2>
       <p class="muted" id="acctInfo"></p>
       <p class="muted" id="bioInfo" hidden></p>
@@ -953,6 +1011,10 @@ body.locked .wrap,body.locked .tabbar{display:none}
     <button type="button" class="btn" id="tkvS"><svg aria-hidden="true"><use href="#i-share"/></svg>Guardar</button>
     <button type="button" class="btn danger" id="tkvD"><svg aria-hidden="true"><use href="#i-trash"/></svg>Borrar</button>
   </div>
+</dialog>
+<dialog class="thv" id="thv" aria-labelledby="thvT">
+  <div class="thv-top"><button type="button" class="iconbtn" id="thvX" aria-label="Cerrar"><svg aria-hidden="true"><use href="#i-x"/></svg></button><h2 id="thvT">Temas</h2></div>
+  <div class="thv-body" id="thvBody"></div>
 </dialog>
 <script>
 (function(){
@@ -1022,7 +1084,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
 
   /* ---------- state ---------- */
   var state = {q:{spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}, fiatCur:"EUR", cur:"EUR", income:[], snaps:{}, days:{}, tab:"cartera",
-               pos:[], fh:"", cost:{}, tx:[], imp:null, priv:false, pview:"total", dview:"cls", range:"30", gastos:[], gRules:{}, gImp:null, gCats:[], aOrder:[], banks:[], gBud:{}, target:{}, gLim:0, gLimM:{}, flows:[], fold:{}, mOrder:[]};
+               pos:[], fh:"", cost:{}, tx:[], imp:null, priv:false, pview:"total", dview:"cls", range:"30", gastos:[], gRules:{}, gImp:null, gCats:[], aOrder:[], banks:[], gBud:{}, target:{}, gLim:0, gLimM:{}, flows:[], fold:{}, mOrder:[], theme:""};
   // posiciones: {id, sym, kind:"etf"|"stock", q, name, avg (precio medio en su moneda), ccy, cEur (coste total en € con el cambio de cada compra), logo, ind, ctry, meta}
   function cleanPos(list){ return (Array.isArray(list)?list:[]).filter(function(p){return p&&isSym(p.sym)&&isFinite(p.q)&&p.q>0})
     .map(function(p){
@@ -1082,6 +1144,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
     if(saved.gImp&&typeof saved.gImp==="object") state.gImp={at:+saved.gImp.at||0,file:str(saved.gImp.file,80),from:isDay(saved.gImp.from)?saved.gImp.from:"",to:isDay(saved.gImp.to)?saved.gImp.to:"",n:+saved.gImp.n||0};
     if(TABS.indexOf(saved.tab)>-1) state.tab=saved.tab;
     state.aOrder=cleanAOrder(saved.aOrder);
+    if(typeof saved.theme==="string"&&/^[a-z]{2,10}$/.test(saved.theme)) state.theme=saved.theme;
   }
   function cleanAOrder(a){ var out=[]; (Array.isArray(a)?a:[]).forEach(function(k){ if(ASSET[k]&&out.indexOf(k)<0) out.push(k); }); return out; }
   // activos en el orden que ha elegido la persona; los que no estén en su orden (nuevos) van al final
@@ -1089,7 +1152,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
     return ASSETS.slice().sort(function(a,b){ var i=o.indexOf(a.key), j=o.indexOf(b.key); return (i<0?99+ASSETS.indexOf(a):i)-(j<0?99+ASSETS.indexOf(b):j); }); }
   function stateData(){ syncFiat(); return {banks:state.banks,q:state.q,fiatCur:state.fiatCur,cur:state.cur,income:state.income,snaps:state.snaps,days:state.days,tab:state.tab,
     pos:state.pos,fh:state.fh,cost:state.cost,tx:state.tx,imp:state.imp,priv:state.priv,pview:state.pview,dview:state.dview,range:state.range,
-    gastos:state.gastos,gRules:state.gRules,gImp:state.gImp,gCats:state.gCats,gBud:state.gBud,target:state.target,gLim:state.gLim,gLimM:state.gLimM,flows:state.flows,fold:state.fold,mOrder:state.mOrder,aOrder:state.aOrder}; }
+    gastos:state.gastos,gRules:state.gRules,gImp:state.gImp,gCats:state.gCats,gBud:state.gBud,target:state.target,gLim:state.gLim,gLimM:state.gLimM,flows:state.flows,fold:state.fold,mOrder:state.mOrder,aOrder:state.aOrder,theme:state.theme}; }
   function save(){
     if(!DEK||!REC) return saveQ;
     var text=JSON.stringify(stateData()), dek=DEK, rec=REC;
@@ -3727,6 +3790,61 @@ body.locked .wrap,body.locked .tabbar{display:none}
     else if(a==="ana") showTab("analisis"); else if(a==="lim") openLimit(); else if(a==="aport") $("fAdd").click(); else if(a==="mes") showTab("gastos");
   }); });
 
+  /* ---------- temas: el fondo del aura ----------
+     El tema elegido va en state.theme (copia de seguridad) y en localStorage (la pantalla de acceso lo usa antes de abrir los datos;
+     no es un dato personal). «Líneas» se dibuja en un canvas; el resto es CSS (.aura[data-th]). */
+  var THEMES=[{k:"aura",n:"Dinámico",d:"Cambia con tus datos",g:0},{k:"lines",n:"Líneas",g:0},{k:"glow",n:"Brillo",g:0},{k:"min",n:"Mínimo",g:0},
+    {k:"gold",n:"Oro",g:1},{k:"silk",n:"Seda",g:1},{k:"carbon",n:"Carbono",g:1}], TH_LS="jxxvault.tema";
+  var REDUCED=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function themeOk(k){ return THEMES.some(function(t){ return t.k===k; }); }
+  function themeKey(){ var k=started&&state.theme||get(TH_LS)||"aura"; return themeOk(k)?k:"aura"; }
+  function themeMount(el){ if(!el.querySelector(".cv")) el.insertAdjacentHTML("beforeend",'<canvas class="cv"></canvas><b class="fx"></b>'); }
+  function themeApply(){
+    var k=themeKey(); document.querySelectorAll(".aura:not(.mini)").forEach(function(el){ themeMount(el); el.dataset.th=k; });
+    var t=THEMES.filter(function(x){ return x.k===k; })[0]; if($("thName")) $("thName").textContent=t.n;
+    linesTick();
+  }
+  // «Líneas»: curvas de nivel que se deforman despacio (dos familias, azul y verde)
+  var lnRAF=0, lnLast=0;
+  function linesDraw(c,t){
+    var dpr=Math.min(window.devicePixelRatio||1,2), w=Math.round(c.clientWidth*dpr), h=Math.round(c.clientHeight*dpr); if(!w||!h) return;
+    if(c.width!==w||c.height!==h){ c.width=w; c.height=h; }
+    var x=c.getContext("2d"), S=Math.max(w,h*0.8); x.clearRect(0,0,w,h); x.lineWidth=1.25*dpr; x.lineJoin="round";
+    [[0.24,0.30,"rgba(70,92,255,.68)",0],[0.78,0.72,"rgba(58,204,104,.62)",2.1]].forEach(function(f){
+      var cx=w*f[0], cy=h*f[1]; x.strokeStyle=f[2];
+      for(var k=0;k<10;k++){ var r0=S*(0.045+k*0.06), ph=t*0.32+f[3]; x.beginPath();
+        for(var i=0;i<=110;i++){ var a=i/110*Math.PI*2,
+          r=r0*(1+0.24*Math.sin(3*a+ph+k*0.42)+0.13*Math.sin(5*a-ph*1.25+k*0.31)+0.08*Math.cos(2*a+ph*0.7-k*0.22));
+          var px=cx+r*Math.cos(a)*1.35, py=cy+r*Math.sin(a)*0.8; if(i) x.lineTo(px,py); else x.moveTo(px,py); }
+        x.closePath(); x.stroke(); } });
+  }
+  function linesTick(){ if(!lnRAF) lnRAF=requestAnimationFrame(linesFrame); }
+  function linesFrame(ts){
+    lnRAF=0; if(document.hidden) return;
+    var cvs=[].slice.call(document.querySelectorAll('.aura[data-th="lines"] .cv')).filter(function(c){ return c.getClientRects().length; });
+    if(!cvs.length) return;
+    if(REDUCED||ts-lnLast>=33){ lnLast=ts; cvs.forEach(function(c){ linesDraw(c,ts/1000); }); }
+    if(!REDUCED) lnRAF=requestAnimationFrame(linesFrame);
+  }
+  document.addEventListener("visibilitychange",function(){ if(!document.hidden) linesTick(); });
+  window.addEventListener("resize",linesTick);
+  // la galería: vistas previas con el fondo de verdad y un esqueleto de la pantalla
+  var thv=$("thv");
+  function openThemes(){
+    var cur=themeKey(), sk='<span class="sk"><i class="c1"></i><i class="pl"></i><i class="c2"></i><i class="bg"></i><i class="a1"></i><i class="a2"></i><i class="a3"></i><i class="a4"></i><i class="cd"></i></span>';
+    function row(g){ return '<div class="throw">'+THEMES.filter(function(t){ return t.g===g; }).map(function(t){
+      return '<button type="button" class="thc" data-k="'+t.k+'" aria-pressed="'+(t.k===cur)+'"><span class="thp"><span class="aura mini" data-th="'+t.k+'"><i class="b1"></i><i class="b2"></i><i class="b3"></i></span>'+sk+'</span><span class="thn">'+esc(t.n)+'</span>'+(t.d?'<span class="thd">'+esc(t.d)+'</span>':'')+'</button>'; }).join("")+'</div>'; }
+    $("thvBody").innerHTML='<h3>Principales</h3>'+row(0)+'<h3>Especiales</h3>'+row(1);
+    $("thvBody").querySelectorAll(".aura.mini").forEach(themeMount);
+    $("thvBody").querySelectorAll(".thc").forEach(function(b){ b.addEventListener("click",function(){
+      var k=b.dataset.k; state.theme=k; put(TH_LS,k); save(); themeApply();
+      $("thvBody").querySelectorAll(".thc").forEach(function(x){ x.setAttribute("aria-pressed",String(x===b)); }); }); });
+    if(!thv.open) thv.showModal(); linesTick();
+  }
+  $("thvX").addEventListener("click",function(){ thv.close(); });
+  thv.addEventListener("close",function(){ $("thvBody").textContent=""; });
+  document.querySelectorAll("[data-themes]").forEach(function(b){ b.addEventListener("click",openThemes); });
+
   /* ---------- pintar todo ---------- */
   function render(){
     ["EUR","USD"].forEach(function(c){$("cur-"+c).setAttribute("aria-pressed",String(c===state.cur))});
@@ -3908,6 +4026,8 @@ body.locked .wrap,body.locked .tabbar{display:none}
     $("lock").hidden=true; document.body.classList.remove("locked");
     sysBars();
     if(started) return; started=true;
+    if(themeOk(state.theme)) put(TH_LS,state.theme); else state.theme=themeKey();
+    themeApply();
     state.priv=true; gMonth=ym();                 // siempre se abre en Mi mes, en el mes actual y con los importes ocultos
     buildRows(); applyMOrder(); wireMCards(); showTab("gastos"); render(); renderAccount(); if(market) liveStatus(); load(); schedule(); tkCleanTmp();
   }
@@ -3994,6 +4114,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
     if(document.hidden){ hiddenAt=Date.now(); return; }
     if(started&&hiddenAt&&Date.now()-hiddenAt>5*60000) location.reload();   // vuelve a pedir la contraseña
   });
+  themeApply();
   lockUI();
   if(!$("bioBtn").hidden) setTimeout(function(){ bioTry(true); },300);   // pide la huella nada más abrir
   else setTimeout(function(){ try{ ($("usr").value?$("pw1"):$("usr")).focus(); }catch(e){} },150);

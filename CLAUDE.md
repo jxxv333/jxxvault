@@ -29,7 +29,7 @@ Si algo nuevo choca con estas reglas, se avisa antes de hacerlo.
 - **Acciones de EE. UU. en la APK sin clave de Finnhub:** `usSrc()` devuelve `"fh"` (Finnhub, si hay clave), `"yh"` (Yahoo, en la APK) o `""`. Con Yahoo: cotizaciones de todas las posiciones en una llamada (`yahooQuotes()`, `/v7/finance/quote`), buscador (`/v1/finance/search`) y nombre, tipo y sector (`quoteSummary` con `assetProfile`; `sectorOf()` entiende los sectores de Yahoo). La clave de Finnhub es opcional en la APK.
 - **En la web** se siguen usando `repoFetch()` (`data/*.json`) y la rama `datos`; ya no se actualizan, porque los robots de `.github/workflows` eran de GitHub Actions.
 - **Huella nativa:** se guarda un secreto en el almacén seguro de Android con `accessControl` biométrico; solo sale tras verificar la huella y con él se cifra una copia de la clave de datos (`REC.b`, modo `native`).
-- **Versión:** `android/app/build.gradle` usa `BITBUCKET_BUILD_NUMBER` como `versionCode` y `scripts/web.mjs` la escribe en `#appVer`. Al compilar a mano hay que pasar el siguiente número (mira el último `versionCode` en el historial: la versión 14, de noviembre de 2026, trajo el diseño estilo Revolut y el logo «J••»). Nunca repetir ni bajar el número.
+- **Versión:** `android/app/build.gradle` usa `BITBUCKET_BUILD_NUMBER` como `versionCode` y `scripts/web.mjs` la escribe en `#appVer`. Al compilar a mano hay que pasar el siguiente número (mira el último `versionCode` en el historial: la versión 20, de noviembre de 2026, trajo los temas; se saltó del 14 al 20 a petición). Nunca repetir ni bajar el número.
 - **Firma:** `firma/jxxvault.p12`, con la contraseña en la variable segura de Pipelines `JXX_KEYSTORE_PASSWORD`. Sin ella, el pipeline falla a propósito.
 
 ## Datos que guarda la app (todo en `state`, cifrado, y en la copia de seguridad)
@@ -44,6 +44,7 @@ Campos añadidos con el tiempo (las copias antiguas siguen funcionando porque to
 - `mOrder`: orden de las tarjetas de Mi mes (`mes`, `inv`, `gastos`); se cambia manteniendo pulsada la cabecera de la tarjeta (`wireMCards()`, que usa `wireReorder()` con un asa).
 - `fold`: tarjetas minimizadas (`{clave: true}`; la clave es el `id` de la tarjeta o su título). Lo gestiona `foldAll()`: toda `.card` con `.card-h` o un `<h2>` al principio se puede minimizar tocando el título o la flecha, y `.fsum` es el resumen que se ve al minimizarla.
 - `target`: reparto objetivo en % por tipo de activo (suma 100; sin la fianza).
+- `theme`: tema del fondo (ver «Temas»).
 
 ## Fotos de tickets
 
@@ -52,6 +53,12 @@ Campos añadidos con el tiempo (las copias antiguas siguen funcionando porque to
 - Las fotos se borran al borrar la foto, el gasto a mano o al cancelar un gasto nuevo. Al importar una copia se sustituyen todas (`tkImport()`).
 - En la APK, la cámara deja una copia sin cifrar en `Android/data/…/files/Pictures` (`JPEG_*.jpg`): `tkCleanTmp()` la borra tras cada foto y al entrar (y entonces también los `ticket-*.jpg` compartidos de la caché). Para que «Foto» abra la cámara en Android 11+ el manifiesto declara el intent `IMAGE_CAPTURE` en `<queries>`; no hace falta el permiso `CAMERA`.
 - **Copia de seguridad:** con la casilla «Incluir las fotos de los tickets», el archivo lleva `tickets: {id: {f, t}}` (JPEG en base64) junto a `data`. Las copias sin ese campo siguen valiendo: los gastos se quedan sin fotos.
+
+## Temas
+
+- Galería «Temas» (`openThemes()`, diálogo `#thv`, después de `#tkv` para que «atrás» la cierre primero): se abre tocando el logo de la cabecera o desde Evolución → Apariencia. Cada tema es una vista previa con el fondo de verdad y un esqueleto de la pantalla.
+- Temas (`THEMES`): **Dinámico** (`aura`, los colores según tus datos), **Líneas** (curvas de nivel en un `canvas` que se deforman: `linesDraw()`, a unos 30 fps, solo mientras se ve), **Brillo**, **Mínimo**, **Oro**, **Seda** y **Carbono** (CSS en `.aura[data-th]`, con capas `.fx`). Con «reducir movimiento» no se mueven.
+- Se guarda en `state.theme` (va en la copia de seguridad) y en `localStorage` (`jxxvault.tema`), porque la pantalla de acceso lo usa antes de abrir los datos; no es un dato personal. `themeApply()` lo pone en todas las `.aura`.
 
 ## Al abrir la app
 
