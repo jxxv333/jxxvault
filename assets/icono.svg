@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <!-- Icono de la app (108 = rejilla de los iconos adaptables de Android). De aquí salen icon-only/foreground, icon-192 e icon-512. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1B2333"/><stop offset="1" stop-color="#0B0F16"/></linearGradient>
+    <linearGradient id="arc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2D27A"/><stop offset="1" stop-color="#C99A2E"/></linearGradient>
+  </defs>
+  <rect width="108" height="108" fill="url(#bg)"/>
+  <g fill="none" stroke="url(#arc)" stroke-width="5.2" stroke-linecap="round">
+    <path d="M28 80V52a26 26 0 0 1 52 0v20"/><path d="M37.5 74V52a16.5 16.5 0 0 1 33 0v28"/><path d="M47 68V52a7 7 0 0 1 14 0v22"/>
+  </g>
+</svg>

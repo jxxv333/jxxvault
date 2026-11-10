@@ -29,7 +29,7 @@ Si algo nuevo choca con estas reglas, se avisa antes de hacerlo.
 - **Acciones de EE. UU. en la APK sin clave de Finnhub:** `usSrc()` devuelve `"fh"` (Finnhub, si hay clave), `"yh"` (Yahoo, en la APK) o `""`. Con Yahoo: cotizaciones de todas las posiciones en una llamada (`yahooQuotes()`, `/v7/finance/quote`), buscador (`/v1/finance/search`) y nombre, tipo y sector (`quoteSummary` con `assetProfile`; `sectorOf()` entiende los sectores de Yahoo). La clave de Finnhub es opcional en la APK.
 - **En la web** se siguen usando `repoFetch()` (`data/*.json`) y la rama `datos`; ya no se actualizan, porque los robots de `.github/workflows` eran de GitHub Actions.
 - **Huella nativa:** se guarda un secreto en el almacén seguro de Android con `accessControl` biométrico; solo sale tras verificar la huella y con él se cifra una copia de la clave de datos (`REC.b`, modo `native`).
-- **Versión:** `android/app/build.gradle` usa `BITBUCKET_BUILD_NUMBER` como `versionCode` y `scripts/web.mjs` la escribe en `#appVer`. Al compilar a mano hay que pasar el siguiente número (mira el último `versionCode` en el historial: la versión 8 fue la de noviembre de 2026 con las categorías desplegables). Nunca repetir ni bajar el número.
+- **Versión:** `android/app/build.gradle` usa `BITBUCKET_BUILD_NUMBER` como `versionCode` y `scripts/web.mjs` la escribe en `#appVer`. Al compilar a mano hay que pasar el siguiente número (mira el último `versionCode` en el historial: la versión 11, de noviembre de 2026, estrenó el logo de los arcos). Nunca repetir ni bajar el número.
 - **Firma:** `firma/jxxvault.p12`, con la contraseña en la variable segura de Pipelines `JXX_KEYSTORE_PASSWORD`. Sin ella, el pipeline falla a propósito.
 
 ## Datos que guarda la app (todo en `state`, cifrado, y en la copia de seguridad)
@@ -55,7 +55,8 @@ Sin textos de relleno: los recuadros solo llevan el importe y el % de los ingres
 
 ## Estilo visual y textos
 
-- **Tipografía:** IBM Plex Sans («Plex») para todo el texto, con solo cinco tamaños (`--fs-xs` 11,5, `--fs-sm` 12,5, `--fs-base` 13,5, `--fs-md` 15, `--fs-lg` 17) y `--fs-h` (19) para los títulos de tarjeta. La serifa («Ledger», Instrument Serif) es **solo para las cifras grandes** (patrimonio, gastado, ingresos, lo invertido, el precio en las fichas) y la marca de la pantalla de acceso. No usar tamaños en px sueltos para texto: siempre las variables. Los títulos (`h2`) van en Plex, nunca en serifa.
+- **Tipografía:** IBM Plex Sans («Plex») para todo el texto, con solo cinco tamaños (`--fs-xs` 11,5, `--fs-sm` 12,5, `--fs-base` 13,5, `--fs-md` 15, `--fs-lg` 17) y `--fs-h` (19) para los títulos de tarjeta. La serifa («Ledger», Instrument Serif) es **solo para las cifras grandes** (patrimonio, gastado, ingresos, lo invertido, el precio en las fichas). No usar tamaños en px sueltos para texto: siempre las variables. Los títulos (`h2`) van en Plex, nunca en serifa.
+- **Logo y marca:** tres arcos (la bóveda y, a la vez, una huella), en el símbolo `i-vault` con el degradado `g-arc` (`--arc-hi`/`--arc-lo`, distintos en claro y oscuro). El nombre va en **Cinzel** («Brand», `--brand`), en mayúsculas con `text-transform` y espaciado `.08em`, solo en la cabecera (`.brand`) y en la pantalla de acceso (`.wordmark`). La fuente está recortada a las letras de JXXVAULT (licencia OFL; el aviso va junto a su `@font-face`): si hiciera falta otra letra, recortarla de nuevo desde `@fontsource/cinzel` (peso 600) con `pyftsubset`.
 - **Textos:** cortos y directos. Una frase si basta; sin explicar lo que ya se ve en pantalla. Las instrucciones paso a paso van plegadas (`<details class="how">`). Los mensajes de error dicen qué hacer, en una línea.
 
 ## Iconos
@@ -67,7 +68,7 @@ Los iconos de categorías son de [Lucide](https://lucide.dev) (licencia ISC; el 
 - **En Bitbucket:** `bitbucket-pipelines.yml`. Se lanza solo al cambiar la app en `main` (no con cambios de documentación) y a mano con el pipeline personalizado `apk`. La APK queda en la pestaña *Artifacts* y, si existe `BB_DOWNLOADS_TOKEN`, en *Downloads*.
 - **En local (lo habitual):** Node 22+, JDK 21 y Android SDK 36 (`ANDROID_HOME`). `npm ci`, y luego `BITBUCKET_BUILD_NUMBER=<siguiente> JXX_KEYSTORE_PASSWORD=… npm run apk`. La contraseña de firma la guarda la persona; pídesela de forma segura, nunca en el chat. La APK sale en `android/app/build/outputs/apk/release/` y se manda por el chat como `jxxvault-N.apk`.
 - Tras cambiar `capacitor.config.json` o los complementos: `npm run sync`.
-- Iconos: se generan desde `assets/` con `npx @capacitor/assets generate --android --assetPath assets`.
+- Iconos: los dibujos originales son `assets/icono.svg` (icono completo, rejilla de 108) y `assets/logo.svg` (solo los arcos). De ellos salen los PNG `assets/icon-only.png`, `icon-foreground.png` (iguales, 512 px), `icon-background.png` (tinta lisa), `splash.png`/`splash-dark.png` (2732 px: arcos y JXXVAULT en Cinzel) y los de la web `icon-192.png`/`icon-512.png`. Después, `npx @capacitor/assets@4.0.0 generate --android --assetPath assets` crea los de Android en `android/app/src/main/res`.
 
 ## Probar sin móvil
 
