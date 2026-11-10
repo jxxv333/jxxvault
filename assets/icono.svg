@@ -1,15 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
-  <!-- Icono de la app (108 = rejilla de los iconos adaptables de Android): el logo en blanco sobre el aura (las manchas de color de la app).
+  <!-- Icono de la app (108 = rejilla de los iconos adaptables de Android): el logo sobre un solo color (tinta).
        De aquí salen icon-only/foreground, icon-192 e icon-512. -->
-  <defs>
-    <radialGradient id="a1" cx=".15" cy=".1" r=".85"><stop offset="0" stop-color="#6D4AFF"/><stop offset="1" stop-color="#6D4AFF" stop-opacity="0"/></radialGradient>
-    <radialGradient id="a2" cx=".95" cy=".95" r=".8"><stop offset="0" stop-color="#FF5C8A"/><stop offset="1" stop-color="#FF5C8A" stop-opacity="0"/></radialGradient>
-    <radialGradient id="a3" cx=".95" cy=".05" r=".6"><stop offset="0" stop-color="#E3BC4D"/><stop offset="1" stop-color="#E3BC4D" stop-opacity="0"/></radialGradient>
-  </defs>
-  <rect width="108" height="108" fill="#0C0D16"/>
-  <rect width="108" height="108" fill="url(#a1)"/><rect width="108" height="108" fill="url(#a2)" opacity=".85"/><rect width="108" height="108" fill="url(#a3)" opacity=".7"/>
-  <g transform="translate(54 54) scale(.72) translate(-49.3 -45.25)">
-    <path d="M44 22V56a12.5 12.5 0 0 1-25 0" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
-    <circle cx="62" cy="62" r="6.6" fill="#fff"/><circle cx="79" cy="62" r="6.6" fill="#fff"/>
+  <rect width="108" height="108" fill="#0B0C10"/>
+  <g transform="translate(54 55) scale(.08) translate(-342.5 -339)">
+    <g transform="translate(0 660) scale(1 -1)">
+      <path d="M109 -18Q60 -18 33.5 1.0Q7 20 7 52Q7 80 26.5 95.0Q46 110 72 110Q98 110 118.0 98.5Q138 87 155 59L173 28Q178 21 185.5 21.0Q193 21 196 30Q202 50 204.5 88.5Q207 127 207 182Q207 245 204.0 344.0Q201 443 198 588Q198 631 166 642L143 650V660H405V650L383 642Q365 635 358.5 623.5Q352 612 352 591V393Q352 295 343.0 231.0Q334 167 314 120Q289 53 232.5 17.5Q176 -18 109 -18Z" fill="#fff"/>
+      <circle cx="468" cy="150" r="60" fill="#E3BC4D"/><circle cx="618" cy="150" r="60" fill="#E3BC4D"/>
+    </g>
   </g>
 </svg>
