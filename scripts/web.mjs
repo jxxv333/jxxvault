@@ -5,7 +5,7 @@
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
 const FILES = ["index.html", "manifest.json", "icon-192.png", "icon-512.png"];
-const PLUGINS = ["App", "Filesystem", "Share", "NativeBiometric"];   // CapacitorHttp y SystemBars ya vienen en capacitor.js
+const PLUGINS = ["App", "Filesystem", "Share", "NativeBiometric", "LocalNotifications"];   // CapacitorHttp y SystemBars ya vienen en capacitor.js
 
 rmSync("www", { recursive: true, force: true });
 mkdirSync("www");

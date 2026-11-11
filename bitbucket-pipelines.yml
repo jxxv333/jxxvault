@@ -40,6 +40,7 @@ pipelines:
             changesets:
               includePaths:   # solo si cambia la app, para no gastar minutos con cambios de documentación
                 - "index.html"
+                - "src/**"
                 - "manifest.json"
                 - "icon-*.png"
                 - "package.json"

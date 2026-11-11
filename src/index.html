@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- index.html se genera desde src/ con «npm run build»: los cambios se hacen en src/, no aquí. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Jxxvault</title>
+<meta name="description" content="Tu patrimonio en privado: acciones, ETFs, oro, plata, bitcoin y efectivo con precio en directo, rentabilidad y análisis.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0C0D16">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+/* @include css/fuentes.css */
+/* @include css/app.css */
+</style>
+</head>
+<body class="locked">
+<!-- @include iconos.svg -->
+
+<div class="lock" id="lock">
+  <div class="aura" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
+  <div class="box">
+    <svg class="vmark" aria-hidden="true"><use href="#i-vault"/></svg>
+    <div class="wordmark">Jxxvault</div>
+    <div class="tagline">Tu patrimonio, en privado</div>
+    <form id="lockForm" novalidate>
+      <p class="lead" id="lockLead">Inicia sesión</p>
+      <div class="field"><input type="text" id="usr" placeholder="Usuario" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-label="Usuario"></div>
+      <div class="field"><input type="password" id="pw1" placeholder="Contraseña" autocomplete="current-password" enterkeyhint="go" aria-label="Contraseña">
+        <button type="button" class="eye" id="eye" aria-label="Mostrar contraseña" aria-pressed="false"><svg aria-hidden="true"><use href="#i-eye"/></svg></button></div>
+      <div class="field" id="pw2Box" hidden><input type="password" id="pw2" placeholder="Repite la contraseña" autocomplete="new-password" enterkeyhint="go" aria-label="Repite la contraseña"></div>
+      <div class="err" id="lockErr" role="alert" hidden></div>
+      <button type="submit" class="btn primary" id="lockBtn">Entrar</button>
+      <div class="or" id="bioOr" hidden>o</div>
+      <button type="button" class="btn bio" id="bioBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 4.6A9 9 0 0 1 21 12.5"/><path d="M3 9.5a9 9 0 0 1 2-3"/><path d="M3.5 15.5A9 9 0 0 0 4 12"/><path d="M8 18.5c.9-1.8 1.4-3.9 1.4-6a2.6 2.6 0 0 1 5.2 0c0 .8 0 1.6-.1 2.4"/><path d="M12 12.5c0 3.2-.9 6.2-2.6 8.6"/><path d="M17.5 17.5c-.4 1.3-.9 2.5-1.6 3.6"/><path d="M6.3 10.8A6 6 0 0 1 18 12.5c0 .7 0 1.4-.1 2"/></svg>Entrar con huella</button>
+      <button type="button" class="textlink" id="forgot" hidden>¿Has olvidado la contraseña?</button>
+    </form>
+    <p class="lockfoot"><svg aria-hidden="true"><use href="#i-lock"/></svg>Tus datos se guardan cifrados en este móvil</p>
+  </div>
+</div>
+
+<div class="aura" id="aura" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
+<div class="wrap">
+  <header class="top">
+    <button type="button" class="brand" data-settings aria-label="Ajustes"><svg aria-hidden="true"><use href="#i-vault"/></svg>Jxxvault</button>
+    <div class="hright">
+      <button type="button" class="iconbtn" id="privBtn" aria-pressed="false" aria-label="Ocultar importes"><svg aria-hidden="true"><use href="#i-eye"/></svg></button>
+      <div class="seg" role="group" aria-label="Moneda">
+        <button type="button" id="cur-EUR" aria-pressed="true">€</button>
+        <button type="button" id="cur-USD" aria-pressed="false">$</button>
+      </div>
+      <button type="button" class="iconbtn" id="setBtn" data-settings aria-label="Ajustes"><svg aria-hidden="true"><use href="#i-gear"/></svg></button>
+    </div>
+  </header>
+
+  <!-- ============ CARTERA ============ -->
+  <main class="tab" id="tab-cartera">
+    <section class="stage" aria-live="polite">
+      <p class="hl">Patrimonio</p>
+      <div class="big" id="total">—</div>
+      <div class="kpis">
+        <div class="kpi"><span class="k">Hoy</span><span class="v" id="kToday">—</span></div>
+        <div class="kpi"><span class="k">Ganancia</span><span class="v" id="kGain">—</span></div>
+      </div>
+      <div class="acts"><button type="button" data-act="add"><span class="o"><svg aria-hidden="true"><use href="#i-plus"/></svg></span>Añadir</button><button type="button" data-act="imp"><span class="o"><svg aria-hidden="true"><use href="#i-download"/></svg></span>Importar</button><button type="button" data-act="refresh"><span class="o"><svg aria-hidden="true"><use href="#i-refresh"/></svg></span>Actualizar</button><button type="button" data-act="ana"><span class="o"><svg aria-hidden="true"><use href="#i-pie"/></svg></span>Análisis</button></div>
+    </section>
+    <section class="card hero" id="cChart"><div class="card-h"><h2>Evolución</h2><span class="hv s" id="pHv"></span></div>
+      <p class="plabel" id="pLabel"></p>
+      <div class="pchart" id="pchart"></div>
+      <div class="ranges" id="ranges" role="group" aria-label="Periodo del gráfico">
+        <button type="button" data-r="7">1S</button><button type="button" data-r="30">1M</button><button type="button" data-r="90">3M</button><button type="button" data-r="365">1A</button><button type="button" data-r="all">Todo</button>
+      </div>
+      <div class="alloc" id="alloc" aria-hidden="true"></div>
+      <div class="legend" id="legend"></div>
+      <p class="cnote" id="kHint"></p>
+      <div class="status" id="status" data-s="loading">
+        <span class="dot"></span>
+        <span id="statusText">Conectando…</span>
+        <button type="button" class="btn" id="refresh"><svg aria-hidden="true"><use href="#i-refresh"/></svg>Actualizar</button>
+      </div>
+    </section>
+
+    <section class="card" id="aCard"><div class="card-h"><h2>Activos</h2></div>
+      <ul class="list" id="assets"></ul></section>
+  </main>
+
+  <!-- ============ ANÁLISIS ============ -->
+  <main class="tab" id="tab-analisis" hidden>
+    <section class="stage slim"><h1 class="ptitle">Análisis</h1></section>
+    <section class="card" id="cBench"></section>
+    <section class="card" id="cHist">
+      <h2>Patrimonio por mes</h2>
+      <div id="chartBox"></div>
+      <p class="muted" id="chartNote"></p>
+    </section>
+
+    <section class="card" id="cmpCard">
+      <h2>Comparar dos fechas</h2>
+      <div class="chips" id="cmpQuick" role="group" aria-label="Periodo">
+        <button type="button" data-days="1">Ayer</button><button type="button" data-days="7">1 semana</button><button type="button" data-days="30">1 mes</button><button type="button" data-days="90">3 meses</button><button type="button" data-days="365">1 año</button><button type="button" data-days="all">Todo</button>
+      </div>
+      <div class="pick">
+        <label class="fl">Desde<div class="field"><input type="date" id="selA"></div></label>
+        <span class="arrow">→</span>
+        <label class="fl">Hasta<div class="field"><input type="date" id="selB"></div></label>
+      </div>
+      <p class="muted" id="cmpUsed"></p>
+      <div class="cmp" id="cmp"></div>
+      <div class="kv" id="cmpInc"></div>
+    </section>
+    <section class="card" id="cDist"></section>
+    <section class="card" id="cTarget"></section>
+    <section class="card" id="cMovers"></section>
+    <section class="card" id="cSect"></section>
+    <section class="card" id="cXray"></section>
+    <section class="card" id="cDivs"></section>
+    <section class="card" id="cReal"></section>
+  </main>
+
+  <!-- ============ GASTOS ============ -->
+  <main class="tab" id="tab-gastos" hidden>
+    <section class="stage" aria-live="polite">
+      <div class="mpill"><button type="button" id="gPrev" aria-label="Mes anterior">‹</button><span id="gMonth">—</span><button type="button" id="gNext" aria-label="Mes siguiente">›</button></div>
+      <p class="hl"><span id="mStK">Gastado</span><span class="gstate" id="gState" hidden></span></p>
+      <div class="big" id="mStV">—</div>
+      <div class="stsub" id="mStS"></div>
+      <div class="acts"><button type="button"  data-gadd><span class="o"><svg aria-hidden="true"><use href="#i-plus"/></svg></span>Gasto</button><button type="button"  data-gimp><span class="o"><svg aria-hidden="true"><use href="#i-download"/></svg></span>Extracto</button><button type="button" data-act="aport"><span class="o"><svg aria-hidden="true"><use href="#i-coins"/></svg></span>Aportación</button><button type="button" data-act="lim"><span class="o"><svg aria-hidden="true"><use href="#i-gauge"/></svg></span>Límite</button></div>
+    </section>
+    <div id="mCards">
+    <section class="card mes" id="mSum" data-m="mes" aria-live="polite"></section>
+
+    <section class="card fsec" id="iSec" data-m="inv">
+      <div class="card-h"><h2 class="sech save">Inversión y ahorro</h2><span class="hv" id="iTot">—</span></div>
+      <div id="iBody"></div>
+      <div class="cfoot"><button type="button" class="btn" id="fAdd"><svg aria-hidden="true"><use href="#i-plus"/></svg>Aportación</button></div>
+    </section>
+
+    <div id="gWrap" data-m="gastos">
+    <section class="card" id="gEmpty">
+      <h2 class="sech spend">Gastos</h2>
+      <p class="lead">Importa el extracto de tu cuenta de Revolut o apunta tus gastos a mano.</p>
+      <div class="actions" style="justify-content:flex-start"><button type="button" class="btn primary" data-gimp>Importar extracto</button><button type="button" class="btn" data-gadd>Apuntar un gasto</button></div>
+      <details class="how"><summary>Cómo descargar el extracto</summary><p class="muted">Revolut → tu cuenta en euros → ··· → Extracto → Excel o CSV.</p></details>
+    </section>
+    <div class="tab" id="gBody">
+      <section class="card" id="gMain"><div class="card-h"><h2 class="sech spend" id="gSecH">Gastos</h2><span class="hv" id="gTotal">—</span></div>
+        <div class="kv" id="gCmp"></div>
+      <section class="card gpend" id="gPend" hidden><p class="lead" id="gPendT"></p><div class="actions" style="justify-content:flex-start"><button type="button" class="btn primary" id="gPendBtn">Clasificar ahora</button></div></section>
+      <section class="card" id="gCatCard"><div class="card-h"><h2>Por categoría</h2><span class="hv s" id="gCatN"></span></div><div class="gcats" id="gCats"></div>
+        <div class="cfoot"><button type="button" class="btn" id="gBudBtn">Presupuestos</button><button type="button" class="btn" id="gEditCats">Categorías</button></div></section>
+      <section class="card" id="gFixCard" hidden><div class="card-h"><h2>Gastos fijos</h2><span class="hv s" id="gFixTot"></span></div><div class="kv" id="gFix"></div><p class="muted" id="gFixNote"></p></section>
+      <section class="card" id="gListBox"><div class="card-h"><h2 id="gListH">Todos los gastos</h2><span class="hv s" id="gListN"></span></div>
+        <div class="gfind"><label class="field"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="gQ" placeholder="Buscar gastos" autocomplete="off" enterkeyhint="search" aria-label="Buscar gastos"></label>
+          <div class="chips" id="gAmt" role="group" aria-label="Importe"><button type="button" data-a="0" aria-pressed="true">Todos</button><button type="button" data-a="20" aria-pressed="false">+20 €</button><button type="button" data-a="50" aria-pressed="false">+50 €</button><button type="button" data-a="100" aria-pressed="false">+100 €</button></div></div>
+        <ul class="list" id="gList"></ul>
+        <div class="cfoot" id="gListFoot"><button type="button" class="btn" id="gExcl" hidden></button><button type="button" class="btn" id="gClear" hidden>Ver todos los gastos</button></div></section>
+      <div class="cfoot"><button type="button" class="btn" data-gadd><svg aria-hidden="true"><use href="#i-plus"/></svg>Gasto</button><button type="button" class="btn" data-gimp><svg aria-hidden="true"><use href="#i-download"/></svg>Extracto</button><button type="button" class="btn" data-act="lim"><svg aria-hidden="true"><use href="#i-gauge"/></svg>Límite</button></div>
+      </section>
+    </div>
+    </div>
+    </div>
+  </main>
+
+  <!-- ============ INGRESOS ============ -->
+  <main class="tab" id="tab-ingresos" hidden>
+    <section class="stage" aria-live="polite">
+      <div class="mpill"><button type="button" id="incPrev" aria-label="Mes anterior">‹</button><span id="incMonth">—</span><button type="button" id="incNext" aria-label="Mes siguiente">›</button></div>
+      <p class="hl">Ingresos del mes</p>
+      <div class="big" id="incTotal">—</div>
+      <div class="chg" id="incChg"></div>
+      <div class="acts"><button type="button"  id="addInc"><span class="o"><svg aria-hidden="true"><use href="#i-plus"/></svg></span>Ingreso</button><button type="button" data-act="mes"><span class="o"><svg aria-hidden="true"><use href="#i-coins"/></svg></span>Mi mes</button></div>
+    </section>
+    <section class="card" id="incCard"><div class="card-h"><h2>Entradas</h2><span class="hv s" id="incN"></span></div>
+      <ul class="list" id="incList"></ul>
+      <div class="cfoot"><button type="button" class="btn" data-incadd><svg aria-hidden="true"><use href="#i-plus"/></svg>Ingreso</button></div></section>
+    <section class="card" id="incHist"><div class="card-h"><h2>Últimos meses</h2></div>
+      <div class="bars" id="incBars"></div></section>
+  </main>
+
+</div>
+
+<input type="file" id="gasFile" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+<input type="file" id="revFile" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+
+<nav class="tabbar" aria-label="Secciones">
+  <div class="in">
+    <button type="button" data-tab="cartera" aria-current="page">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2.5"/><path d="M3 10h18M16 15h2"/><path d="M6 6V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1"/></svg></span>Cartera
+    </button>
+    <button type="button" data-tab="analisis">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg></span>Análisis
+    </button>
+    <button type="button" data-tab="gastos">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"/><path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 16 6 6"/><circle cx="16" cy="9" r="2.9"/><circle cx="6" cy="5" r="3"/></svg></span>Mi mes
+    </button>
+    <button type="button" data-tab="ingresos">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></span>Ingresos
+    </button>
+  </div>
+</nav>
+
+<dialog class="sheet" id="sheet" aria-labelledby="sheetTitle"></dialog>
+<dialog class="tkv" id="tkv" aria-labelledby="tkvT">
+  <div class="tkv-top"><span class="t" id="tkvT"></span><button type="button" class="iconbtn" id="tkvX" aria-label="Cerrar"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="tkv-box" id="tkvBox"><img id="tkvImg" alt="Foto del ticket"></div>
+  <div class="tkv-bar">
+    <button type="button" class="btn nav" id="tkvP" aria-label="Foto anterior"><svg aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <button type="button" class="btn nav nx" id="tkvN" aria-label="Foto siguiente"><svg aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <span class="sp"></span>
+    <button type="button" class="btn" id="tkvS"><svg aria-hidden="true"><use href="#i-share"/></svg>Guardar</button>
+    <button type="button" class="btn danger" id="tkvD"><svg aria-hidden="true"><use href="#i-trash"/></svg>Borrar</button>
+  </div>
+</dialog>
+<dialog class="thv" id="thv" aria-labelledby="thvT">
+  <div class="thv-top"><button type="button" class="iconbtn" id="thvX" aria-label="Cerrar"><svg aria-hidden="true"><use href="#i-x"/></svg></button><h2 id="thvT">Temas</h2></div>
+  <div class="thv-body" id="thvBody"></div>
+</dialog>
+<dialog class="thv setv" id="setv" aria-labelledby="setvT">
+  <div class="thv-top"><button type="button" class="iconbtn" id="setvX" aria-label="Cerrar"><svg aria-hidden="true"><use href="#i-x"/></svg></button><h2 id="setvT">Ajustes</h2></div>
+  <div class="thv-body setb">
+    <section class="sgrp"><h3>Apariencia</h3><div class="slist">
+      <button type="button" class="setr" data-themes><span class="si"><svg aria-hidden="true"><use href="#i-palette"/></svg></span><span class="sl">Tema</span><span class="sv" id="thName"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button type="button" class="setr" id="movBtn"><span class="si"><svg aria-hidden="true"><use href="#i-battery"/></svg></span><span class="sl">Fondo animado</span><span class="sv" id="movVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div></section>
+    <section class="sgrp"><h3>Cuenta y seguridad</h3><div class="slist">
+      <button type="button" class="setr" id="chgPw"><span class="si"><svg aria-hidden="true"><use href="#i-user"/></svg></span><span class="sl">Usuario y contraseña</span><span class="sv" id="acctUser"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button type="button" class="setr" id="bioSet"><span class="si"><svg aria-hidden="true"><use href="#i-finger"/></svg></span><span class="sl">Entrar con huella</span><span class="sv" id="bioVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button type="button" class="setr" id="lockAfterBtn"><span class="si"><svg aria-hidden="true"><use href="#i-timer"/></svg></span><span class="sl">Bloqueo automático</span><span class="sv" id="lockAfterVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button type="button" class="setr" id="lockNow"><span class="si"><svg aria-hidden="true"><use href="#i-lock"/></svg></span><span class="sl">Bloquear ahora</span></button>
+    </div><p class="snote" id="acctInfo" hidden></p><p class="snote" id="bioInfo" hidden></p></section>
+    <section class="sgrp" id="notifGrp" hidden><h3>Avisos</h3><div class="slist">
+      <label class="setr sw"><span class="si"><svg aria-hidden="true"><use href="#i-bell"/></svg></span><span class="sl">Recordar la copia cada mes</span><input type="checkbox" id="nBk"></label>
+      <label class="setr sw"><span class="si"><svg aria-hidden="true"><use href="#i-file"/></svg></span><span class="sl">Recordar el extracto el día 1</span><input type="checkbox" id="nExt"></label>
+    </div><p class="snote" id="notifMsg" hidden></p></section>
+    <section class="sgrp"><h3>Copia de seguridad</h3><div class="slist">
+      <button type="button" class="setr" id="exportBtn"><span class="si"><svg aria-hidden="true"><use href="#i-upload"/></svg></span><span class="sl">Exportar copia<small>Cifrada con tu contraseña</small></span><span class="sv" id="bkLast"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <label class="setr sw" id="bkTkRow" hidden><span class="si"><svg aria-hidden="true"><use href="#i-camera"/></svg></span><span class="sl" id="bkTkTxt">Incluir las fotos de los tickets</span><input type="checkbox" id="bkTk" checked></label>
+      <button type="button" class="setr" id="importBtn"><span class="si"><svg aria-hidden="true"><use href="#i-download"/></svg></span><span class="sl">Importar copia</span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button type="button" class="setr" id="csvBtn"><span class="si"><svg aria-hidden="true"><use href="#i-file"/></svg></span><span class="sl">Exportar gastos<small>Para Excel · sin cifrar</small></span><span class="sv" id="csvVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div><input type="file" id="importFile" accept="application/json,.json" hidden><p class="snote" id="backupMsg" hidden></p></section>
+    <section class="sgrp"><h3>Extractos de Revolut</h3><div class="slist">
+      <button type="button" class="setr" id="impBtn2"><span class="si"><svg aria-hidden="true"><use href="#i-candle"/></svg></span><span class="sl">Inversiones</span><span class="sv" id="impVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button type="button" class="setr" data-gimp><span class="si"><svg aria-hidden="true"><use href="#i-receipt"/></svg></span><span class="sl">Cuenta (gastos)</span><span class="sv" id="gImpVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div><details class="how"><summary>Dónde se descargan</summary><p class="muted">Inversiones: Revolut → Invertir → Más → Documentos → Acciones → Extracto de cuenta (Excel, desde el principio). Sustituye al anterior.</p><p class="muted">Cuenta: Revolut → tu cuenta en euros → ··· → Extracto → Excel o CSV. Solo se añade lo que falta.</p></details></section>
+    <section class="sgrp"><h3>Mi mes</h3><div class="slist">
+      <button type="button" class="setr" data-act="lim"><span class="si"><svg aria-hidden="true"><use href="#i-gauge"/></svg></span><span class="sl">Límite de gasto</span><span class="sv" id="limVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button type="button" class="setr" data-sbud><span class="si"><svg aria-hidden="true"><use href="#i-piggy"/></svg></span><span class="sl">Presupuestos</span><span class="sv" id="budVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button type="button" class="setr" data-scats><span class="si"><svg aria-hidden="true"><use href="#i-tags"/></svg></span><span class="sl">Categorías</span><span class="sv" id="catVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div></section>
+    <section class="sgrp"><h3>Precios</h3><div class="slist">
+      <button type="button" class="setr" id="keyBtn"><span class="si"><svg aria-hidden="true"><use href="#i-key"/></svg></span><span class="sl">Clave de Finnhub</span><span class="sv" id="keyVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div><details class="how"><summary>De dónde salen los precios</summary><div class="kv" id="srcInfo"></div></details></section>
+    <p class="snote ver" id="appVer">Jxxvault · versión web</p>
+  </div>
+</dialog>
+<script>
+(function(){
+  "use strict";
+/* @include js/01-base.js */
+/* @include js/02-estado.js */
+/* @include js/03-cifrado.js */
+/* @include js/04-precios.js */
+/* @include js/05-cartera.js */
+/* @include js/06-hoja.js */
+/* @include js/07-analisis.js */
+/* @include js/08-revolut.js */
+/* @include js/09-gastos.js */
+/* @include js/10-tickets.js */
+/* @include js/11-ingresos-evolucion.js */
+/* @include js/12-interfaz.js */
+/* @include js/13-pintar-y-precios.js */
+/* @include js/14-copia.js */
+/* @include js/15-controles-y-acceso.js */
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icono pequeño de las notificaciones: el logo J•• en un solo color (Android lo tiñe). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="700" android:viewportHeight="700">
+    <group android:translateX="7.5" android:translateY="11">
+        <group android:translateY="660" android:scaleY="-1">
+            <path android:fillColor="#FFFFFFFF" android:pathData="M109 -18Q60 -18 33.5 1.0Q7 20 7 52Q7 80 26.5 95.0Q46 110 72 110Q98 110 118.0 98.5Q138 87 155 59L173 28Q178 21 185.5 21.0Q193 21 196 30Q202 50 204.5 88.5Q207 127 207 182Q207 245 204.0 344.0Q201 443 198 588Q198 631 166 642L143 650V660H405V650L383 642Q365 635 358.5 623.5Q352 612 352 591V393Q352 295 343.0 231.0Q334 167 314 120Q289 53 232.5 17.5Q176 -18 109 -18Z"/>
+            <path android:fillColor="#FFFFFFFF" android:pathData="M408,150a60,60 0,1 0,120 0a60,60 0,1 0,-120 0z"/>
+            <path android:fillColor="#FFFFFFFF" android:pathData="M558,150a60,60 0,1 0,120 0a60,60 0,1 0,-120 0z"/>
+        </group>
+    </group>
+</vector>

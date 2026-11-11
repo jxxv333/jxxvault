@@ -9,7 +9,7 @@ Si algo nuevo choca con estas reglas, se avisa antes de hacerlo.
 
 ## Reglas para cada cambio
 
-1. **Todo autocontenido.** La app es `index.html` (más `manifest.json`, `sw.js` e iconos). Nada se carga de un CDN: ni librerías, ni fuentes, ni hojas de estilo. Si hace falta una librería, se copia dentro del proyecto (como `capacitor.js`, que sale de `node_modules`).
+1. **Todo autocontenido.** La app es `index.html` (más `manifest.json`, `sw.js` e iconos). **`index.html` se genera desde `src/`** (`npm run build`, ver «Código fuente»): se edita `src/`, nunca `index.html` a mano, y los dos se suben juntos. Nada se carga de un CDN: ni librerías, ni fuentes, ni hojas de estilo. Si hace falta una librería, se copia dentro del proyecto (como `capacitor.js`, que sale de `node_modules`).
 2. **Rutas relativas.** Nada de rutas que empiecen por `/` ni que supongan un dominio concreto.
 3. **Los datos solo en el dispositivo.** Todo lo personal se guarda cifrado en el almacenamiento local. Nunca un servidor propio ni datos personales en el repo.
 4. **Red solo para precios y datos públicos.** Cada servicio externo se llama desde una única función: CoinGecko (`load()`, `coinHist()`), Finnhub (`fhGet()`), Yahoo (`yahooGet()`, solo en la APK) y logos (`logoUrls()`: Parqet, Financial Modeling Prep y el logo de Finnhub, por ese orden).
@@ -24,18 +24,20 @@ Si algo nuevo choca con estas reglas, se avisa antes de hacerlo.
 ## Cómo está montada la APK
 
 - `NATIVE` (al principio del script) dice si la app corre dentro de la APK; `plugin(nombre)` da el complemento nativo o `null` en la web.
-- `scripts/web.mjs` prepara `www/` (lo que va dentro de la APK): copia la app sin `sw.js`, añade `capacitor.js` y registra los complementos `App`, `Filesystem`, `Share` y `NativeBiometric`. El `index.html` del repo no se toca.
+- `scripts/web.mjs` prepara `www/` (lo que va dentro de la APK): copia la app sin `sw.js`, añade `capacitor.js` y registra los complementos `App`, `Filesystem`, `Share`, `NativeBiometric` y `LocalNotifications`. El `index.html` del repo no se toca.
 - **Datos de Yahoo en la APK:** `yahooEU()` (precios de los ETFs europeos, como `data/precios.json`), `yahooHist()` (S&P 500 y euro a 10 años y composición de los índices, como `data/historico.json`; se guarda un día en `localStorage` porque es público) y `yahooStock()` (histórico de cada posición, como la antigua rama `datos`). Todo pasa por `yahooGet()` con `CapacitorHttp` (HTTP nativo, sin CORS). Yahoo rechaza los user-agent de navegador completos: se usa `Mozilla/5.0`. La composición de los fondos necesita cookie y «crumb» (`yahooAuth()`).
 - **Acciones de EE. UU. en la APK sin clave de Finnhub:** `usSrc()` devuelve `"fh"` (Finnhub, si hay clave), `"yh"` (Yahoo, en la APK) o `""`. Con Yahoo: cotizaciones de todas las posiciones en una llamada (`yahooQuotes()`, `/v7/finance/quote`), buscador (`/v1/finance/search`) y nombre, tipo y sector (`quoteSummary` con `assetProfile`; `sectorOf()` entiende los sectores de Yahoo). La clave de Finnhub es opcional en la APK.
 - **En la web** se siguen usando `repoFetch()` (`data/*.json`) y la rama `datos`; ya no se actualizan, porque los robots de `.github/workflows` eran de GitHub Actions.
 - **Huella nativa:** se guarda un secreto en el almacén seguro de Android con `accessControl` biométrico; solo sale tras verificar la huella y con él se cifra una copia de la clave de datos (`REC.b`, modo `native`).
-- **Versión:** `android/app/build.gradle` usa `BITBUCKET_BUILD_NUMBER` como `versionCode` y `scripts/web.mjs` la escribe en `#appVer`. Al compilar a mano hay que pasar el siguiente número (mira el último `versionCode` en el historial: la versión 27, de noviembre de 2026, añadió el menú de Ajustes; del 14 se saltó al 20 a petición). Nunca repetir ni bajar el número.
+- **Versión:** `android/app/build.gradle` usa `BITBUCKET_BUILD_NUMBER` como `versionCode` y `scripts/web.mjs` la escribe en `#appVer`. Al compilar a mano hay que pasar el siguiente número (mira el último `versionCode` en el historial: la versión 28, de noviembre de 2026, añadió buscador, CSV, avisos, bloqueo configurable y fondo quieto, y partió `index.html` en `src/`; del 14 se saltó al 20 a petición). Nunca repetir ni bajar el número.
 - **Firma:** `firma/jxxvault.p12`, con la contraseña en la variable segura de Pipelines `JXX_KEYSTORE_PASSWORD`. Sin ella, el pipeline falla a propósito.
 
 ## Datos que guarda la app (todo en `state`, cifrado, y en la copia de seguridad)
 
 Campos añadidos con el tiempo (las copias antiguas siguen funcionando porque todos son opcionales):
 - `bkAt`: fecha (ms) de la última copia exportada.
+- `lockAfter`: tiempo para el bloqueo automático en ms (`LOCK_OPTS`: 0 «al salir», 1, 5 o 15 min; 5 por defecto).
+- `nBk`, `nExt`: avisos activados (copia de seguridad, extracto del día 1).
 - `banks`: cuentas de Efectivo `{id, name, amount, cur}`; `q.fiat`/`fiatCur` guardan la suma para versiones anteriores.
 - En cada gasto: `n` (nombre que le pone la persona; `desc` es el del extracto y sirve para reconocer el comercio), `my` (su parte del importe, si pagó también por otros) `t: "MANUAL"` para los apuntados a mano (id `m…`) y `tk`: ids de sus fotos de tickets (máx. 10; ver «Fotos de tickets»).
 - `gBud`: presupuesto mensual por categoría, en euros.
@@ -64,9 +66,24 @@ Campos añadidos con el tiempo (las copias antiguas siguen funcionando porque to
 
 ## Ajustes
 
-Diálogo a pantalla completa `#setv` (clases `thv setv`, después de `#thv` en el HTML); se abre con el logo o con el engranaje de la cabecera (`[data-settings]`, `openSettings()`). La cabecera es: logo · ojo · €/$ · engranaje (el candado pasó a Ajustes → «Bloquear ahora»: con los cuatro no cabía en 360 px). Grupos de filas `.setr` (icono · nombre · su valor `.sv` · flecha), sin textos de explicación: **Apariencia** (Tema), **Cuenta y seguridad** (`#chgPw`, `#bioSet`, `#lockNow`), **Copia de seguridad** (`#exportBtn` con la fecha de la última, `state.bkAt`, en naranja si hace más de 30 días o nunca; interruptor de las fotos `#bkTk`; `#importBtn`), **Extractos de Revolut** (inversiones `#impBtn2` y cuenta `data-gimp`, con su fecha), **Mi mes** (límite, presupuestos, categorías) y **Precios** (`#keyBtn`; las fuentes van plegadas en `#srcInfo`). `renderSettings()` pone los valores al abrir, al cerrar una hoja y en cada `render()`. Lo que se pone en notas (`#acctInfo`, `#bioInfo`, `#backupMsg`) solo aparece cuando dice algo. Evolución se queda con Patrimonio por mes y Comparar dos fechas.
+Diálogo a pantalla completa `#setv` (clases `thv setv`, después de `#thv` en el HTML); se abre con el logo o con el engranaje de la cabecera (`[data-settings]`, `openSettings()`). La cabecera es: logo · ojo · €/$ · engranaje (el candado pasó a Ajustes → «Bloquear ahora»: con los cuatro no cabía en 360 px). El engranaje lleva un **punto naranja** (`.due`, `bkDue()`) si hay datos y la copia no se ha hecho nunca o tiene más de 30 días.
 
-**«Atrás» y ventanas apiladas:** cada `dialog` guarda su orden de apertura (`dataset.seq`, se envuelve `showModal`), y «atrás» cierra la de número más alto, no la última del HTML: desde Ajustes se abren hojas y Temas encima.
+Grupos de filas `.setr` (icono · nombre · su valor `.sv` · flecha; los interruptores son `.setr.sw` con un checkbox), sin textos de explicación:
+- **Apariencia:** Tema y Fondo animado.
+- **Cuenta y seguridad:** `#chgPw`, `#bioSet`, Bloqueo automático (`#lockAfterBtn`) y `#lockNow`.
+- **Avisos** (`#notifGrp`, solo en la APK): `#nBk` y `#nExt`.
+- **Copia de seguridad:** `#exportBtn`, con la fecha de la última (`state.bkAt`, en naranja si está pendiente); el interruptor de las fotos `#bkTk`; `#importBtn`; y «Exportar gastos» (`#csvBtn`, CSV para Excel, sin cifrar).
+- **Extractos de Revolut:** inversiones `#impBtn2` y cuenta `data-gimp`, cada uno con su fecha.
+- **Mi mes:** límite, presupuestos y categorías.
+- **Precios:** `#keyBtn`; las fuentes van plegadas en `#srcInfo`.
+
+`renderSettings()` pone los valores al abrir, al cerrar una hoja y en cada `render()`. Las notas (`#acctInfo`, `#bioInfo`, `#backupMsg`, `#notifMsg`) solo aparecen cuando dicen algo. Para elegir entre opciones se usa `openChoice()` (una hoja con botones de radio).
+
+- **Bloqueo automático:** al volver a la app, si ha pasado `state.lockAfter`, se recarga y pide la contraseña. No cuenta lo que abre la propia app (elegir archivo, cámara, Compartir, la huella nativa): `extAt` se marca en esos casos (`saveFile()`, `nbioTxt()`, clic en un `input[type=file]`) y la vuelta en menos de 10 min no bloquea.
+- **Avisos** (`notifSync()`, complemento `LocalNotifications`): recordatorio de la copia a los 30 días de la última (a las 10:00; si no hay copia, al día siguiente) y del extracto el día 1 de cada mes. Se reprograman al entrar y al exportar. **El texto nunca lleva datos** (se ve con el móvil bloqueado). Icono pequeño: `res/drawable/ic_stat_jxx.xml` (el logo en un color), en `capacitor.config.json`. Para activarlos se pide el permiso; si se niega, el interruptor vuelve a apagarse.
+- **Fondo animado** (`movMode()`: `auto`, `on`, `off`): en `localStorage` (`jxxvault.mov`), como el tema. Quieto (`still()`: «reducir movimiento», `off`, o `auto` con la batería al 20 % o menos y sin cargar, `navigator.getBattery`), `body.still` para las auras y Líneas se dibuja una sola vez.
+
+**«Atrás» y ventanas apiladas:** cada `dialog` guarda su orden de apertura (`dataset.seq`, se envuelve `showModal`), y «atrás» cierra la de número más alto, no la última del HTML: desde Ajustes se abren hojas y Temas encima. Mientras Ajustes o una ventana a pantalla completa tapan el fondo, Líneas no se dibuja; al cerrarlas, `linesTick()` lo vuelve a poner en marcha.
 
 ## Al abrir la app
 
@@ -74,13 +91,13 @@ Diálogo a pantalla completa `#setv` (clases `thv setv`, después de `#thv` en e
 
 ## Pestaña «Mi mes» (id `tab-gastos`)
 
-Arriba, el escenario: con límite, «Te quedan» (o «Te has pasado») con la barra y el estado («Vas bien», «Vigila»…); sin límite, lo gastado. Lo gastado del mes va también a la derecha del título de la tarjeta Gastos (`#gTotal`). Sin textos de relleno: los recuadros solo llevan el importe y el % de los ingresos. La lista de gastos va de mayor a menor importe (el día va en cada fila). Tocar una categoría en «Por categoría» despliega sus gastos debajo de ella (`gOpenCat`), en un panel compacto con el color de la categoría, una línea por gasto y los 6 primeros con «Ver los N» (`gOpenAll`); la lista de abajo nunca se filtra por categoría (solo enseña, si se pide, lo que «no cuenta como gasto»). «Dónde más gastas» se quitó a petición. «Tu mes» (`renderMes()`): ingresos del mes (pestaña Ingresos) repartidos en **Gastado** (`--spend`, se va), **Invertido** (`--save`, sigue siendo tuyo: `monthFlows()`) y **Sin asignar**. Debajo, «Inversión y ahorro» (`renderFlows()`) y después los gastos. La barra del límite cambia de color con `limColor()`: verde, amarillo (60 %), naranja `--near` (85 %) y rojo (más del 100 %). Gasto e inversión no se mezclan nunca: los gastos de Revolut son gasto; lo que entra en Cartera es inversión o ahorro.
+Arriba, el escenario: con límite, «Te quedan» (o «Te has pasado») con la barra y el estado («Vas bien», «Vigila»…); sin límite, lo gastado. Lo gastado del mes va también a la derecha del título de la tarjeta Gastos (`#gTotal`). En «Todos los gastos», un buscador (`#gQ`, `gSearch()`: nombre, concepto o categoría, sin distinguir tildes) busca en **todos los meses** y ordena por fecha; los botones de importe (`#gAmt`: +20, +50, +100 €) filtran la lista. Sin textos de relleno: los recuadros solo llevan el importe y el % de los ingresos. La lista de gastos va de mayor a menor importe (el día va en cada fila). Tocar una categoría en «Por categoría» despliega sus gastos debajo de ella (`gOpenCat`), en un panel compacto con el color de la categoría, una línea por gasto y los 6 primeros con «Ver los N» (`gOpenAll`); la lista de abajo nunca se filtra por categoría (solo enseña, si se pide, lo que «no cuenta como gasto»). «Dónde más gastas» se quitó a petición. «Tu mes» (`renderMes()`): ingresos del mes (pestaña Ingresos) repartidos en **Gastado** (`--spend`, se va), **Invertido** (`--save`, sigue siendo tuyo: `monthFlows()`) y **Libre** (lo que queda; antes «Sin asignar», que no cabía en 360 px). Debajo, «Inversión y ahorro» (`renderFlows()`) y después los gastos. La barra del límite cambia de color con `limColor()`: verde, amarillo (60 %), naranja `--near` (85 %) y rojo (más del 100 %). Gasto e inversión no se mezclan nunca: los gastos de Revolut son gasto; lo que entra en Cartera es inversión o ahorro.
 
 **Extracto de Revolut** (`parseCuenta()`): se ignoran los movimientos cancelados, revertidos o fallidos. De las huchas (columna *Product* «Savings», pockets) solo cuentan los **pagos con tarjeta y sus devoluciones** (se puede pagar con el dinero de una hucha); los traspasos entre la cuenta y las huchas no son gasto (en la cuenta los marca `OWN` como «no cuenta»). El id de cada movimiento es fecha de inicio|concepto|importe, así que volver a importar el mismo extracto solo añade lo que falte.
 
 ## Estilo visual y textos
 
-- **Tipografía:** IBM Plex Sans («Plex») para todo el texto, con solo cinco tamaños (`--fs-xs` 11,5, `--fs-sm` 12,5, `--fs-base` 13,5, `--fs-md` 15, `--fs-lg` 17), `--fs-h` (19) para los títulos de tarjeta y `--fs-title` (28) para el título de Análisis y Evolución sobre el aura. La serifa («Ledger», Instrument Serif) es **solo para las cifras grandes** (patrimonio, gastado, ingresos, lo invertido, el precio en las fichas). No usar tamaños en px sueltos para texto: siempre las variables. Los títulos (`h2`) van en Plex, nunca en serifa.
+- **Tipografía:** IBM Plex Sans («Plex») para todo el texto, con solo cinco tamaños (`--fs-xs` 11,5, `--fs-sm` 12,5, `--fs-base` 13,5, `--fs-md` 15, `--fs-lg` 17), `--fs-h` (19) para los títulos de tarjeta y `--fs-title` (28) para el título de Análisis sobre el aura. La serifa («Ledger», Instrument Serif) es **solo para las cifras grandes** (patrimonio, gastado, ingresos, lo invertido, el precio en las fichas). No usar tamaños en px sueltos para texto: siempre las variables. Los títulos (`h2`) van en Plex, nunca en serifa.
 - **Logo y marca:** «J••»: la J de **DM Serif Display** (su trazado, sacado con fontTools) y dos puntos **dorados**, los que tapan las cifras (•••• €). Es el símbolo `i-vault`: la J usa `currentColor` y los puntos `--jdot` (dorado en la cabecera y en el acceso). El nombre, «Jxxvault», va en la misma serifa («Brand», `--brand`), solo en la cabecera (`.brand`, que abre Ajustes) y en la pantalla de acceso (`.wordmark`). La fuente está recortada a las letras de «Jxxvault» (licencia OFL; el aviso va junto a su `@font-face`): si hiciera falta otra letra, recortarla de nuevo desde `@fontsource/dm-serif-display` con `pyftsubset`. Icono de la app: el logo sobre un solo color, tinta `#0B0C10`.
 - **Diseño (inspirado en Revolut):** arriba de cada pestaña hay un **aura** (`#aura`): fondo oscuro con tres manchas de color que se mueven despacio y acaba en un borde redondeado justo debajo del **escenario** (`.stage`), donde va en blanco la cifra principal, el selector de mes (`.mpill`) y los **botones redondos** de acción (`.acts`; los de `data-act` se reparten en un único manejador). Los colores dependen de los datos: `auraSet()` usa `AURAS` y `auraKey` (Mi mes según el límite: `ok`, `mid`, `near`, `over`, o `calm` sin límite; Cartera según el día: `up`, `down`, `flat`; el resto, uno por pestaña) y ajusta la altura del aura al escenario. La cabecera es transparente sobre el aura y se vuelve opaca al desplazar (`body.scrolled`); en la APK, `sysBars()` pone a juego los iconos de la barra de estado (`SystemBars.setStyle`). Tarjetas de 24 px de radio, sin bordes de color: las de Mi mes llevan un tinte suave arriba y un punto de color en el título (`.sech`). Botones en forma de píldora; iconos de categorías y logos, redondos. Con «reducir movimiento» el aura no se mueve.
 - **Formato de tarjeta (igual en todas las pestañas):** cabecera = [punto de color, solo en Mi mes] título · cifra (`.hv`; `.hv.s` para un dato pequeño como «6 gastos») · flecha para plegar. **Nada de botones en la cabecera:** las acciones van abajo, en `.cfoot`, como píldoras `.btn` (con icono si lo hay). Superficies lisas, **sin degradados ni bordes de color**: el color va solo en el punto del título, en las cifras y en las barras. Las subsecciones (Por categoría, Gastos fijos, Todos los gastos) son tarjetas interiores con el mismo formato; las listas dentro de una tarjeta llegan hasta el borde. En Cartera, el gráfico va en la tarjeta «Evolución» (`#cChart`, minimizable; su cabecera dice cuánto ha cambiado en el periodo elegido, `#pHv`), con la línea de estado («En directo · Actualizar») al pie, y los activos en la tarjeta «Activos».
@@ -92,7 +109,28 @@ Arriba, el escenario: con límite, «Te quedan» (o «Te has pasado») con la ba
 
 ## Iconos
 
-Los iconos de categorías son de [Lucide](https://lucide.dev) (licencia ISC; el aviso va junto a los `<symbol id="gi-…">` al principio de `index.html`). Para añadir uno: copiar su SVG del paquete `lucide-static` como `<symbol>` con el mismo envoltorio `<g …>` y añadirlo a `GICONS`.
+Los iconos de categorías son de [Lucide](https://lucide.dev) (licencia ISC; el aviso va junto a los `<symbol id="gi-…">` al principio de `src/iconos.svg`). Para añadir uno: copiar su SVG del paquete `lucide-static` como `<symbol>` con el mismo envoltorio `<g …>` y añadirlo a `GICONS`.
+
+## Código fuente (`src/`)
+
+`index.html` sale de juntar `src/` con `scripts/build.mjs` (`npm run build`): la plantilla `src/index.html` (el HTML de las pantallas y los diálogos) incluye, cada uno en su línea, `/* @include css/… */` o `<!-- @include … -->`:
+- `src/css/fuentes.css` (las fuentes en base64) y `src/css/app.css` (todo el estilo).
+- `src/iconos.svg` (los `<symbol>` de los iconos y el logo).
+- `src/js/01-base.js` … `15-controles-y-acceso.js`: el script, en orden, dentro de un único `(function(){ "use strict"; … })()` que está en la plantilla (todos comparten el mismo ámbito, como antes). Por temas: estado, cifrado, precios, cartera, hoja inferior, análisis, extracto de Revolut, gastos, tickets, ingresos y evolución, interfaz (plegables, aura, temas, Ajustes, avisos), pintar y CoinGecko, copia, controles y acceso.
+
+Se edita en `src/` y se ejecuta `npm run build`; `npm run web`, `sync` y `apk` lo hacen solos. `node scripts/build.mjs --check` falla si `index.html` no coincide con `src/` (lo comprueba `npm test`). `index.html` sigue en el repo porque la web lo abre tal cual.
+
+## Pruebas (`npm test`)
+
+`tests/run.mjs` comprueba que `index.html` está al día, prepara `www/`, levanta un servidor local y ejecuta cada `tests/*.test.cjs` en Chromium con Playwright (uno solo: `npm test -- copia`). Si falta Playwright: `npm i -D playwright && npx playwright install chromium`. Las ayudas están en `tests/lib.cjs`: entrar (`login`, con `demo:true` importa unos datos **inventados** que genera `demo()`, con fechas relativas a hoy), Ajustes, pestañas y la APK simulada (`nativeMock`). **Nunca se meten datos de verdad en las pruebas.**
+- `pantalla`: 360 y 412 px, cuatro pestañas, sin desplazamiento lateral, cabecera y «Tu mes» caben.
+- `ajustes`: logo y engranaje, valores, hojas y Temas encima, bloqueo, fondo quieto, punto de la copia.
+- `gastos`: buscador, filtro por importe y CSV.
+- `copia`: copia cifrada (no se lee nada, se abre fuera con `bkdec.cjs`, otro móvil con otra contraseña, foto del ticket, archivo dañado).
+- `apk`: «atrás», Compartir, avisos (permiso, sin datos personales) y bloqueo al volver.
+- `temas`: tema guardado para el acceso, fondo quieto o en movimiento.
+
+Cada cambio nuevo debería venir con su prueba (o con su línea en una de estas).
 
 ## Compilar
 

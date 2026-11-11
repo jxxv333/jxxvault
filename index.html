@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="es">
 <head>
+<!-- index.html se genera desde src/ con «npm run build»: los cambios se hacen en src/, no aquí. -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Jxxvault</title>
@@ -78,6 +79,8 @@ button.brand{border:0;background:transparent;color:inherit;padding:4px 6px 4px 0
 .hright{display:flex;align-items:center;gap:8px}
 .iconbtn{border:1px solid var(--line);background:var(--surface);color:var(--muted);width:38px;height:38px;border-radius:999px;display:grid;place-items:center;cursor:pointer;flex:none}
 .iconbtn svg{width:18px;height:18px}
+#setBtn{position:relative}
+#setBtn.due::after{content:"";position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--near);box-shadow:0 0 0 2px var(--surface)}
 .iconbtn[aria-pressed="true"]{color:var(--brass);border-color:color-mix(in srgb,var(--brass) 55%,var(--line))}
 .top .iconbtn{background:rgba(255,255,255,.14);border-color:transparent;color:#fff}
 .top .iconbtn[aria-pressed="true"]{background:rgba(255,255,255,.3);color:#fff}
@@ -166,6 +169,7 @@ dialog.thv::backdrop{background:var(--bg)}
 /* Ajustes: grupos de filas; cada fila, icono · nombre · su valor · flecha */
 .setb{padding-top:8px}
 .sgrp{margin:0 16px 22px}
+.sgrp[hidden]{display:none}
 .thv-body .sgrp>h3{font-size:var(--fs-sm);font-weight:600;color:var(--muted);margin:0 6px 8px}
 .slist{background:var(--surface);border:1px solid color-mix(in srgb,var(--line) 55%,transparent);border-radius:var(--r-card);overflow:hidden}
 .setr{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:10px 14px;margin:0;border:0;border-radius:0;background:none;color:var(--ink);font:inherit;font-size:var(--fs-md);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -186,6 +190,10 @@ dialog.thv::backdrop{background:var(--bg)}
 .setr.sw input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--ink);transition:transform .15s}
 .setr.sw input:checked{background:var(--brass)}
 .setr.sw input:checked::after{transform:translateX(18px);background:#fff}
+.choice{display:flex;flex-direction:column;gap:4px}
+.choice label{padding:10px 4px;font-size:var(--fs-md);align-items:flex-start}
+.choice label span{display:flex;flex-direction:column;gap:2px}
+.choice small{color:var(--muted);font-size:var(--fs-sm)}
 .snote{margin:8px 6px 0;font-size:var(--fs-sm);color:var(--muted)}
 .snote[hidden]{display:none}
 .snote.ver{text-align:center;margin:4px 16px 0;font-size:var(--fs-xs)}
@@ -626,7 +634,7 @@ button.gico{border:0;padding:0;cursor:pointer}
 .mt{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:16px;padding:10px;background:var(--raise);text-align:left;cursor:pointer;min-width:0;color:var(--ink)}
 .mt .l{display:flex;align-items:center;gap:6px;font-size:var(--fs-sm);color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mt .l i{width:9px;height:9px;border-radius:3px;flex:none}
-.mt b{font-size:var(--fs-lg);font-weight:600;white-space:nowrap}
+.mt b{font-size:var(--fs-lg);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mt small{font-size:var(--fs-xs);color:var(--muted);line-height:1.3}
 .mt.sp b{color:var(--spend)} .mt.sp .l i{background:var(--spend)}
 .mt.iv b{color:var(--save)} .mt.iv .l i{background:var(--save)}
@@ -684,6 +692,13 @@ button.gico{border:0;padding:0;cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 12px;font-size:var(--fs-base);font-weight:600;cursor:pointer;color:var(--ink)}
 .chips button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.gfind{display:flex;flex-direction:column;gap:10px}
+.gfind[hidden]{display:none}
+.gfind .field{padding-left:12px}
+.gfind .field svg{width:18px;height:18px;color:var(--muted);flex:none}
+.gfind .field input{font-size:16px;padding-left:8px}
+.gfind .field input::-webkit-search-cancel-button{filter:grayscale(1)}
+.gfind .chips button{padding:5px 11px;font-size:var(--fs-sm)}
 .field input[type=date],.field input[type=month]{font-size:15px}
 .pick .arrow{color:var(--muted);padding-bottom:12px}
 .cmp{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:0;font-size:var(--fs-base)}
@@ -698,7 +713,7 @@ button.gico{border:0;padding:0;cursor:pointer}
 /* tab bar */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);
   padding:6px max(8px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 6px) max(8px,env(safe-area-inset-left,0px));display:flex;justify-content:center}
-.tabbar .in{display:grid;grid-template-columns:repeat(5,1fr);width:100%;max-width:560px}
+.tabbar .in{display:grid;grid-template-columns:repeat(4,1fr);width:100%;max-width:560px}
 .tabbar button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 0 3px;font-size:var(--fs-xs);font-weight:600;color:var(--muted);cursor:pointer}
 .tabbar button svg{width:22px;height:22px}
 .tabbar button .ic{display:grid;place-items:center;width:48px;height:28px;border-radius:14px}
@@ -764,6 +779,7 @@ body.locked .wrap,body.locked .tabbar{display:none}
 body.opening .top{animation:topIn .5s cubic-bezier(.2,.8,.2,1) .12s backwards}
 body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+body.still .aura,body.still .aura *{animation:none!important}
 </style>
 </head>
 <body class="locked">
@@ -789,6 +805,10 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
     <symbol id="i-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></g></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></g></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></g></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></g></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4"/><path d="M12 14l3-3"/><circle cx="12" cy="14" r="8"/></g></symbol>
+    <symbol id="i-battery" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="10" x="2" y="7" rx="2" ry="2"/><path d="M22 11v2"/><path d="M6 11v2"/></g></symbol>
     <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></g></symbol>
     <symbol id="i-palette" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></g></symbol>
     <symbol id="i-key" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></g></symbol>
@@ -922,6 +942,26 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
   <main class="tab" id="tab-analisis" hidden>
     <section class="stage slim"><h1 class="ptitle">Análisis</h1></section>
     <section class="card" id="cBench"></section>
+    <section class="card" id="cHist">
+      <h2>Patrimonio por mes</h2>
+      <div id="chartBox"></div>
+      <p class="muted" id="chartNote"></p>
+    </section>
+
+    <section class="card" id="cmpCard">
+      <h2>Comparar dos fechas</h2>
+      <div class="chips" id="cmpQuick" role="group" aria-label="Periodo">
+        <button type="button" data-days="1">Ayer</button><button type="button" data-days="7">1 semana</button><button type="button" data-days="30">1 mes</button><button type="button" data-days="90">3 meses</button><button type="button" data-days="365">1 año</button><button type="button" data-days="all">Todo</button>
+      </div>
+      <div class="pick">
+        <label class="fl">Desde<div class="field"><input type="date" id="selA"></div></label>
+        <span class="arrow">→</span>
+        <label class="fl">Hasta<div class="field"><input type="date" id="selB"></div></label>
+      </div>
+      <p class="muted" id="cmpUsed"></p>
+      <div class="cmp" id="cmp"></div>
+      <div class="kv" id="cmpInc"></div>
+    </section>
     <section class="card" id="cDist"></section>
     <section class="card" id="cTarget"></section>
     <section class="card" id="cMovers"></section>
@@ -964,6 +1004,8 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
         <div class="cfoot"><button type="button" class="btn" id="gBudBtn">Presupuestos</button><button type="button" class="btn" id="gEditCats">Categorías</button></div></section>
       <section class="card" id="gFixCard" hidden><div class="card-h"><h2>Gastos fijos</h2><span class="hv s" id="gFixTot"></span></div><div class="kv" id="gFix"></div><p class="muted" id="gFixNote"></p></section>
       <section class="card" id="gListBox"><div class="card-h"><h2 id="gListH">Todos los gastos</h2><span class="hv s" id="gListN"></span></div>
+        <div class="gfind"><label class="field"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="gQ" placeholder="Buscar gastos" autocomplete="off" enterkeyhint="search" aria-label="Buscar gastos"></label>
+          <div class="chips" id="gAmt" role="group" aria-label="Importe"><button type="button" data-a="0" aria-pressed="true">Todos</button><button type="button" data-a="20" aria-pressed="false">+20 €</button><button type="button" data-a="50" aria-pressed="false">+50 €</button><button type="button" data-a="100" aria-pressed="false">+100 €</button></div></div>
         <ul class="list" id="gList"></ul>
         <div class="cfoot" id="gListFoot"><button type="button" class="btn" id="gExcl" hidden></button><button type="button" class="btn" id="gClear" hidden>Ver todos los gastos</button></div></section>
       <div class="cfoot"><button type="button" class="btn" data-gadd><svg aria-hidden="true"><use href="#i-plus"/></svg>Gasto</button><button type="button" class="btn" data-gimp><svg aria-hidden="true"><use href="#i-download"/></svg>Extracto</button><button type="button" class="btn" data-act="lim"><svg aria-hidden="true"><use href="#i-gauge"/></svg>Límite</button></div>
@@ -989,30 +1031,6 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
       <div class="bars" id="incBars"></div></section>
   </main>
 
-  <!-- ============ EVOLUCIÓN ============ -->
-  <main class="tab" id="tab-evol" hidden>
-    <section class="stage slim"><h1 class="ptitle">Evolución</h1></section>
-    <section class="card">
-      <h2>Patrimonio por mes</h2>
-      <div id="chartBox"></div>
-      <p class="muted" id="chartNote"></p>
-    </section>
-
-    <section class="card" id="cmpCard">
-      <h2>Comparar dos fechas</h2>
-      <div class="chips" id="cmpQuick" role="group" aria-label="Periodo">
-        <button type="button" data-days="1">Ayer</button><button type="button" data-days="7">1 semana</button><button type="button" data-days="30">1 mes</button><button type="button" data-days="90">3 meses</button><button type="button" data-days="365">1 año</button><button type="button" data-days="all">Todo</button>
-      </div>
-      <div class="pick">
-        <label class="fl">Desde<div class="field"><input type="date" id="selA"></div></label>
-        <span class="arrow">→</span>
-        <label class="fl">Hasta<div class="field"><input type="date" id="selB"></div></label>
-      </div>
-      <p class="muted" id="cmpUsed"></p>
-      <div class="cmp" id="cmp"></div>
-      <div class="kv" id="cmpInc"></div>
-    </section>
-  </main>
 </div>
 
 <input type="file" id="gasFile" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
@@ -1031,9 +1049,6 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
     </button>
     <button type="button" data-tab="ingresos">
       <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></span>Ingresos
-    </button>
-    <button type="button" data-tab="evol">
-      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><rect x="5" y="11" width="3" height="6" rx="1"/><rect x="10.5" y="7" width="3" height="10" rx="1"/><rect x="16" y="4" width="3" height="13" rx="1"/></svg></span>Evolución
     </button>
   </div>
 </nav>
@@ -1059,16 +1074,23 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
   <div class="thv-body setb">
     <section class="sgrp"><h3>Apariencia</h3><div class="slist">
       <button type="button" class="setr" data-themes><span class="si"><svg aria-hidden="true"><use href="#i-palette"/></svg></span><span class="sl">Tema</span><span class="sv" id="thName"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button type="button" class="setr" id="movBtn"><span class="si"><svg aria-hidden="true"><use href="#i-battery"/></svg></span><span class="sl">Fondo animado</span><span class="sv" id="movVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
     </div></section>
     <section class="sgrp"><h3>Cuenta y seguridad</h3><div class="slist">
       <button type="button" class="setr" id="chgPw"><span class="si"><svg aria-hidden="true"><use href="#i-user"/></svg></span><span class="sl">Usuario y contraseña</span><span class="sv" id="acctUser"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button type="button" class="setr" id="bioSet"><span class="si"><svg aria-hidden="true"><use href="#i-finger"/></svg></span><span class="sl">Entrar con huella</span><span class="sv" id="bioVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button type="button" class="setr" id="lockAfterBtn"><span class="si"><svg aria-hidden="true"><use href="#i-timer"/></svg></span><span class="sl">Bloqueo automático</span><span class="sv" id="lockAfterVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button type="button" class="setr" id="lockNow"><span class="si"><svg aria-hidden="true"><use href="#i-lock"/></svg></span><span class="sl">Bloquear ahora</span></button>
     </div><p class="snote" id="acctInfo" hidden></p><p class="snote" id="bioInfo" hidden></p></section>
+    <section class="sgrp" id="notifGrp" hidden><h3>Avisos</h3><div class="slist">
+      <label class="setr sw"><span class="si"><svg aria-hidden="true"><use href="#i-bell"/></svg></span><span class="sl">Recordar la copia cada mes</span><input type="checkbox" id="nBk"></label>
+      <label class="setr sw"><span class="si"><svg aria-hidden="true"><use href="#i-file"/></svg></span><span class="sl">Recordar el extracto el día 1</span><input type="checkbox" id="nExt"></label>
+    </div><p class="snote" id="notifMsg" hidden></p></section>
     <section class="sgrp"><h3>Copia de seguridad</h3><div class="slist">
       <button type="button" class="setr" id="exportBtn"><span class="si"><svg aria-hidden="true"><use href="#i-upload"/></svg></span><span class="sl">Exportar copia<small>Cifrada con tu contraseña</small></span><span class="sv" id="bkLast"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <label class="setr sw" id="bkTkRow" hidden><span class="si"><svg aria-hidden="true"><use href="#i-camera"/></svg></span><span class="sl" id="bkTkTxt">Incluir las fotos de los tickets</span><input type="checkbox" id="bkTk" checked></label>
       <button type="button" class="setr" id="importBtn"><span class="si"><svg aria-hidden="true"><use href="#i-download"/></svg></span><span class="sl">Importar copia</span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button type="button" class="setr" id="csvBtn"><span class="si"><svg aria-hidden="true"><use href="#i-file"/></svg></span><span class="sl">Exportar gastos<small>Para Excel · sin cifrar</small></span><span class="sv" id="csvVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
     </div><input type="file" id="importFile" accept="application/json,.json" hidden><p class="snote" id="backupMsg" hidden></p></section>
     <section class="sgrp"><h3>Extractos de Revolut</h3><div class="slist">
       <button type="button" class="setr" id="impBtn2"><span class="si"><svg aria-hidden="true"><use href="#i-candle"/></svg></span><span class="sl">Inversiones</span><span class="sv" id="impVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
@@ -1108,7 +1130,7 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
                  {k:"silver",name:"Plata",c:"--ag"},{k:"btc",name:"Bitcoin",c:"--btc"},{k:"fiat",name:"Efectivo",c:"--fiat"},{k:"dep",name:"Fianza",c:"--dep"}];
   var MONTHS = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
   var LS = "micartera.v1", LS_MKT = "micartera.mkt.v2";
-  var TABS = ["cartera","analisis","gastos","ingresos","evol"];
+  var TABS = ["cartera","analisis","gastos","ingresos"];
 
   /* ETFs europeos con precio de Yahoo (vía data/precios.json). ix = índice cuya composición se usa en «Exposición real». */
   var EU_CAT = {
@@ -1151,9 +1173,11 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
   function guessKind(sym){ return EU_CAT[sym]||US_ETF.indexOf(sym)>-1?"etf":"stock"; }
   function nativeCcy(sym){ return EU_CAT[sym]?"EUR":"USD"; }
 
+  var LOCK_OPTS=[{v:0,n:"Al salir"},{v:60000,n:"A 1 minuto"},{v:300000,n:"A los 5 minutos"},{v:900000,n:"A los 15 minutos"}];
+  var extAt=0;   // la app abrió algo fuera (elegir archivo, cámara, Compartir, la huella): al volver de eso no se bloquea
   /* ---------- state ---------- */
   var state = {q:{spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}, fiatCur:"EUR", cur:"EUR", income:[], snaps:{}, days:{}, tab:"cartera",
-               pos:[], fh:"", cost:{}, tx:[], imp:null, priv:false, pview:"total", dview:"cls", range:"30", gastos:[], gRules:{}, gImp:null, gCats:[], aOrder:[], banks:[], gBud:{}, target:{}, gLim:0, gLimM:{}, bkAt:0, flows:[], fold:{}, mOrder:[], theme:""};
+               pos:[], fh:"", cost:{}, tx:[], imp:null, priv:false, pview:"total", dview:"cls", range:"30", gastos:[], gRules:{}, gImp:null, gCats:[], aOrder:[], banks:[], gBud:{}, target:{}, gLim:0, gLimM:{}, bkAt:0, lockAfter:300000, nBk:false, nExt:false, flows:[], fold:{}, mOrder:[], theme:""};
   // posiciones: {id, sym, kind:"etf"|"stock", q, name, avg (precio medio en su moneda), ccy, cEur (coste total en € con el cambio de cada compra), logo, ind, ctry, meta}
   function cleanPos(list){ return (Array.isArray(list)?list:[]).filter(function(p){return p&&isSym(p.sym)&&isFinite(p.q)&&p.q>0})
     .map(function(p){
@@ -1215,6 +1239,8 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
     state.aOrder=cleanAOrder(saved.aOrder);
     if(typeof saved.theme==="string"&&/^[a-z]{2,10}$/.test(saved.theme)) state.theme=saved.theme;
     state.bkAt=+saved.bkAt>0&&isFinite(saved.bkAt)?+saved.bkAt:0;
+    state.lockAfter=LOCK_OPTS.some(function(o){ return o.v===+saved.lockAfter; })&&saved.lockAfter!=null?+saved.lockAfter:300000;
+    state.nBk=saved.nBk===true; state.nExt=saved.nExt===true;
   }
   function cleanAOrder(a){ var out=[]; (Array.isArray(a)?a:[]).forEach(function(k){ if(ASSET[k]&&out.indexOf(k)<0) out.push(k); }); return out; }
   // activos en el orden que ha elegido la persona; los que no estén en su orden (nuevos) van al final
@@ -1222,7 +1248,7 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
     return ASSETS.slice().sort(function(a,b){ var i=o.indexOf(a.key), j=o.indexOf(b.key); return (i<0?99+ASSETS.indexOf(a):i)-(j<0?99+ASSETS.indexOf(b):j); }); }
   function stateData(){ syncFiat(); return {banks:state.banks,q:state.q,fiatCur:state.fiatCur,cur:state.cur,income:state.income,snaps:state.snaps,days:state.days,tab:state.tab,
     pos:state.pos,fh:state.fh,cost:state.cost,tx:state.tx,imp:state.imp,priv:state.priv,pview:state.pview,dview:state.dview,range:state.range,
-    gastos:state.gastos,gRules:state.gRules,gImp:state.gImp,gCats:state.gCats,gBud:state.gBud,target:state.target,gLim:state.gLim,gLimM:state.gLimM,flows:state.flows,fold:state.fold,mOrder:state.mOrder,aOrder:state.aOrder,theme:state.theme,bkAt:state.bkAt}; }
+    gastos:state.gastos,gRules:state.gRules,gImp:state.gImp,gCats:state.gCats,gBud:state.gBud,target:state.target,gLim:state.gLim,gLimM:state.gLimM,flows:state.flows,fold:state.fold,mOrder:state.mOrder,aOrder:state.aOrder,theme:state.theme,bkAt:state.bkAt,lockAfter:state.lockAfter,nBk:state.nBk,nExt:state.nExt}; }
   function save(){
     if(!DEK||!REC) return saveQ;
     var text=JSON.stringify(stateData()), dek=DEK, rec=REC;
@@ -1241,7 +1267,7 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
   var AURAS={calm:["#6D4AFF","#FF5C8A","#22B8CF"], ok:["#10B981","#3B82F6","#06B6D4"], mid:["#F5A524","#FF6A3D","#7C5CFF"],
     near:["#FF6A3D","#F43F5E","#F5A524"], over:["#F43F5E","#A855F7","#FB923C"], up:["#12B886","#4F6BFF","#E3BC4D"],
     down:["#F43F5E","#7C5CFF","#FB923C"], flat:["#D4A93A","#4F6BFF","#14B8A6"], ingresos:["#22C55E","#3B82F6","#E3BC4D"],
-    analisis:["#7C5CFF","#3B82F6","#EC4899"], evol:["#3B82F6","#E3BC4D","#06B6D4"]};
+    analisis:["#7C5CFF","#3B82F6","#EC4899"]};
   var auraKey={cartera:"flat",gastos:"calm"};
   var incMonth = ym(), selA = null, selB = null, quick = "30";
 
@@ -1351,7 +1377,7 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
      Es el equivalente al modo PRF. La contraseña sigue sirviendo siempre (CLAUDE.md, regla 6). */
   var NB_KEY="jxxvault-huella";
   function nbio(){ return plugin("NativeBiometric"); }
-  function nbioTxt(){ return {reason:"Entrar en Jxxvault",title:"Jxxvault",subtitle:"Usa tu huella para entrar",negativeButtonText:"Usar contraseña"}; }
+  function nbioTxt(){ extAt=Date.now(); return {reason:"Entrar en Jxxvault",title:"Jxxvault",subtitle:"Usa tu huella para entrar",negativeButtonText:"Usar contraseña"}; }
   function nbioErr(e){ var c=String(e&&e.code!=null?e.code:""), m=String(e&&e.message||"");
     if(c==="16"||c==="15"||/cancel/i.test(m)) return {cancel:true,msg:"Has cancelado la huella.",code:c};
     if(c==="21") return {msg:"La huella guardada ya no sirve. Entra con la contraseña y actívala de nuevo.",code:c};
@@ -3313,18 +3339,35 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
       w.querySelectorAll("[data-gi]").forEach(function(b){ var it=its[+b.dataset.gi]; b.querySelector(".n").textContent=gDesc(it.g); b.addEventListener("click",function(){ openGasto(it.g); }); }); });
     // comercios
     renderFixed();
-    // lista por días
-    var list=(gFilter==="excl"?M.ex:M.items).sort(function(a,b){return Math.abs(b.v)-Math.abs(a.v)||(a.g.d<b.g.d?1:-1)}), ul=$("gList");   // de mayor a menor importe
-    $("gListH").textContent=gFilter==="excl"?"No cuentan como gasto":"Todos los gastos"; $("gClear").hidden=gFilter!=="excl"; $("gListN").textContent=!list.length?"":gFilter==="excl"?pl(list.length,"movimiento","movimientos"):pl(list.length,"gasto","gastos");
-    ul.textContent=""; $("gExcl").hidden=!M.ex.length||gFilter==="excl"; $("gExcl").textContent="No cuentan como gasto ("+M.ex.length+")";
+    renderGList(M);
+  }
+  /* Todos los gastos: los del mes de mayor a menor importe. Al buscar, se busca en todos los meses (nombre, comercio o
+     categoría) y salen por fecha; los botones de importe dejan solo los de más de 20, 50 o 100 €. */
+  var gQ="", gAmt=0;
+  function gSearch(){
+    var q=gNorm(gQ), out=[];
+    state.gastos.forEach(function(g){ if(g.k==="in") return; var c=gCat(g); if(c==="excl") return;
+      if(q&&(" "+gNorm(gDesc(g)+" "+g.desc+" "+gcat(c).n)).indexOf(" "+q)<0&&gNorm(gDesc(g)+" "+g.desc).indexOf(q)<0) return;
+      out.push({g:g,c:c,v:gVal(g)}); });
+    return out.sort(function(a,b){ return a.g.d<b.g.d?1:a.g.d>b.g.d?-1:Math.abs(b.v)-Math.abs(a.v); });
+  }
+  function renderGList(M){
+    var find=!!gQ.trim()&&gFilter!=="excl", min=gAmt>0?conv(gAmt,"EUR"):0;
+    var list=(find?gSearch():(gFilter==="excl"?M.ex:M.items).sort(function(a,b){return Math.abs(b.v)-Math.abs(a.v)||(a.g.d<b.g.d?1:-1)}))   // de mayor a menor importe
+      .filter(function(x){ return !min||Math.abs(x.v)>=min; }), ul=$("gList");
+    $("gListH").textContent=find?"Resultados":gFilter==="excl"?"No cuentan como gasto":"Todos los gastos"; $("gClear").hidden=gFilter!=="excl";
+    var tot=list.reduce(function(s,x){ return s+x.v; },0);
+    $("gListN").textContent=!list.length?"":gFilter==="excl"?pl(list.length,"movimiento","movimientos"):pl(list.length,"gasto","gastos")+(find||min?" · "+money(tot,0):"");
+    ul.textContent=""; $("gExcl").hidden=!M.ex.length||gFilter==="excl"||find; $("gExcl").textContent="No cuentan como gasto ("+M.ex.length+")";
     $("gListFoot").hidden=$("gExcl").hidden&&$("gClear").hidden;
-    if(!list.length){ var e0=document.createElement("li"); e0.className="empty"; e0.textContent="No hay gastos de este tipo en el mes."; ul.appendChild(e0); }
+    document.querySelector("#gListBox .gfind").hidden=gFilter==="excl";
+    if(!list.length){ var e0=document.createElement("li"); e0.className="empty"; e0.textContent=find?"Nada coincide con «"+gQ.trim()+"».":min?"No hay gastos de ese importe en el mes.":"No hay gastos de este tipo en el mes."; ul.appendChild(e0); }
     var SRC={rule:" · recordado",manual:" · elegido a mano",auto:""};
     list.forEach(function(x){
       var li=document.createElement("li"), c=gcat(x.c);
       li.innerHTML='<button type="button" class="grow">'+gChip(c,"lg")+'<span class="info"><span class="name"></span><span class="sub"><span></span></span></span><span class="v"></span></button>';
       li.querySelector(".name").textContent=gDesc(x.g);
-      li.querySelector(".sub span").textContent=dLabel(x.g.d,true).replace(/ \d{2}$/,"")+" · "+c.n+(x.c==="sin"?" · tócalo para elegir":SRC[gSrc(x.g)]||"")+(gManual(x.g)?" · a mano":"")+(x.g.my!=null?" · tu parte de "+money(conv(x.g.amt,x.g.ccy==="USD"?"USD":"EUR"),2):"");
+      li.querySelector(".sub span").textContent=(find?dLabel(x.g.d,true):dLabel(x.g.d,true).replace(/ \d{2}$/,""))+" · "+c.n+(x.c==="sin"?" · tócalo para elegir":SRC[gSrc(x.g)]||"")+(gManual(x.g)?" · a mano":"")+(x.g.my!=null?" · tu parte de "+money(conv(x.g.amt,x.g.ccy==="USD"?"USD":"EUR"),2):"");
       if(tkIds(x.g).length) li.querySelector(".sub span").insertAdjacentHTML("afterbegin",tkIcon());
       if(x.c==="sin") li.querySelector(".sub span").classList.add("pend");
       li.querySelector(".v").textContent=(x.v<0?"+":"")+money(Math.abs(x.v),2);
@@ -3333,6 +3376,10 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
       ul.appendChild(li);
     });
   }
+  var gQT=0;
+  $("gQ").addEventListener("input",function(){ var v=this.value; clearTimeout(gQT); gQT=setTimeout(function(){ gQ=v; renderGList(gMonthData(gMonth)); },120); });
+  $("gAmt").querySelectorAll("button").forEach(function(b){ b.addEventListener("click",function(){ gAmt=+b.dataset.a;
+    $("gAmt").querySelectorAll("button").forEach(function(x){ x.setAttribute("aria-pressed",String(x===b)); }); renderGList(gMonthData(gMonth)); }); });
   // ficha de un gasto: nombre, tu parte del importe, categoría (y día, si lo apuntaste a mano)
   function openGasto(g,viewAt){
     var c=gCat(g), k=gKey(g.desc), person=k.charAt(0)==="@", sel=c==="excl"||c==="sin"?null:c, man=gManual(g), canAmt=g.k==="out", gc=g.ccy==="USD"?"USD":"EUR",
@@ -3553,7 +3600,7 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
     h+='<div class="mtiles">'+
       '<button type="button" class="mt sp" data-go="gMain"><span class="l"><i></i>Gastado</span><b>'+esc(money(sp,0))+'</b><small>'+pc(sp)+'</small></button>'+
       '<button type="button" class="mt iv" data-go="iSec"><span class="l"><i></i>Invertido</span><b>'+esc(money(inv,0))+'</b><small>'+esc(fDest(fl,2).replace(/^en /,""))+(fl.length&&pc(inv)?" · ":"")+pc(inv)+'</small></button>'+
-      '<button type="button" class="mt fr" data-go="mSum"><span class="l"><i></i>Sin asignar</span><b class="'+(inc>0&&free<0?"neg":"")+'">'+(inc>0?esc(money(free,0)):"—")+'</b><small>'+pc(free)+'</small></button></div>';
+      '<button type="button" class="mt fr" data-go="mSum"><span class="l"><i></i>Libre</span><b class="'+(inc>0&&free<0?"neg":"")+'">'+(inc>0?esc(money(free,0)):"—")+'</b><small>'+pc(free)+'</small></button></div>';
     if(inc>0&&free<-0.5) h+='<p class="muted" style="margin:0">Has usado <b class="down">'+esc(money(-free,0))+'</b> más de lo que has ingresado: ha salido de tus ahorros.</p>';
     h+='<div class="cfoot"><button type="button" class="btn" id="mInc"><svg aria-hidden="true"><use href="#'+(inc>0?"i-coins":"i-plus")+'"/></svg>'+(inc>0?"Ver ingresos":"Ingreso")+'</button></div>';
     el.innerHTML=h;
@@ -3876,6 +3923,17 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
   var THEMES=[{k:"lines",n:"Líneas",g:0},{k:"aura",n:"Dinámico",d:"Cambia con tus datos",g:0},{k:"glow",n:"Brillo",g:0},{k:"min",n:"Mínimo",g:0},
     {k:"gold",n:"Oro",g:1},{k:"silk",n:"Seda",g:1},{k:"carbon",n:"Carbono",g:1}], TH_LS="jxxvault.tema";
   var REDUCED=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /* Fondo animado: «auto» (se para con poca batería y sin cargar), «on» o «off». Va en localStorage como el tema: la pantalla
+     de acceso lo usa antes de abrir los datos y no es un dato personal. Quieto, Líneas se dibuja una vez y las auras no se mueven. */
+  var MOV_LS="jxxvault.mov", MOV_N={auto:"Automático",on:"Siempre",off:"Quieto"}, lowBat=false;
+  function movMode(){ var m=get(MOV_LS); return MOV_N[m]?m:"auto"; }
+  function still(){ var m=movMode(); return REDUCED||m==="off"||(m==="auto"&&lowBat); }
+  function movApply(){ document.body.classList.toggle("still",still()); if(typeof linesTick==="function") linesTick(); }
+  function movSet(m){ put(MOV_LS,m); movApply(); if($("setv").open) renderSettings(); }
+  try{ if(navigator.getBattery) navigator.getBattery().then(function(b){
+    function upd(){ var was=lowBat; lowBat=!b.charging&&b.level<=0.2; if(was!==lowBat) movApply(); }
+    b.addEventListener("levelchange",upd); b.addEventListener("chargingchange",upd); upd(); }).catch(function(){}); }catch(e){}
+  movApply();
   function themeOk(k){ return THEMES.some(function(t){ return t.k===k; }); }
   function themeKey(){ var k=started&&state.theme||get(TH_LS)||"lines"; return themeOk(k)?k:"lines"; }   // Líneas, por defecto
   function themeMount(el){ if(!el.querySelector(".cv")) el.insertAdjacentHTML("beforeend",'<canvas class="cv"></canvas><b class="fx"></b>'); }
@@ -3913,8 +3971,9 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
     var full=[].slice.call(document.querySelectorAll("dialog.thv[open],dialog.tkv[open]")).sort(function(a,b){ return (+a.dataset.seq||0)-(+b.dataset.seq||0); }).pop();   // una ventana a pantalla completa tapa el fondo: solo se dibuja lo que hay dentro
     var cvs=[].slice.call(document.querySelectorAll('.aura[data-th="lines"] .cv')).filter(function(c){ return c.getClientRects().length&&(!full||full.contains(c)); });
     if(!cvs.length) return;
-    if((REDUCED||ts-lnLast>=33)&&(!lnPaused()||!lnLast)){ lnLast=ts; cvs.forEach(function(c){ linesDraw(c,ts/1000); }); }
-    if(!REDUCED) lnRAF=requestAnimationFrame(linesFrame);
+    var st=still();
+    if((st||ts-lnLast>=33)&&(!lnPaused()||!lnLast||st)){ lnLast=ts; cvs.forEach(function(c){ linesDraw(c,st?0:ts/1000); }); }
+    if(!st) lnRAF=requestAnimationFrame(linesFrame);
   }
   document.addEventListener("visibilitychange",function(){ if(!document.hidden) linesTick(); });
   window.addEventListener("resize",linesTick);
@@ -3939,18 +3998,52 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
   var setv=$("setv");
   function shortDay(ms){ var d=new Date(ms), n=new Date();
     return d.toDateString()===n.toDateString()?"Hoy":d.toLocaleDateString("es-ES",d.getFullYear()===n.getFullYear()?{day:"numeric",month:"short"}:{day:"numeric",month:"short",year:"numeric"}); }
+  // la copia está pendiente si nunca se ha hecho o tiene más de 30 días (y ya hay algo que guardar)
+  function bkOld(){ return !state.bkAt||Date.now()-state.bkAt>30*864e5; }
+  function bkDue(){ return bkOld()&&!!(state.gastos.length||state.pos.length||state.income.length||state.banks.length); }
   function renderSettings(){
     renderSources(); renderAccount(); tkBackupRow();
-    var old=!state.bkAt||Date.now()-state.bkAt>30*864e5;
+    var old=bkOld();
     $("bkLast").textContent=state.bkAt?shortDay(state.bkAt):"Nunca"; $("exportBtn").classList.toggle("warn",old);
     $("gImpVal").textContent=state.gImp?shortDay(state.gImp.at):"Sin importar";
+    $("lockAfterVal").textContent=LOCK_OPTS.filter(function(o){ return o.v===state.lockAfter; })[0].n;
+    $("movVal").textContent=MOV_N[movMode()];
+    $("notifGrp").hidden=!LN; $("nBk").checked=state.nBk; $("nExt").checked=state.nExt;
+    $("csvVal").textContent=state.gastos.length?String(state.gastos.length):"";
     $("limVal").textContent=state.gLim>0?money(conv(state.gLim,"EUR"),0):"Sin límite";
     var nb=Object.keys(state.gBud).filter(function(k){ return state.gBud[k]>0&&gHas(k); }).length;
     $("budVal").textContent=nb?pl(nb,"categoría","categorías"):"Ninguno";
     $("catVal").textContent=String(gCats().length);
   }
+  // elegir una opción en una hoja (bloqueo, fondo animado)
+  function openChoice(title,opts,cur,pick){
+    openSheet({title:title,saveLabel:"Guardar",body:'<div class="choice">'+opts.map(function(o,i){ return '<label class="inline"><input type="radio" name="ch" value="'+i+'"'+(o.v===cur?' checked':'')+'> <span>'+esc(o.n)+(o.d?'<small>'+esc(o.d)+'</small>':'')+'</span></label>'; }).join("")+'</div>',
+      onSave:function(f){ var c=f.querySelector('input[name=ch]:checked'); if(c) pick(opts[+c.value].v); }});
+  }
+  $("lockAfterBtn").addEventListener("click",function(){ openChoice("Bloqueo automático",LOCK_OPTS,state.lockAfter,function(v){ state.lockAfter=v; save(); }); });
+  $("movBtn").addEventListener("click",function(){ openChoice("Fondo animado",[{v:"auto",n:MOV_N.auto,d:"Se queda quieto con poca batería"},{v:"on",n:MOV_N.on},{v:"off",n:MOV_N.off,d:"Gasta menos batería"}],movMode(),function(v){ movSet(v); }); });
+
+  /* ---------- avisos (solo en la APK): recordatorios programados en el móvil; el texto no lleva ningún dato ---------- */
+  var LN=plugin("LocalNotifications");
+  function at10(ms){ var d=new Date(ms); d.setHours(10,0,0,0); return d; }
+  function notifSync(){
+    if(!LN||!started) return Promise.resolve();
+    return LN.cancel({notifications:[{id:1},{id:2}]}).catch(function(){}).then(function(){
+      var list=[];
+      if(state.nBk){ var at=at10((state.bkAt||Date.now())+(state.bkAt?30:1)*864e5); if(at.getTime()<Date.now()+60000) at=at10(Date.now()+864e5);
+        list.push({id:1,title:"Copia de seguridad",body:state.bkAt?"Hace un mes de tu última copia. Haz una y guárdala en Drive.":"Aún no tienes copia de seguridad. Haz una y guárdala en Drive.",schedule:{at:at,allowWhileIdle:true}}); }
+      if(state.nExt) list.push({id:2,title:"Mes nuevo",body:"Importa el extracto de Revolut para cerrar el mes pasado.",schedule:{on:{day:1,hour:10,minute:0},allowWhileIdle:true}});
+      return list.length?LN.schedule({notifications:list}):null; }).catch(function(){});
+  }
+  function notifMsg(t){ var m=$("notifMsg"); m.textContent=t||""; m.hidden=!t; }
+  ["nBk","nExt"].forEach(function(k){ $(k).addEventListener("change",function(){ var box=this, on=box.checked;
+    (on?LN.requestPermissions().then(function(r){ return r&&r.display==="granted"; }).catch(function(){ return false; }):Promise.resolve(true)).then(function(ok){
+      if(!ok){ box.checked=false; notifMsg("Permite las notificaciones de Jxxvault en los ajustes del móvil."); return; }
+      notifMsg(""); state[k]=on; save(); notifSync(); }); }); });
+
   function openSettings(){ renderSettings(); if(!setv.open){ setv.showModal(); setv.scrollTop=0; } }
   $("setvX").addEventListener("click",function(){ setv.close(); });
+  setv.addEventListener("close",linesTick);   // con Ajustes abierto el fondo de debajo no se dibuja: al cerrarlo, vuelve a moverse
   document.querySelectorAll("[data-settings]").forEach(function(b){ b.addEventListener("click",openSettings); });
   document.querySelectorAll("[data-sbud]").forEach(function(b){ b.addEventListener("click",function(){ openBudgets(); }); });
   document.querySelectorAll("[data-scats]").forEach(function(b){ b.addEventListener("click",function(){ openCatManager(); }); });
@@ -3959,6 +4052,7 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
   /* ---------- pintar todo ---------- */
   function render(){
     if($("setv").open) renderSettings();
+    var sb=$("setBtn"), due=bkDue(); sb.classList.toggle("due",due); sb.setAttribute("aria-label",due?"Ajustes (copia de seguridad pendiente)":"Ajustes");
     ["EUR","USD"].forEach(function(c){$("cur-"+c).setAttribute("aria-pressed",String(c===state.cur))});
     document.body.classList.toggle("priv",state.priv);
     var pb=$("privBtn"); pb.setAttribute("aria-pressed",String(state.priv)); pb.setAttribute("aria-label",state.priv?"Mostrar importes":"Ocultar importes");
@@ -4034,6 +4128,7 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
   /* Guardar un archivo. Toda exportación pasa por aquí (CLAUDE.md, regla 5): en la web se descarga; en la APK se escribe
      en la caché de la app y se abre «Compartir» para mandarlo a Drive, al correo, a Archivos… */
   function saveFile(name,text,type){   // text: texto o Blob (fotos)
+    extAt=Date.now();
     var FS=plugin("Filesystem"), SH=plugin("Share"), bin=typeof text!=="string";
     if(FS&&SH) return (bin?text.arrayBuffer().then(function(a){ return b64(new Uint8Array(a)); }):Promise.resolve(text))
       .then(function(d){ var w={path:name,data:d,directory:"CACHE"}; if(!bin) w.encoding="utf8"; return FS.writeFile(w); })
@@ -4071,11 +4166,26 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
     backupMsg(withTk?"Preparando la copia con las fotos…":"Preparando la copia…");
     (withTk?tkExport().then(function(t){ payload.tickets=t; }):Promise.resolve()).then(function(){ return backupSeal(payload); })
       .then(function(o){ return saveFile("jxxvault-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(o),"application/json"); }).then(function(how){
-      state.bkAt=Date.now(); save(); renderSettings();
+      state.bkAt=Date.now(); save(); render(); notifSync();
       backupMsg((how==="shared"?"Copia cifrada lista.":"Copia cifrada descargada.")+" Para importarla te pedirá tu contraseña.");
     }).catch(function(e){ backupMsg(/cancel/i.test(String(e&&(e.message||e)))?"No se ha guardado la copia.":"No se pudo preparar la copia. Inténtalo otra vez."); });
   });
   $("importBtn").addEventListener("click",function(){$("importFile").click()});
+  /* Gastos en CSV para Excel (en español: «;» entre columnas y coma decimal). Va sin cifrar: solo cuando lo pides. */
+  function gastosCSV(){
+    function q(v){ v=String(v==null?"":v); return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+    function n2(v){ return v==null||!isFinite(v)?"":(Math.round(v*100)/100).toFixed(2).replace(".",","); }
+    var T={out:"Gasto",in:"Entrada",excl:"No cuenta"}, rows=[["Fecha","Nombre","Concepto del extracto","Categoría","Tipo","Importe","Tu parte","Moneda","Fotos","Origen"]];
+    state.gastos.slice().sort(function(a,b){ return a.d<b.d?-1:a.d>b.d?1:0; }).forEach(function(g){ var c=gCat(g), man=gManual(g);
+      rows.push([g.d,gDesc(g),man?"":g.desc,g.k==="in"?"":gcat(c).n,c==="excl"?"No cuenta":T[g.k]||"",n2(g.k==="excl"?-g.amt:g.amt),g.k==="out"&&g.my!=null?n2(g.my):"",g.ccy==="USD"?"USD":"EUR",tkIds(g).length||"",man?"A mano":"Revolut"]); });
+    return "\ufeff"+rows.map(function(r){ return r.map(q).join(";"); }).join("\r\n")+"\r\n";
+  }
+  $("csvBtn").addEventListener("click",function(){
+    if(!state.gastos.length){ backupMsg("Aún no hay gastos que exportar."); return; }
+    saveFile("jxxvault-gastos-"+new Date().toISOString().slice(0,10)+".csv",gastosCSV(),"text/csv").then(function(how){
+      backupMsg(pl(state.gastos.length,"movimiento","movimientos")+(how==="shared"?" listos para guardar.":" descargados.")); })
+      .catch(function(e){ backupMsg(/cancel/i.test(String(e&&(e.message||e)))?"No se han exportado los gastos.":"No se pudieron exportar. Inténtalo otra vez."); });
+  });
   // sustituye los datos de este móvil por los de la copia (ya descifrada)
   function applyBackup(d,tickets){
     state.q={spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}; state.fiatCur="EUR"; state.aOrder=[]; state.days={}; state.pos=[]; state.tx=[]; state.cost={}; state.imp=null; state.gastos=[]; state.gRules={}; state.gImp=null; state.gCats=[]; state.banks=[]; state.gBud={}; state.target={}; state.gLim=0; state.gLimM={}; state.flows=[]; state.fold={};
@@ -4198,7 +4308,7 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
     if(themeOk(state.theme)) put(TH_LS,state.theme); else state.theme=themeKey();
     themeApply();
     state.priv=true; gMonth=ym();                 // siempre se abre en Mi mes, en el mes actual y con los importes ocultos
-    buildRows(); applyMOrder(); wireMCards(); showTab("gastos"); render(); renderAccount(); if(market) liveStatus(); load(); schedule(); tkCleanTmp();
+    buildRows(); applyMOrder(); wireMCards(); showTab("gastos"); render(); renderAccount(); if(market) liveStatus(); load(); schedule(); tkCleanTmp(); notifSync();
   }
   function acctMsg(t){ var i=$("acctInfo"); i.textContent=t||""; i.hidden=!t; }
   function renderAccount(){
@@ -4280,9 +4390,13 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
     f.querySelector("#c-usr").value=REC&&REC.u?REC.u.user:"";
   });
   $("lockNow").addEventListener("click",function(){ save().then(function(){ location.reload(); }); });
+  // bloqueo automático: al volver a la app, si ha pasado el tiempo elegido en Ajustes, vuelve a pedir la contraseña.
+  // No cuenta si lo que tapó la app fue algo que abrió ella misma (archivo, cámara, Compartir, huella) y se vuelve en menos de 10 min.
+  document.addEventListener("click",function(e){ var t=e.target; if(t&&t.matches&&t.matches('input[type="file"]')) extAt=Date.now(); },true);
   document.addEventListener("visibilitychange",function(){
     if(document.hidden){ hiddenAt=Date.now(); return; }
-    if(started&&hiddenAt&&Date.now()-hiddenAt>5*60000) location.reload();   // vuelve a pedir la contraseña
+    var away=hiddenAt?Date.now()-hiddenAt:0, ext=extAt&&hiddenAt-extAt<120000&&away<10*60000; extAt=0;
+    if(started&&hiddenAt&&!ext&&away>=Math.max(state.lockAfter,1000)) location.reload();
   });
   themeApply();
   lockUI();
