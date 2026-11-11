@@ -710,6 +710,24 @@ body.locked .wrap,body.locked .tabbar{display:none}
   .donut svg{width:120px;height:120px}
   .cmp>span:not(.nm){padding-left:8px}
 }
+/* animaciones: al cambiar de pestaña (entra desde el lado hacia el que vas, por capas) y al abrir la app */
+@keyframes tabIn{from{opacity:0;transform:translate3d(var(--tx,0px),16px,0)}to{opacity:1;transform:none}}
+@keyframes figIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+@keyframes tabPop{0%{transform:scale(.78)}100%{transform:none}}
+@keyframes lockIn{from{opacity:0;transform:translate3d(0,22px,0)}to{opacity:1;transform:none}}
+@keyframes markIn{from{opacity:0;transform:scale(.8) translate3d(0,10px,0)}to{opacity:1;transform:none}}
+@keyframes lockOut{to{opacity:0;transform:scale(1.05)}}
+@keyframes topIn{from{opacity:0;transform:translate3d(0,-14px,0)}to{opacity:1;transform:none}}
+@keyframes barIn{from{transform:translate3d(0,100%,0)}to{transform:none}}
+.anim-in{animation:tabIn .46s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*55ms)}
+.anim-in .big,.anim-in .ptitle{animation:figIn .55s cubic-bezier(.2,.8,.2,1) .08s backwards}
+.tabbar button[aria-current="page"] .ic{animation:tabPop .38s cubic-bezier(.3,1.6,.5,1)}
+.lock .box>*{animation:lockIn .7s cubic-bezier(.2,.8,.2,1) backwards}
+.lock .box>.vmark{animation-name:markIn}
+.lock .box>:nth-child(2){animation-delay:.08s} .lock .box>:nth-child(3){animation-delay:.14s} .lock .box>:nth-child(4){animation-delay:.22s} .lock .box>:nth-child(5){animation-delay:.3s}
+.lock.out{animation:lockOut .42s cubic-bezier(.4,0,.2,1) forwards;pointer-events:none}
+body.opening .top{animation:topIn .5s cubic-bezier(.2,.8,.2,1) .12s backwards}
+body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -3877,15 +3895,27 @@ body.locked .wrap,body.locked .tabbar{display:none}
     snapshot();
     renderCartera(); renderAnalisis(); renderGastos(); renderIngresos(); renderEvol(); renderSources(); foldAll(); tkBackupRow(); auraSet();
   }
+  // entrada animada de una pestaña: sus bloques (y las tarjetas de Mi mes) llegan por capas desde el lado hacia el que vas
+  function tabAnim(t,from){
+    var main=$("tab-"+t), d=TABS.indexOf(t)-TABS.indexOf(from), els=[];
+    if(!main||REDUCED) return;
+    [].forEach.call(main.children,function(c){ if(c.id==="mCards") [].push.apply(els,c.children); else els.push(c); });
+    els=els.filter(function(e){ return !e.hidden; }).slice(0,8);
+    els.forEach(function(e,i){ e.classList.remove("anim-in"); e.style.setProperty("--i",i); e.style.setProperty("--tx",(d>0?28:d<0?-28:0)+"px"); });
+    void main.offsetWidth;   // reinicia la animación si se repite
+    els.forEach(function(e){ e.classList.add("anim-in");
+      e.addEventListener("animationend",function done(ev){ if(ev.target!==e) return; e.removeEventListener("animationend",done); e.classList.remove("anim-in"); }); });
+  }
   function showTab(t){
     if(TABS.indexOf(t)<0) t="cartera";
+    var from=state.tab;
     state.tab=t; save();
     TABS.forEach(function(x){ $("tab-"+x).hidden=x!==t; });
     document.querySelectorAll(".tabbar button").forEach(function(b){ if(b.dataset.tab===t) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
     window.scrollTo(0,0); onScroll(); auraSet();
     if(t==="analisis") renderAnalisis();
     if(t==="gastos") renderGastos();
-    foldAll();
+    foldAll(); tabAnim(t,from);
   }
   function renderSources(){
     var k=$("srcInfo"); if(!k) return;
@@ -4086,7 +4116,12 @@ body.locked .wrap,body.locked .tabbar{display:none}
   }
   function start(){
     $("pw1").value=""; $("pw2").value="";
-    $("lock").hidden=true; document.body.classList.remove("locked");
+    var lk=$("lock");   // al entrar: la pantalla de acceso se desvanece y la app entra por debajo
+    if(REDUCED) lk.hidden=true;
+    else{ lk.classList.add("out"); document.body.classList.add("opening");
+      setTimeout(function(){ lk.hidden=true; lk.classList.remove("out"); },430);
+      setTimeout(function(){ document.body.classList.remove("opening"); },900); }
+    document.body.classList.remove("locked");
     sysBars();
     if(started) return; started=true;
     if(themeOk(state.theme)) put(TH_LS,state.theme); else state.theme=themeKey();
