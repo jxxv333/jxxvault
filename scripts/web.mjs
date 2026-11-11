@@ -19,7 +19,7 @@ const bridge =
   '<script src="capacitor.js"></script>\n' +
   "<script>(function(){var r=window.capacitorExports&&capacitorExports.registerPlugin;if(r)" +
   JSON.stringify(PLUGINS) + ".forEach(function(n){r(n)});})();</script>\n";
-// versión que se ve en Evolución → Copia de seguridad: la misma que el versionCode de la APK (android/app/build.gradle)
+// versión que se ve al final de Ajustes: la misma que el versionCode de la APK (android/app/build.gradle)
 const build = process.env.BITBUCKET_BUILD_NUMBER || "1";
 const fecha = new Date().toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
 const ver = `Jxxvault para Android · versión ${build} · ${fecha}`;

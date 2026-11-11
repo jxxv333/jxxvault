@@ -163,6 +163,34 @@ dialog.thv::backdrop{background:var(--bg)}
 .thv-top h2{font-size:var(--fs-h)}
 .thv-body{padding:4px 0 calc(env(safe-area-inset-bottom,0px) + 28px);max-width:600px;margin:0 auto}
 .thv-body h3{font-size:var(--fs-lg);margin:14px 16px 12px}
+/* Ajustes: grupos de filas; cada fila, icono · nombre · su valor · flecha */
+.setb{padding-top:8px}
+.sgrp{margin:0 16px 22px}
+.thv-body .sgrp>h3{font-size:var(--fs-sm);font-weight:600;color:var(--muted);margin:0 6px 8px}
+.slist{background:var(--surface);border:1px solid color-mix(in srgb,var(--line) 55%,transparent);border-radius:var(--r-card);overflow:hidden}
+.setr{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:10px 14px;margin:0;border:0;border-radius:0;background:none;color:var(--ink);font:inherit;font-size:var(--fs-md);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.setr+.setr{border-top:1px solid var(--line)}
+.setr[hidden]{display:none}
+.setr:active{background:var(--soft)}
+.setr:disabled{cursor:default}
+.setr:disabled:active{background:none}
+.setr:disabled .sc{visibility:hidden}
+.setr .si{width:36px;height:36px;border-radius:50%;background:var(--soft);color:var(--ink);display:grid;place-items:center;flex:none}
+.setr .si svg{width:18px;height:18px}
+.setr .sl{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.setr .sl small{color:var(--muted);font-size:var(--fs-xs)}
+.setr .sv{color:var(--muted);font-size:var(--fs-base);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46%}
+.setr .sc{width:16px;height:16px;color:var(--muted);transform:rotate(-90deg);flex:none;margin-left:-4px}
+.setr.warn .sv{color:var(--near);font-weight:600}
+.setr.sw input{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;flex:none;margin:0;cursor:pointer;transition:background .15s}
+.setr.sw input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--ink);transition:transform .15s}
+.setr.sw input:checked{background:var(--brass)}
+.setr.sw input:checked::after{transform:translateX(18px);background:#fff}
+.snote{margin:8px 6px 0;font-size:var(--fs-sm);color:var(--muted)}
+.snote[hidden]{display:none}
+.snote.ver{text-align:center;margin:4px 16px 0;font-size:var(--fs-xs)}
+.sgrp>.how{margin:10px 6px 0}
+.sgrp>.how .kv{margin-top:8px;font-size:var(--fs-sm)}
 .throw{display:flex;gap:12px;overflow-x:auto;padding:4px 16px 8px;scroll-snap-type:x mandatory;scrollbar-width:none}
 .throw::-webkit-scrollbar{display:none}
 .thc{flex:none;width:136px;border:0;background:transparent;padding:0;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;color:var(--muted);scroll-snap-align:start}
@@ -761,6 +789,16 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
     <symbol id="i-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></g></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></g></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></g></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></g></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></g></symbol>
+    <symbol id="i-finger" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></g></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></g></symbol>
+    <symbol id="i-candle" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5v4"/><rect width="4" height="6" x="7" y="9" rx="1"/><path d="M9 15v2"/><path d="M17 3v2"/><rect width="4" height="8" x="15" y="5" rx="1"/><path d="M17 13v3"/><path d="M3 3v16a2 2 0 0 0 2 2h16"/></g></symbol>
+    <symbol id="i-piggy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"/><path d="M2 9v1c0 1.1.9 2 2 2h1"/><path d="M16 11h.01"/></g></symbol>
+    <symbol id="i-tags" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5 6.3 6.3a2.4 2.4 0 0 1 0 3.4L17 19"/><path d="M9.586 5.586A2 2 0 0 0 8.172 5H3a1 1 0 0 0-1 1v5.172a2 2 0 0 0 .586 1.414L8.29 18.29a2.426 2.426 0 0 0 3.42 0l3.58-3.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="6.5" cy="9.5" r=".5" fill="currentColor"/></g></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></g></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></g></symbol>
     <symbol id="gi-cart" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18"/> <path d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25"/> <circle cx="18" cy="20" r="2"/> <circle cx="8" cy="20" r="2"/></g></symbol>
     <symbol id="gi-food" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/> <path d="M7 2v20"/> <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></g></symbol>
     <symbol id="gi-coffee" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v2"/> <path d="M14 2v2"/> <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/> <path d="M6 2v2"/></g></symbol>
@@ -838,14 +876,14 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
 <div class="aura" id="aura" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
 <div class="wrap">
   <header class="top">
-    <button type="button" class="brand" data-themes aria-label="Temas"><svg aria-hidden="true"><use href="#i-vault"/></svg>Jxxvault</button>
+    <button type="button" class="brand" data-settings aria-label="Ajustes"><svg aria-hidden="true"><use href="#i-vault"/></svg>Jxxvault</button>
     <div class="hright">
       <button type="button" class="iconbtn" id="privBtn" aria-pressed="false" aria-label="Ocultar importes"><svg aria-hidden="true"><use href="#i-eye"/></svg></button>
       <div class="seg" role="group" aria-label="Moneda">
         <button type="button" id="cur-EUR" aria-pressed="true">€</button>
         <button type="button" id="cur-USD" aria-pressed="false">$</button>
       </div>
-      <button type="button" class="iconbtn" id="lockNow" aria-label="Bloquear"><svg aria-hidden="true"><use href="#i-lock"/></svg></button>
+      <button type="button" class="iconbtn" id="setBtn" data-settings aria-label="Ajustes"><svg aria-hidden="true"><use href="#i-gear"/></svg></button>
     </div>
   </header>
 
@@ -929,7 +967,6 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
         <ul class="list" id="gList"></ul>
         <div class="cfoot" id="gListFoot"><button type="button" class="btn" id="gExcl" hidden></button><button type="button" class="btn" id="gClear" hidden>Ver todos los gastos</button></div></section>
       <div class="cfoot"><button type="button" class="btn" data-gadd><svg aria-hidden="true"><use href="#i-plus"/></svg>Gasto</button><button type="button" class="btn" data-gimp><svg aria-hidden="true"><use href="#i-download"/></svg>Extracto</button><button type="button" class="btn" data-act="lim"><svg aria-hidden="true"><use href="#i-gauge"/></svg>Límite</button></div>
-      <p class="cnote" id="gImpInfo" style="margin:-6px 0 0"></p>
       </section>
     </div>
     </div>
@@ -975,47 +1012,6 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
       <div class="cmp" id="cmp"></div>
       <div class="kv" id="cmpInc"></div>
     </section>
-
-    <section class="card">
-      <h2>Datos de Revolut</h2>
-      <p class="muted" id="impInfo"></p>
-      <div class="actions" style="justify-content:flex-start"><button type="button" class="btn primary" id="impBtn2">Importar extracto</button></div>
-    </section>
-
-    <section class="card">
-      <h2>Precios</h2>
-      <div class="kv" id="srcInfo"></div>
-      <div class="actions" style="justify-content:flex-start"><button type="button" class="btn" id="keyBtn">Clave de Finnhub</button></div>
-    </section>
-
-    <section class="card">
-      <h2>Apariencia</h2>
-      <div class="kv"><span class="k">Tema</span><span id="thName">Dinámico</span></div>
-      <div class="actions" style="justify-content:flex-start"><button type="button" class="btn" data-themes>Cambiar tema</button></div>
-    </section>
-
-    <section class="card">
-      <h2>Cuenta</h2>
-      <p class="muted" id="acctInfo"></p>
-      <p class="muted" id="bioInfo" hidden></p>
-      <div class="actions" style="justify-content:flex-start">
-        <button type="button" class="btn" id="chgPw">Cambiar usuario y contraseña</button>
-        <button type="button" class="btn" id="bioSet" hidden>Activar huella</button>
-      </div>
-    </section>
-
-    <section class="card">
-      <h2>Copia de seguridad</h2>
-      <p class="muted">Tus datos solo están en este móvil. La copia va cifrada con tu contraseña: puedes guardarla en Drive.</p>
-      <div class="actions" style="justify-content:flex-start">
-        <button type="button" class="btn primary" id="exportBtn">Exportar copia</button>
-        <button type="button" class="btn" id="importBtn">Importar copia</button>
-        <input type="file" id="importFile" accept="application/json,.json" hidden>
-      </div>
-      <label class="inline gremember" id="bkTkRow" hidden><input type="checkbox" id="bkTk" checked> <span id="bkTkTxt">Incluir las fotos de los tickets</span></label>
-      <p class="muted" id="backupMsg" hidden></p>
-      <p class="muted" id="appVer" style="font-size:var(--fs-sm)">Jxxvault · versión web</p>
-    </section>
   </main>
 </div>
 
@@ -1057,6 +1053,37 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
 <dialog class="thv" id="thv" aria-labelledby="thvT">
   <div class="thv-top"><button type="button" class="iconbtn" id="thvX" aria-label="Cerrar"><svg aria-hidden="true"><use href="#i-x"/></svg></button><h2 id="thvT">Temas</h2></div>
   <div class="thv-body" id="thvBody"></div>
+</dialog>
+<dialog class="thv setv" id="setv" aria-labelledby="setvT">
+  <div class="thv-top"><button type="button" class="iconbtn" id="setvX" aria-label="Cerrar"><svg aria-hidden="true"><use href="#i-x"/></svg></button><h2 id="setvT">Ajustes</h2></div>
+  <div class="thv-body setb">
+    <section class="sgrp"><h3>Apariencia</h3><div class="slist">
+      <button type="button" class="setr" data-themes><span class="si"><svg aria-hidden="true"><use href="#i-palette"/></svg></span><span class="sl">Tema</span><span class="sv" id="thName"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div></section>
+    <section class="sgrp"><h3>Cuenta y seguridad</h3><div class="slist">
+      <button type="button" class="setr" id="chgPw"><span class="si"><svg aria-hidden="true"><use href="#i-user"/></svg></span><span class="sl">Usuario y contraseña</span><span class="sv" id="acctUser"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button type="button" class="setr" id="bioSet"><span class="si"><svg aria-hidden="true"><use href="#i-finger"/></svg></span><span class="sl">Entrar con huella</span><span class="sv" id="bioVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button type="button" class="setr" id="lockNow"><span class="si"><svg aria-hidden="true"><use href="#i-lock"/></svg></span><span class="sl">Bloquear ahora</span></button>
+    </div><p class="snote" id="acctInfo" hidden></p><p class="snote" id="bioInfo" hidden></p></section>
+    <section class="sgrp"><h3>Copia de seguridad</h3><div class="slist">
+      <button type="button" class="setr" id="exportBtn"><span class="si"><svg aria-hidden="true"><use href="#i-upload"/></svg></span><span class="sl">Exportar copia<small>Cifrada con tu contraseña</small></span><span class="sv" id="bkLast"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <label class="setr sw" id="bkTkRow" hidden><span class="si"><svg aria-hidden="true"><use href="#i-camera"/></svg></span><span class="sl" id="bkTkTxt">Incluir las fotos de los tickets</span><input type="checkbox" id="bkTk" checked></label>
+      <button type="button" class="setr" id="importBtn"><span class="si"><svg aria-hidden="true"><use href="#i-download"/></svg></span><span class="sl">Importar copia</span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div><input type="file" id="importFile" accept="application/json,.json" hidden><p class="snote" id="backupMsg" hidden></p></section>
+    <section class="sgrp"><h3>Extractos de Revolut</h3><div class="slist">
+      <button type="button" class="setr" id="impBtn2"><span class="si"><svg aria-hidden="true"><use href="#i-candle"/></svg></span><span class="sl">Inversiones</span><span class="sv" id="impVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button type="button" class="setr" data-gimp><span class="si"><svg aria-hidden="true"><use href="#i-receipt"/></svg></span><span class="sl">Cuenta (gastos)</span><span class="sv" id="gImpVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div><details class="how"><summary>Dónde se descargan</summary><p class="muted">Inversiones: Revolut → Invertir → Más → Documentos → Acciones → Extracto de cuenta (Excel, desde el principio). Sustituye al anterior.</p><p class="muted">Cuenta: Revolut → tu cuenta en euros → ··· → Extracto → Excel o CSV. Solo se añade lo que falta.</p></details></section>
+    <section class="sgrp"><h3>Mi mes</h3><div class="slist">
+      <button type="button" class="setr" data-act="lim"><span class="si"><svg aria-hidden="true"><use href="#i-gauge"/></svg></span><span class="sl">Límite de gasto</span><span class="sv" id="limVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button type="button" class="setr" data-sbud><span class="si"><svg aria-hidden="true"><use href="#i-piggy"/></svg></span><span class="sl">Presupuestos</span><span class="sv" id="budVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button type="button" class="setr" data-scats><span class="si"><svg aria-hidden="true"><use href="#i-tags"/></svg></span><span class="sl">Categorías</span><span class="sv" id="catVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div></section>
+    <section class="sgrp"><h3>Precios</h3><div class="slist">
+      <button type="button" class="setr" id="keyBtn"><span class="si"><svg aria-hidden="true"><use href="#i-key"/></svg></span><span class="sl">Clave de Finnhub</span><span class="sv" id="keyVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div><details class="how"><summary>De dónde salen los precios</summary><div class="kv" id="srcInfo"></div></details></section>
+    <p class="snote ver" id="appVer">Jxxvault · versión web</p>
+  </div>
 </dialog>
 <script>
 (function(){
@@ -1126,7 +1153,7 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
 
   /* ---------- state ---------- */
   var state = {q:{spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}, fiatCur:"EUR", cur:"EUR", income:[], snaps:{}, days:{}, tab:"cartera",
-               pos:[], fh:"", cost:{}, tx:[], imp:null, priv:false, pview:"total", dview:"cls", range:"30", gastos:[], gRules:{}, gImp:null, gCats:[], aOrder:[], banks:[], gBud:{}, target:{}, gLim:0, gLimM:{}, flows:[], fold:{}, mOrder:[], theme:""};
+               pos:[], fh:"", cost:{}, tx:[], imp:null, priv:false, pview:"total", dview:"cls", range:"30", gastos:[], gRules:{}, gImp:null, gCats:[], aOrder:[], banks:[], gBud:{}, target:{}, gLim:0, gLimM:{}, bkAt:0, flows:[], fold:{}, mOrder:[], theme:""};
   // posiciones: {id, sym, kind:"etf"|"stock", q, name, avg (precio medio en su moneda), ccy, cEur (coste total en € con el cambio de cada compra), logo, ind, ctry, meta}
   function cleanPos(list){ return (Array.isArray(list)?list:[]).filter(function(p){return p&&isSym(p.sym)&&isFinite(p.q)&&p.q>0})
     .map(function(p){
@@ -1187,6 +1214,7 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
     if(TABS.indexOf(saved.tab)>-1) state.tab=saved.tab;
     state.aOrder=cleanAOrder(saved.aOrder);
     if(typeof saved.theme==="string"&&/^[a-z]{2,10}$/.test(saved.theme)) state.theme=saved.theme;
+    state.bkAt=+saved.bkAt>0&&isFinite(saved.bkAt)?+saved.bkAt:0;
   }
   function cleanAOrder(a){ var out=[]; (Array.isArray(a)?a:[]).forEach(function(k){ if(ASSET[k]&&out.indexOf(k)<0) out.push(k); }); return out; }
   // activos en el orden que ha elegido la persona; los que no estén en su orden (nuevos) van al final
@@ -1194,7 +1222,7 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
     return ASSETS.slice().sort(function(a,b){ var i=o.indexOf(a.key), j=o.indexOf(b.key); return (i<0?99+ASSETS.indexOf(a):i)-(j<0?99+ASSETS.indexOf(b):j); }); }
   function stateData(){ syncFiat(); return {banks:state.banks,q:state.q,fiatCur:state.fiatCur,cur:state.cur,income:state.income,snaps:state.snaps,days:state.days,tab:state.tab,
     pos:state.pos,fh:state.fh,cost:state.cost,tx:state.tx,imp:state.imp,priv:state.priv,pview:state.pview,dview:state.dview,range:state.range,
-    gastos:state.gastos,gRules:state.gRules,gImp:state.gImp,gCats:state.gCats,gBud:state.gBud,target:state.target,gLim:state.gLim,gLimM:state.gLimM,flows:state.flows,fold:state.fold,mOrder:state.mOrder,aOrder:state.aOrder,theme:state.theme}; }
+    gastos:state.gastos,gRules:state.gRules,gImp:state.gImp,gCats:state.gCats,gBud:state.gBud,target:state.target,gLim:state.gLim,gLimM:state.gLimM,flows:state.flows,fold:state.fold,mOrder:state.mOrder,aOrder:state.aOrder,theme:state.theme,bkAt:state.bkAt}; }
   function save(){
     if(!DEK||!REC) return saveQ;
     var text=JSON.stringify(stateData()), dek=DEK, rec=REC;
@@ -3235,7 +3263,6 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
     $("gNext").disabled=gMonth>=cur;
     var has=state.gastos.length>0, isCur=gMonth===cur, dom=new Date().getDate(), M=gMonthData(gMonth), P=gMonthData(addMonths(gMonth,-1),isCur?dom:0);   // este mes: se compara con lo que llevabas el mismo día del mes anterior
     $("gEmpty").hidden=has; $("gBody").hidden=!has;
-    $("gImpInfo").textContent=state.gImp?"Último extracto: "+state.gImp.file+", importado "+when(state.gImp.at)+". Al importar otro solo se añade lo que falta.":"";
     renderMes(has?M:{out:0});
     var inc=monthIncome(gMonth), lim=gLimFor(gMonth), gs=$("gState"), stK=$("mStK"), stS=$("mStS");
     // escenario (arriba, sobre el aura): con límite, lo que te queda; sin límite, lo gastado
@@ -3883,7 +3910,7 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
   function linesTick(){ if(!lnRAF) lnRAF=requestAnimationFrame(linesFrame); }
   function linesFrame(ts){
     lnRAF=0; if(document.hidden) return;
-    var full=document.querySelector("dialog.thv[open],dialog.tkv[open]");   // una ventana a pantalla completa tapa el fondo: solo se dibuja lo que hay dentro
+    var full=[].slice.call(document.querySelectorAll("dialog.thv[open],dialog.tkv[open]")).sort(function(a,b){ return (+a.dataset.seq||0)-(+b.dataset.seq||0); }).pop();   // una ventana a pantalla completa tapa el fondo: solo se dibuja lo que hay dentro
     var cvs=[].slice.call(document.querySelectorAll('.aura[data-th="lines"] .cv')).filter(function(c){ return c.getClientRects().length&&(!full||full.contains(c)); });
     if(!cvs.length) return;
     if((REDUCED||ts-lnLast>=33)&&(!lnPaused()||!lnLast)){ lnLast=ts; cvs.forEach(function(c){ linesDraw(c,ts/1000); }); }
@@ -3908,8 +3935,30 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
   thv.addEventListener("close",function(){ $("thvBody").textContent=""; linesTick(); });
   document.querySelectorAll("[data-themes]").forEach(function(b){ b.addEventListener("click",openThemes); });
 
+  /* ---------- Ajustes (logo o engranaje de la cabecera): cada fila enseña su valor y abre lo de siempre ---------- */
+  var setv=$("setv");
+  function shortDay(ms){ var d=new Date(ms), n=new Date();
+    return d.toDateString()===n.toDateString()?"Hoy":d.toLocaleDateString("es-ES",d.getFullYear()===n.getFullYear()?{day:"numeric",month:"short"}:{day:"numeric",month:"short",year:"numeric"}); }
+  function renderSettings(){
+    renderSources(); renderAccount(); tkBackupRow();
+    var old=!state.bkAt||Date.now()-state.bkAt>30*864e5;
+    $("bkLast").textContent=state.bkAt?shortDay(state.bkAt):"Nunca"; $("exportBtn").classList.toggle("warn",old);
+    $("gImpVal").textContent=state.gImp?shortDay(state.gImp.at):"Sin importar";
+    $("limVal").textContent=state.gLim>0?money(conv(state.gLim,"EUR"),0):"Sin límite";
+    var nb=Object.keys(state.gBud).filter(function(k){ return state.gBud[k]>0&&gHas(k); }).length;
+    $("budVal").textContent=nb?pl(nb,"categoría","categorías"):"Ninguno";
+    $("catVal").textContent=String(gCats().length);
+  }
+  function openSettings(){ renderSettings(); if(!setv.open){ setv.showModal(); setv.scrollTop=0; } }
+  $("setvX").addEventListener("click",function(){ setv.close(); });
+  document.querySelectorAll("[data-settings]").forEach(function(b){ b.addEventListener("click",openSettings); });
+  document.querySelectorAll("[data-sbud]").forEach(function(b){ b.addEventListener("click",function(){ openBudgets(); }); });
+  document.querySelectorAll("[data-scats]").forEach(function(b){ b.addEventListener("click",function(){ openCatManager(); }); });
+  sheet.addEventListener("close",function(){ if(setv.open) setTimeout(renderSettings,0); });   // lo cambiado en una hoja se ve al volver
+
   /* ---------- pintar todo ---------- */
   function render(){
+    if($("setv").open) renderSettings();
     ["EUR","USD"].forEach(function(c){$("cur-"+c).setAttribute("aria-pressed",String(c===state.cur))});
     document.body.classList.toggle("priv",state.priv);
     var pb=$("privBtn"); pb.setAttribute("aria-pressed",String(state.priv)); pb.setAttribute("aria-label",state.priv?"Mostrar importes":"Ocultar importes");
@@ -3947,9 +3996,8 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
       '<span class="k">ETFs europeos</span><span class="num">'+(euN?"Yahoo · "+esc(when(e.t*1000)):(NATIVE?"Sin datos todavía":"Sin datos en la web"))+'</span>'+
       '<span class="k">Histórico del S&amp;P 500</span><span class="num">'+(HIST.SPY?(NATIVE?"Yahoo · desde ":"Desde ")+esc(dLabel(HIST.SPY.d[0],true)):(NATIVE?"Sin datos todavía":"Sin datos en la web"))+'</span>'+
       '<span class="k">Composición de índices</span><span class="num">'+(Object.keys(FONDOS).length?esc(Object.keys(FONDOS).join(", ")):(NATIVE?"Sin datos todavía":"Sin datos en la web"))+'</span>';
-    $("keyBtn").textContent=state.fh?"Cambiar la clave de Finnhub":NATIVE?"Clave de Finnhub (opcional)":"Poner la clave de Finnhub";
-    $("impInfo").textContent=state.imp?("Último extracto: "+state.imp.file+", importado "+when(state.imp.at)+" ("+state.imp.n+" movimientos, del "+dLabel(state.imp.from,true)+" al "+dLabel(state.imp.to,true)+"). Importa uno nuevo cuando compres o vendas; sustituye al anterior.")
-      :"Revolut → Invertir → Más → Documentos → Acciones → Extracto de cuenta (Excel, desde el principio).";
+    $("keyVal").textContent=state.fh?(stkErr==="key"?"No válida":"Puesta"):NATIVE?"Opcional":"Falta";
+    $("impVal").textContent=state.imp?shortDay(state.imp.at):"Sin importar";
   }
 
   /* ---------- precios de CoinGecko ---------- */
@@ -4023,6 +4071,7 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
     backupMsg(withTk?"Preparando la copia con las fotos…":"Preparando la copia…");
     (withTk?tkExport().then(function(t){ payload.tickets=t; }):Promise.resolve()).then(function(){ return backupSeal(payload); })
       .then(function(o){ return saveFile("jxxvault-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(o),"application/json"); }).then(function(how){
+      state.bkAt=Date.now(); save(); renderSettings();
       backupMsg((how==="shared"?"Copia cifrada lista.":"Copia cifrada descargada.")+" Para importarla te pedirá tu contraseña.");
     }).catch(function(e){ backupMsg(/cancel/i.test(String(e&&(e.message||e)))?"No se ha guardado la copia.":"No se pudo preparar la copia. Inténtalo otra vez."); });
   });
@@ -4151,11 +4200,11 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
     state.priv=true; gMonth=ym();                 // siempre se abre en Mi mes, en el mes actual y con los importes ocultos
     buildRows(); applyMOrder(); wireMCards(); showTab("gastos"); render(); renderAccount(); if(market) liveStatus(); load(); schedule(); tkCleanTmp();
   }
+  function acctMsg(t){ var i=$("acctInfo"); i.textContent=t||""; i.hidden=!t; }
   function renderAccount(){
     var u=REC&&REC.u?REC.u.user:"—";
-    renderBio();
-    $("acctInfo").textContent=sessionAdmin?"Has entrado como administrador. El usuario de la app es «"+u+"»; desde aquí puedes ponerle una contraseña nueva."
-      :"Usuario: «"+u+"». Si olvidas la contraseña, el administrador puede cambiarla.";
+    renderBio(); $("acctUser").textContent=u;
+    acctMsg(sessionAdmin?"Has entrado como administrador: aquí puedes poner una contraseña nueva a «"+u+"».":"");
   }
   function checkNew(user,pw,pw2){
     if(user.length<3) return "El usuario debe tener al menos 3 caracteres.";
@@ -4192,19 +4241,20 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
     this.setAttribute("aria-pressed",String(show)); this.setAttribute("aria-label",show?"Ocultar contraseña":"Mostrar contraseña");
   });
   $("forgot").addEventListener("click",function(){
-    lockErr("Entra como «administrador» y cambia la contraseña en Evolución → Cuenta."); $("lockErr").classList.add("info");
+    lockErr("Entra como «administrador» y cambia la contraseña en Ajustes → Usuario y contraseña."); $("lockErr").classList.add("info");
   });
   function renderBio(msg){
-    var info=$("bioInfo"), btn=$("bioSet");
+    var info=$("bioInfo"), btn=$("bioSet"), val=$("bioVal");
+    function note(t){ info.textContent=t||""; info.hidden=!t; }
     bioCapable().then(function(ok){
-      if(sessionAdmin||!REC){ btn.hidden=true; info.hidden=!msg; info.textContent=msg||""; return; }
-      if(!ok){ btn.hidden=true; info.hidden=false; info.textContent="Huella no disponible: "+(
-        NATIVE?"configura una huella en los ajustes del móvil y vuelve a abrir la app.":
-        !window.isSecureContext?"abre la app desde su dirección https.":
-        !window.PublicKeyCredential?"este navegador no la admite. Abre la app en Chrome (Android) o Safari (iPhone).":
-        "no se encuentra un sensor de huella. Configura una huella en el móvil y abre la app en Chrome o Safari."); return; }
-      var on=!!REC.b; btn.hidden=false; btn.disabled=false; btn.textContent=on?"Desactivar huella":"Activar huella";
-      info.hidden=false; info.textContent=msg||(on?(REC.b.mode==="gate"?"Entras con la huella (modo llave). La contraseña sigue sirviendo.":"Puedes entrar con tu huella. La contraseña sigue sirviendo."):"Activa la huella para entrar sin escribir la contraseña.");
+      if(sessionAdmin||!REC){ btn.hidden=true; note(msg); return; }
+      btn.hidden=false;
+      if(!ok){ btn.disabled=true; val.textContent="No disponible"; note(msg||(
+        NATIVE?"Configura una huella en los ajustes del móvil y vuelve a abrir la app.":
+        !window.isSecureContext?"Abre la app desde su dirección https para usar la huella.":
+        !window.PublicKeyCredential?"Este navegador no admite la huella. Abre la app en Chrome (Android) o Safari (iPhone).":
+        "No se encuentra un sensor de huella. Configura una en el móvil y abre la app en Chrome o Safari.")); return; }
+      var on=!!REC.b; btn.disabled=false; val.textContent=on?(REC.b.mode==="gate"?"Activada (llave)":"Activada"):"Desactivada"; note(msg);
     });
   }
   $("bioSet").addEventListener("click",function(){
@@ -4222,10 +4272,10 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
       function(f){
         var user=normUser(f.querySelector("#c-usr").value), pw=f.querySelector("#c-pw1").value, m=checkNew(user,pw,f.querySelector("#c-pw2").value);
         if(m) return m;
-        $("acctInfo").textContent="Guardando…";
+        acctMsg("Guardando…");
         userWrap(user,pw,DEK).then(function(u){ REC.u=u; return save(); }).then(function(){
-          renderAccount(); $("acctInfo").textContent+=" Contraseña cambiada.";
-        }).catch(function(){ renderAccount(); $("acctInfo").textContent+=" No se pudo cambiar; inténtalo otra vez."; });
+          renderAccount(); acctMsg("Contraseña cambiada.");
+        }).catch(function(){ renderAccount(); acctMsg("No se pudo cambiar. Inténtalo otra vez."); });
       });
     f.querySelector("#c-usr").value=REC&&REC.u?REC.u.user:"";
   });
@@ -4242,6 +4292,8 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
   // sw.js es solo para la web: en la APK los archivos ya van dentro (CLAUDE.md, regla 8)
   if(!NATIVE&&"serviceWorker" in navigator) window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
 
+  // orden de apertura de las ventanas, para que «atrás» cierre la de encima
+  var dlgSeq=0; document.querySelectorAll("dialog").forEach(function(d){ var o=d.showModal; d.showModal=function(){ d.dataset.seq=++dlgSeq; return o.apply(d,arguments); }; });
   if(NATIVE){
     // enlaces externos: en la APK se abren en el navegador del sistema (Capacitor lanza el navegador al salir de la app)
     document.addEventListener("click",function(e){
@@ -4250,7 +4302,7 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
     // botón «atrás» de Android: cierra la hoja o diálogo abierto, luego vuelve a Cartera y, desde ahí, sale al escritorio
     var AP=plugin("App");
     if(AP) AP.addListener("backButton",function(){
-      var dl=[].slice.call(document.querySelectorAll("dialog[open]")).pop();
+      var dl=[].slice.call(document.querySelectorAll("dialog[open]")).sort(function(a,b){ return (+a.dataset.seq||0)-(+b.dataset.seq||0); }).pop();
       if(dl){ dl.close(); return; }
       if(started&&state.tab!=="cartera"){ showTab("cartera"); return; }
       AP.minimizeApp();
