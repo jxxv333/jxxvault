@@ -46,6 +46,11 @@
 }}
 *{box-sizing:border-box}
 html{overflow-x:hidden}
+main.tab,.tabbar,.top{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}   /* mantener pulsado no selecciona texto */
+main.tab input,main.tab textarea{-webkit-user-select:text;user-select:text}
+body.drag-now,body.drag-now *{-webkit-user-select:none!important;user-select:none!important;cursor:grabbing}
+.holding{transform:scale(.97);transition:transform .26s ease .12s}   /* con retraso: al desplazar rápido no parpadea */
+.dragging{will-change:transform}
 body{overflow-x:clip}   /* recorta lo que se salga por los lados sin crear otro contenedor de desplazamiento (la cabecera fija sigue funcionando) */
 html,body{margin:0;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent}
 body{font-family:var(--sans);font-size:var(--fs-md);line-height:1.45;min-height:100vh;font-feature-settings:"tnum" 1;
@@ -3046,12 +3051,13 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
     var HOLD=380, SLOP=10, timer=null, start=null, drag=null, justDragged=false, raf=0;
     function items(){ return [].slice.call(grid.querySelectorAll(SEL)); }
     function itemOf(t){ var el=t; while(el&&el!==grid){ if(el.parentNode&&items().indexOf(el)>-1) return el; el=el.parentNode; } return null; }
-    function cancelHold(){ clearTimeout(timer); timer=null; start=null; }
+    function cancelHold(){ clearTimeout(timer); timer=null; if(start&&start.b) start.b.classList.remove("holding"); start=null; }
     grid.addEventListener("pointerdown",function(ev){
       var b=itemOf(ev.target); if(!b||drag||(ev.pointerType==="mouse"&&ev.button!==0)) return;
       if(ev.target.closest&&ev.target.closest(".panel")) return;   // dentro del panel desplegado no se arrastra
       if(o.handle&&!o.handle(ev.target,b)) return;                 // solo desde el asa (p. ej. la cabecera de la tarjeta)
       start={x:ev.clientX,y:ev.clientY,b:b};
+      b.classList.add("holding");   // se encoge un poco mientras esperas: señal de que va a poder moverse
       timer=setTimeout(function(){ begin(start.b,start.x,start.y); },HOLD);
     });
     grid.addEventListener("pointermove",function(ev){ if(start&&!drag&&Math.hypot(ev.clientX-start.x,ev.clientY-start.y)>SLOP) cancelHold(); });
@@ -3064,28 +3070,31 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
     function scroller(){ for(var el=grid.parentNode;el&&el.nodeType===1;el=el.parentNode){ var oy=getComputedStyle(el).overflowY;
         if((oy==="auto"||oy==="scroll")&&el.scrollHeight>el.clientHeight) return el; } return null; }
     function begin(b,x,y){
-      timer=null; if(o.onStart) o.onStart();
+      timer=null; b.classList.remove("holding"); if(o.onStart) o.onStart();
       var r=b.getBoundingClientRect(), dy=y-r.top; if(dy<0||dy>r.height) dy=r.height/2;
       drag={b:b,dx:x-r.left,dy:dy,x:x,y:y,sc:scroller()};
-      b.classList.add("dragging"); grid.classList.add("reordering");
+      b.classList.add("dragging"); grid.classList.add("reordering"); document.body.classList.add("drag-now");
+      try{ var sl=window.getSelection(); if(sl) sl.removeAllRanges(); }catch(e){}
       try{ navigator.vibrate&&navigator.vibrate(12); }catch(e){}
       document.addEventListener("pointermove",move); document.addEventListener("pointerup",end); document.addEventListener("pointercancel",end);
-      place(); raf=requestAnimationFrame(edge);
+      measure(); place(); raf=requestAnimationFrame(edge);
     }
-    function place(){   // deja el elemento bajo el dedo, esté donde esté ahora en la lista
-      var b=drag.b; b.style.transform=""; var r=b.getBoundingClientRect();
-      b.style.transform="translate("+(drag.x-drag.dx-r.left)+"px,"+(drag.y-drag.dy-r.top)+"px) scale(1.03)";
+    function measure(){   // dónde está el elemento sin desplazar (en coordenadas de la página); solo cuando cambia el orden
+      var b=drag.b; b.style.transform=""; var r=b.getBoundingClientRect(); drag.bx=r.left+window.scrollX; drag.by=r.top+window.scrollY; }
+    function place(){   // deja el elemento bajo el dedo, sin volver a medir
+      drag.b.style.transform="translate3d("+(drag.x-drag.dx-(drag.bx-window.scrollX))+"px,"+(drag.y-drag.dy-(drag.by-window.scrollY))+"px,0) scale(1.03)";
     }
     function edge(){   // desplazamiento automático cerca de los bordes
       if(!drag) return;
+      if(drag.dirty){ drag.dirty=false; reorder(); place(); }      // lo del dedo, una vez por fotograma
       if(!drag.moved){ raf=requestAnimationFrame(edge); return; }   // no desplazar hasta que el dedo empiece a moverse
       var sc=drag.sc, top=sc?sc.getBoundingClientRect().top:0, bot=sc?sc.getBoundingClientRect().bottom:window.innerHeight-90, sp=0;
       if(drag.y<top+70) sp=-Math.min(14,(top+70-drag.y)/4+3); else if(drag.y>bot-70) sp=Math.min(14,(drag.y-(bot-70))/4+3);
-      if(sp){ if(sc) sc.scrollTop+=sp; else window.scrollBy(0,sp); reorder(); place(); }
+      if(sp){ if(sc){ sc.scrollTop+=sp; measure(); } else window.scrollBy(0,sp); reorder(); place(); }
       raf=requestAnimationFrame(edge);
     }
-    function move(ev){ if(!drag) return; drag.x=ev.clientX; drag.y=ev.clientY;
-      if(!drag.moved&&Math.hypot(drag.x-start.x,drag.y-start.y)>SLOP) drag.moved=true; reorder(); place(); }
+    function move(ev){ if(!drag) return; drag.x=ev.clientX; drag.y=ev.clientY; drag.dirty=true;
+      if(!drag.moved&&Math.hypot(drag.x-start.x,drag.y-start.y)>SLOP) drag.moved=true; }
     function reorder(){
       // elemento bajo el dedo según su sitio en la lista (no según dónde se ve a mitad de animación)
       var g=grid.getBoundingClientRect(), px=drag.x-g.left-grid.clientLeft, py=drag.y-g.top-grid.clientTop, list=items();
@@ -3093,7 +3102,7 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
       if(!t) return;
       var before=list.map(function(el){return el.getBoundingClientRect()});
       var from=list.indexOf(drag.b), to=list.indexOf(t);
-      grid.insertBefore(drag.b,from<to?t.nextSibling:t);
+      grid.insertBefore(drag.b,from<to?t.nextSibling:t); measure();
       list.forEach(function(el,i){ if(el===drag.b) return;   // los demás se deslizan a su nuevo sitio
         el.style.transition="none"; el.style.transform="";
         var a=el.getBoundingClientRect(), dx=before[i].left-a.left, dy=before[i].top-a.top; if(!dx&&!dy) return;
@@ -3104,7 +3113,7 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
       document.removeEventListener("pointermove",move); document.removeEventListener("pointerup",end); document.removeEventListener("pointercancel",end);
       cancelAnimationFrame(raf);
       if(!drag) return; var b=drag.b; drag=null; start=null;
-      b.classList.remove("dragging"); grid.classList.remove("reordering"); b.style.transform="";
+      b.classList.remove("dragging"); grid.classList.remove("reordering"); document.body.classList.remove("drag-now"); b.style.transform="";
       justDragged=true; setTimeout(function(){ justDragged=false; },350);
       if(o.onOrder) o.onOrder(items().map(KEY));
     }
@@ -3785,7 +3794,9 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
   function wireMCards(){
     var box=$("mCards");
     wireReorder(box,{sel:":scope>[data-m]",key:function(el){return el.dataset.m},
-      handle:function(t,item){ var h=t.closest&&t.closest(".card-h"); if(!h) return false; var c=h.parentNode; return c===item||(c&&c.parentNode&&(c.parentNode===item||c.parentNode.parentNode===item)&&(c.id==="gMain"||c.id==="gEmpty")); },
+      handle:function(t,item){ if(!t.closest) return false;
+        if(t.closest(".card-h")) return true;                                     // la cabecera, siempre
+        return !t.closest("button,a,input,select,textarea,label,summary,li,.gc"); },   // y el resto de la tarjeta, salvo botones y filas
       onStart:function(){ box.classList.add("compact"); },
       onOrder:function(keys){ box.classList.remove("compact"); state.mOrder=keys; save(); }});
   }
@@ -3845,7 +3856,15 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
     linesTick();
   }
   // «Líneas»: curvas de nivel que se deforman despacio (dos familias, azul y verde)
-  var lnRAF=0, lnLast=0;
+  var lnRAF=0, lnLast=0, lnBusy=0;
+  // mientras tocas, desplazas o arrastras, el fondo se queda quieto: así el dedo va fluido (en un móvil, redibujarlo compite con el desplazamiento)
+  function lnPaused(){ return document.body.classList.contains("drag-now")||touching||performance.now()<lnBusy; }
+  var touching=false;
+  function lnHold(){ lnBusy=performance.now()+450; }
+  document.addEventListener("touchstart",function(){ touching=true; lnHold(); },{passive:true,capture:true});
+  document.addEventListener("touchend",function(){ touching=false; lnHold(); },{passive:true,capture:true});
+  document.addEventListener("touchcancel",function(){ touching=false; lnHold(); },{passive:true,capture:true});
+  window.addEventListener("scroll",lnHold,{passive:true});
   function linesDraw(c,t){
     var dpr=Math.min(window.devicePixelRatio||1,c.closest(".mini")?2:1.5), w=Math.round(c.clientWidth*dpr), h=Math.round(c.clientHeight*dpr); if(!w||!h) return;
     if(c.width!==w||c.height!==h){ c.width=w; c.height=h; }
@@ -3853,7 +3872,7 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
     [[0.24,0.28,"rgba(76,98,255,.58)",0],[0.76,0.74,"rgba(58,204,104,.52)",2.1]].forEach(function(f){
       var cx=w*f[0], cy=h*f[1]; x.strokeStyle=f[2];
       for(var k=0;k<10;k++){ var r0=S*(0.045+k*0.06), ph=t*0.32+f[3]; x.beginPath();
-        for(var i=0;i<=110;i++){ var a=i/110*Math.PI*2,
+        for(var i=0;i<=72;i++){ var a=i/72*Math.PI*2,
           r=r0*(1+0.24*Math.sin(3*a+ph+k*0.42)+0.13*Math.sin(5*a-ph*1.25+k*0.31)+0.08*Math.cos(2*a+ph*0.7-k*0.22));
           var px=cx+r*Math.cos(a)*1.35, py=cy+r*Math.sin(a)*0.8; if(i) x.lineTo(px,py); else x.moveTo(px,py); }
         x.closePath(); x.stroke(); } });
@@ -3864,7 +3883,7 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
     var full=document.querySelector("dialog.thv[open],dialog.tkv[open]");   // una ventana a pantalla completa tapa el fondo: solo se dibuja lo que hay dentro
     var cvs=[].slice.call(document.querySelectorAll('.aura[data-th="lines"] .cv')).filter(function(c){ return c.getClientRects().length&&(!full||full.contains(c)); });
     if(!cvs.length) return;
-    if(REDUCED||ts-lnLast>=33){ lnLast=ts; cvs.forEach(function(c){ linesDraw(c,ts/1000); }); }
+    if((REDUCED||ts-lnLast>=33)&&(!lnPaused()||!lnLast)){ lnLast=ts; cvs.forEach(function(c){ linesDraw(c,ts/1000); }); }
     if(!REDUCED) lnRAF=requestAnimationFrame(linesFrame);
   }
   document.addEventListener("visibilitychange",function(){ if(!document.hidden) linesTick(); });
