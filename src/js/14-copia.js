@@ -50,9 +50,9 @@
   function gastosCSV(){
     function q(v){ v=String(v==null?"":v); return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
     function n2(v){ return v==null||!isFinite(v)?"":(Math.round(v*100)/100).toFixed(2).replace(".",","); }
-    var T={out:"Gasto",in:"Entrada",excl:"No cuenta"}, rows=[["Fecha","Nombre","Concepto del extracto","Categoría","Tipo","Importe","Tu parte","Moneda","Fotos","Origen"]];
+    var T={out:"Gasto",in:"Entrada",excl:"No cuenta"}, rows=[["Fecha","Nombre","Concepto del extracto","Descripción","Categoría","Tipo","Importe","Tu parte","Moneda","Fotos","Origen"]];
     state.gastos.slice().sort(function(a,b){ return a.d<b.d?-1:a.d>b.d?1:0; }).forEach(function(g){ var c=gCat(g), man=gManual(g);
-      rows.push([g.d,gDesc(g),man?"":g.desc,g.k==="in"?"":gcat(c).n,c==="excl"?"No cuenta":T[g.k]||"",n2(g.k==="excl"?-g.amt:g.amt),g.k==="out"&&g.my!=null?n2(g.my):"",g.ccy==="USD"?"USD":"EUR",tkIds(g).length||"",man?"A mano":"Revolut"]); });
+      rows.push([g.d,gDesc(g),man?"":g.desc,g.nt||"",g.k==="in"?"":gcat(c).n,c==="excl"?"No cuenta":T[g.k]||"",n2(g.k==="excl"?-g.amt:g.amt),g.k==="out"&&g.my!=null?n2(g.my):"",g.ccy==="USD"?"USD":"EUR",tkIds(g).length||"",man?"A mano":"Revolut"]); });
     return "\ufeff"+rows.map(function(r){ return r.map(q).join(";"); }).join("\r\n")+"\r\n";
   }
   $("csvBtn").addEventListener("click",function(){

@@ -17,7 +17,7 @@ const openBk = require("./bkdec.cjs");
   ok(j.enc === 1 && j.key && typeof j.ct === "string" && !j.data && !j.tickets, `el archivo va cifrado (${Math.round(raw.length / 1024)} KB)`);
   const leaks = ["Supermercado", "Nómina", "Librería", '"gastos"', '"desc"', '"income"', '"tickets"', '"user"', "prueba"].filter((w) => raw.includes(w));
   ok(!leaks.length, "no se lee ningún dato" + (leaks.length ? ": " + leaks : ""));
-  const dec = await openBk(j, PW); ok(dec.data.gastos.length === 36 && Object.keys(dec.tickets || {}).length === 1, "se abre fuera de la app con la contraseña");
+  const dec = await openBk(j, PW); ok(dec.data.gastos.length === 38 && Object.keys(dec.tickets || {}).length === 1, "se abre fuera de la app con la contraseña");
   let bad = false; try { await openBk(j, "otra-cosa"); } catch { bad = true; } ok(bad, "con otra contraseña no se abre");
   const cp = path.join(tmp, "cp.json"), mal = path.join(tmp, "cp-mal.json"); fs.writeFileSync(cp, raw);
   const t = JSON.parse(raw); t.ct = (t.ct[5] === "A" ? "B" : "A").repeat(1) + t.ct.slice(1, 5) + (t.ct[5] === "A" ? "B" : "A") + t.ct.slice(6); fs.writeFileSync(mal, JSON.stringify(t));

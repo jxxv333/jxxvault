@@ -29,6 +29,10 @@ function demo() {
     gastos.push({ id: "x" + n++, d: day(ym, 1), desc: "Telefonía Ejemplo", amt: 30, k: "out", ccy: "EUR", t: "CARD_PAYMENT" });
     gastos.push({ id: "x" + n++, d: day(ym, 1), desc: "Top-up by *0000", amt: 1200, k: "in", ccy: "EUR", t: "TOPUP" });
   }
+  // dos compras en una tienda de todo, el mismo día: cada una puede ir a su categoría
+  const hoy = day(ymOff(0), Math.max(1, new Date().getDate() - 1));
+  gastos.push({ id: "x" + n++, d: hoy, desc: "Amazon", amt: 75.36, k: "out", ccy: "EUR", t: "CARD_PAYMENT" });
+  gastos.push({ id: "x" + n++, d: hoy, desc: "Amazon", amt: 12.99, k: "out", ccy: "EUR", t: "CARD_PAYMENT" });
   return { app: "jxxvault", version: 6, data: {
     q: { spx: 0, gold: 10, btc: 0.01, silver: 0, fiat: 0, dep: 0 }, cur: "EUR",
     banks: [{ id: "b1", name: "Cuenta de prueba", amount: 1500, cur: "EUR" }],

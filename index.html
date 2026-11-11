@@ -356,6 +356,7 @@ dialog.thv::backdrop{background:var(--bg)}
 /* fields & buttons */
 .field{display:flex;align-items:center;border:1px solid transparent;border-radius:var(--r-ctl);background:var(--soft);padding-right:12px;min-width:0}
 .field:focus-within{border-color:color-mix(in srgb,var(--ink) 45%,transparent)}
+.field textarea{flex:1;min-width:0;border:0;background:transparent;font-family:var(--sans);font-size:16px;line-height:1.35;padding:11px 12px;color:var(--ink);outline:none;width:100%;resize:none;min-height:48px}
 .field input,.field select{flex:1;min-width:0;border:0;background:transparent;font-family:var(--sans);font-size:17px;padding:11px 12px;color:var(--ink);outline:none;width:100%;font-variant-numeric:tabular-nums}
 .field input[type=text]{font-size:16px}
 .field .unit{color:var(--muted);font-size:var(--fs-base)}
@@ -511,7 +512,8 @@ dialog.sheet[open]{animation:rise .22s ease-out}
   border-left:3px solid var(--cc);border-radius:0 10px 10px 0;background:color-mix(in srgb,var(--cc) 8%,var(--raise))}
 .gcl li+li{border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
 .gcl button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:baseline;width:100%;border:0;background:transparent;padding:7px 0;text-align:left;cursor:pointer;color:var(--ink)}
-.gcl .info{display:flex;flex-direction:row;align-items:baseline;gap:7px;min-width:0}
+.gcl .info{display:flex;flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:7px;row-gap:1px;min-width:0}
+.gcl .nt{flex-basis:100%;min-width:0;font-size:var(--fs-sm);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gcl .n{font-size:var(--fs-base);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .gcl .s{font-size:var(--fs-xs);color:var(--muted);white-space:nowrap;flex:none}
 .gcl .a{font-size:var(--fs-base);font-weight:500;white-space:nowrap;color:color-mix(in srgb,var(--ink) 85%,transparent)}
@@ -3049,6 +3051,7 @@ body.still .aura,body.still .aura *{animation:none!important}
     .map(function(g){ var o={id:String(g.id||uid()).slice(0,140),d:g.d,desc:g.desc.slice(0,80),amt:+g.amt,ccy:/^[A-Z]{3}$/.test(g.ccy)?g.ccy:"EUR",t:str(g.t,20),k:g.k};
       if(typeof g.cat==="string"&&/^[a-z0-9_]{1,24}$/.test(g.cat)&&g.cat!=="otros"&&g.cat!=="sin") o.cat=g.cat;
       if(typeof g.n==="string"&&g.n.trim()) o.n=g.n.trim().slice(0,60);                       // nombre que le has puesto tú
+      if(typeof g.nt==="string"&&g.nt.trim()) o.nt=g.nt.trim().slice(0,200);                   // descripción: qué es (tóner, filtro de aceite…)
       if(g.k==="out"&&g.my!=null&&isFinite(g.my)&&+g.my>=0) o.my=Math.round(+g.my*100)/100;    // tu parte, si pagaste también por otros
       if(Array.isArray(g.tk)){ var tk=g.tk.filter(function(id,i,a){ return typeof id==="string"&&/^[a-z0-9]{6,30}$/.test(id)&&a.indexOf(id)===i; }).slice(0,10); if(tk.length) o.tk=tk; }   // fotos de tickets
       return o; }); }
@@ -3329,7 +3332,7 @@ body.still .aura,body.still .aura *{animation:none!important}
       var open=gOpenCat===c, its=open?M.items.filter(function(it){return it.c===c}).sort(function(a,z){return Math.abs(z.v)-Math.abs(a.v)||(a.g.d<z.g.d?1:-1)}):[];
       return '<div class="gcw"><button type="button" class="gc" data-c="'+c+'" aria-expanded="'+open+'"><span class="n">'+gChip(x)+esc(x.n)+'</span><span class="p">'+esc(money(v,0))+(b?' <small>/ '+esc(money(b,0))+'</small>':'')+'</span>'+
         '<span class="trk"><i style="width:'+(b?Math.min(v/b,1)*100:v/mx*100).toFixed(1)+'%;background:'+(over?"var(--down)":x.c)+'"></i></span><span class="x">'+info+'</span></button>'+
-        (open?(its.length?'<ul class="gcl" style="--cc:'+x.c+'">'+its.slice(0,gOpenAll?its.length:6).map(function(it,i){ return '<li><button type="button" data-gi="'+i+'"><span class="info"><span class="n"></span><span class="s">'+(tkIds(it.g).length?tkIcon():"")+esc(dLabel(it.g.d,true).replace(/ \d{2}$/,""))+(gManual(it.g)?" · a mano":"")+(it.g.my!=null?" · tu parte":"")+'</span></span><span class="a'+(it.v<0?" up":"")+'">'+(it.v<0?"+":"")+esc(money(Math.abs(it.v),2))+'</span></button></li>'; }).join("")+(!gOpenAll&&its.length>6?'<li><button type="button" class="more" data-more>Ver los '+its.length+' gastos</button></li>':'')+'</ul>'
+        (open?(its.length?'<ul class="gcl" style="--cc:'+x.c+'">'+its.slice(0,gOpenAll?its.length:6).map(function(it,i){ return '<li><button type="button" data-gi="'+i+'"><span class="info"><span class="n"></span><span class="s">'+(tkIds(it.g).length?tkIcon():"")+esc(dLabel(it.g.d,true).replace(/ \d{2}$/,""))+(gManual(it.g)?" · a mano":"")+(it.g.my!=null?" · tu parte":"")+'</span>'+(it.g.nt?'<span class="nt">'+esc(it.g.nt)+'</span>':'')+'</span><span class="a'+(it.v<0?" up":"")+'">'+(it.v<0?"+":"")+esc(money(Math.abs(it.v),2))+'</span></button></li>'; }).join("")+(!gOpenAll&&its.length>6?'<li><button type="button" class="more" data-more>Ver los '+its.length+' gastos</button></li>':'')+'</ul>'
           :'<p class="muted gcl0">Sin gastos este mes en esta categoría.</p>'):'')+'</div>'; }).join(""):'<p class="muted">Sin gastos en este mes.</p>';
     // tocar una categoría despliega sus gastos debajo de ella (y otra vez, los recoge)
     $("gCats").querySelectorAll(".gcw").forEach(function(w){ var c=w.querySelector(".gc").dataset.c;
@@ -3347,7 +3350,7 @@ body.still .aura,body.still .aura *{animation:none!important}
   function gSearch(){
     var q=gNorm(gQ), out=[];
     state.gastos.forEach(function(g){ if(g.k==="in") return; var c=gCat(g); if(c==="excl") return;
-      if(q&&(" "+gNorm(gDesc(g)+" "+g.desc+" "+gcat(c).n)).indexOf(" "+q)<0&&gNorm(gDesc(g)+" "+g.desc).indexOf(q)<0) return;
+      var txt=gDesc(g)+" "+g.desc+" "+(g.nt||"")+" "+gcat(c).n; if(q&&(" "+gNorm(txt)).indexOf(" "+q)<0&&gNorm(gDesc(g)+" "+g.desc+" "+(g.nt||"")).indexOf(q)<0) return;
       out.push({g:g,c:c,v:gVal(g)}); });
     return out.sort(function(a,b){ return a.g.d<b.g.d?1:a.g.d>b.g.d?-1:Math.abs(b.v)-Math.abs(a.v); });
   }
@@ -3367,7 +3370,7 @@ body.still .aura,body.still .aura *{animation:none!important}
       var li=document.createElement("li"), c=gcat(x.c);
       li.innerHTML='<button type="button" class="grow">'+gChip(c,"lg")+'<span class="info"><span class="name"></span><span class="sub"><span></span></span></span><span class="v"></span></button>';
       li.querySelector(".name").textContent=gDesc(x.g);
-      li.querySelector(".sub span").textContent=(find?dLabel(x.g.d,true):dLabel(x.g.d,true).replace(/ \d{2}$/,""))+" · "+c.n+(x.c==="sin"?" · tócalo para elegir":SRC[gSrc(x.g)]||"")+(gManual(x.g)?" · a mano":"")+(x.g.my!=null?" · tu parte de "+money(conv(x.g.amt,x.g.ccy==="USD"?"USD":"EUR"),2):"");
+      li.querySelector(".sub span").textContent=(x.g.nt?x.g.nt+" · ":"")+(find?dLabel(x.g.d,true):dLabel(x.g.d,true).replace(/ \d{2}$/,""))+" · "+c.n+(x.c==="sin"?" · tócalo para elegir":SRC[gSrc(x.g)]||"")+(gManual(x.g)?" · a mano":"")+(x.g.my!=null?" · tu parte de "+money(conv(x.g.amt,x.g.ccy==="USD"?"USD":"EUR"),2):"");
       if(tkIds(x.g).length) li.querySelector(".sub span").insertAdjacentHTML("afterbegin",tkIcon());
       if(x.c==="sin") li.querySelector(".sub span").classList.add("pend");
       li.querySelector(".v").textContent=(x.v<0?"+":"")+money(Math.abs(x.v),2);
@@ -3381,23 +3384,27 @@ body.still .aura,body.still .aura *{animation:none!important}
   $("gAmt").querySelectorAll("button").forEach(function(b){ b.addEventListener("click",function(){ gAmt=+b.dataset.a;
     $("gAmt").querySelectorAll("button").forEach(function(x){ x.setAttribute("aria-pressed",String(x===b)); }); renderGList(gMonthData(gMonth)); }); });
   // ficha de un gasto: nombre, tu parte del importe, categoría (y día, si lo apuntaste a mano)
+  // tiendas donde se compra de todo: un gasto puede ir a una categoría y el siguiente a otra, así que «siempre» empieza desmarcado
+  var MULTI=/^(amazon|amzn|aliexpress|temu|shein|ebay|paypal|wallapop|vinted|miravia|el corte|corte ingles|fnac|mediamarkt|media markt|leroy merlin|ikea|bazar)/;
   function openGasto(g,viewAt){
     var c=gCat(g), k=gKey(g.desc), person=k.charAt(0)==="@", sel=c==="excl"||c==="sin"?null:c, man=gManual(g), canAmt=g.k==="out", gc=g.ccy==="USD"?"USD":"EUR",
-        same=state.gastos.filter(function(x){return x!==g&&gKey(x.desc)===k&&x.k!=="in"}).length, autoEx=c==="excl"&&g.k==="excl";
+        sameL=state.gastos.filter(function(x){return x!==g&&gKey(x.desc)===k&&x.k!=="in"}), same=sameL.length, autoEx=c==="excl"&&g.k==="excl",
+        mixed=MULTI.test(k)||sameL.some(function(x){ return gCat(x)!==c; }), allOn=!man&&!mixed;
     var body='<p class="lead">'+esc(dLabel(g.d))+' · <b>'+esc(money(gVal(g),2))+'</b>'+(c==="sin"?'':' · ahora en <b>'+esc(gcat(c).n)+'</b>')+'</p>'+
       '<label class="fl">Nombre<div class="field"><input type="text" id="g-name" maxlength="60" autocomplete="off"></div>'+(man||!g.n?'':'<span class="hintline" style="margin:0">En el extracto: '+esc(g.desc)+'</span>')+'</label>'+
+      '<label class="fl">Descripción<div class="field"><textarea id="g-note" rows="2" maxlength="200" placeholder="Qué es: tóner, filtro de aceite…"></textarea></div></label>'+
       (canAmt?'<div class="fl"><label for="g-amt">'+(man?"Importe":"Tu parte")+'</label><div class="field"><input id="g-amt" inputmode="decimal" autocomplete="off"><span class="unit">'+(gc==="USD"?"$":"€")+'</span></div>'+
         (man?'':'<span class="hintline" style="margin:0">Pagaste '+esc(money(g.amt,2,gc))+'. Si era compartido, pon solo tu parte. '+
           '<button type="button" class="tlink" id="g-reset"'+(g.my!=null?'':' hidden')+'>Volver a '+esc(money(g.amt,2,gc))+'</button></span>')+'</div>':'')+
       (man?'<label class="fl">Día<div class="field"><input type="date" id="g-day"></div></label>':'')+
       '<div class="fl"><span>Tickets</span><div class="tks" id="g-tks"></div></div>'+
       '<div class="fl" id="g-cathost"><span>Categoría</span>'+pickerHTML(sel)+'</div>'+
-      (k?'<label class="inline gremember"><input type="checkbox" id="g-all"'+(man?'':' checked')+'> <span>Usar esta categoría para '+(person?"esta persona":"este comercio")+' siempre'+(same?" ("+pl(same,"otro gasto","otros gastos")+" y los próximos)":"")+'</span></label>':'')+
+      (k?'<label class="inline gremember"><input type="checkbox" id="g-all"'+(allOn?' checked':'')+'> <span>Usar esta categoría para '+(person?"esta persona":"este comercio")+' siempre'+(same?" ("+pl(same,"otro gasto","otros gastos")+" y los próximos)":"")+'</span></label>':'')+
       (autoEx?'<p class="muted">Parece un cambio de divisa o un traspaso a una hucha. Si es un gasto, elige su categoría.</p>':
         '<button type="button" class="tlink" id="g-excl" style="font-size:var(--fs-base);text-align:left">'+(c==="excl"?"Volver a contarlo como gasto":"No es un gasto")+'</button>');
     var f=openSheet({head:'<h2 id="sheetTitle"></h2>',body:body,
       onSave:function(fm){
-        var nm=fm.querySelector("#g-name").value.trim().replace(/\s+/g," ").slice(0,60), a=null, day=null;
+        var nm=fm.querySelector("#g-name").value.trim().replace(/\s+/g," ").slice(0,60), a=null, day=null, nt=fm.querySelector("#g-note").value.trim().replace(/\s+/g," ").slice(0,200);
         if(canAmt){ a=parseNum(fm.querySelector("#g-amt").value);
           if(a===null||!isFinite(a)||a<0) return "Escribe el importe, por ejemplo 120 o 45,50.";
           a=Math.round(a*100)/100;
@@ -3406,6 +3413,7 @@ body.still .aura,body.still .aura *{animation:none!important}
         if(man){ g.desc=nm; delete g.n; g.amt=a; g.d=day; sortGastos(); gMonth=day.slice(0,7); }
         else{ if(nm&&nm!==g.desc) g.n=nm; else delete g.n;
           if(canAmt){ if(Math.abs(a-g.amt)<0.005) delete g.my; else g.my=a; } }
+        if(nt) g.nt=nt; else delete g.nt;
         if(sel) apply(sel,fm.querySelector("#g-all")); else save();
       },
       onDelete:man?function(){ state.gastos=state.gastos.filter(function(x){return x!==g}); tkDel(tkIds(g)); save(); }:null,
@@ -3420,7 +3428,7 @@ body.still .aura,body.still .aura *{animation:none!important}
       save();
     }
     f.querySelector("#sheetTitle").textContent=gDesc(g);
-    f.querySelector("#g-name").value=gDesc(g);
+    f.querySelector("#g-name").value=gDesc(g); f.querySelector("#g-note").value=g.nt||"";
     if(canAmt) f.querySelector("#g-amt").value=fmtIn(g.my!=null?g.my:g.amt,2);
     if(man) f.querySelector("#g-day").value=g.d;
     var rs=f.querySelector("#g-reset"); if(rs) rs.addEventListener("click",function(){ f.querySelector("#g-amt").value=fmtIn(g.amt,2); rs.hidden=true; });
@@ -3444,6 +3452,7 @@ body.still .aura,body.still .aura *{animation:none!important}
       body:'<label class="fl">Concepto<div class="field"><input type="text" id="n-name" maxlength="60" autocomplete="off" placeholder="Ej. Cena, peluquería, mercadillo"></div></label>'+
         '<div class="two"><div class="fl"><label for="n-amt">Importe</label><div class="field"><input id="n-amt" inputmode="decimal" autocomplete="off" placeholder="25"><span class="unit">€</span></div></div>'+
         '<label class="fl">Día<div class="field"><input type="date" id="n-day"></div></label></div>'+
+        '<label class="fl">Descripción<div class="field"><textarea id="n-note" rows="2" maxlength="200" placeholder="Qué es (opcional)"></textarea></div></label>'+
         '<div class="fl"><span>Ticket</span><div class="tks" id="n-tks"></div></div>'+
         '<div class="fl" id="n-cathost"><span>Categoría</span>'+pickerHTML(null)+'</div>'+
         '<p class="muted" style="margin:0">Para lo que pagas en efectivo o con otra tarjeta.</p>',
@@ -3452,7 +3461,7 @@ body.still .aura,body.still .aura *{animation:none!important}
         if(!nm) return "Escribe qué has pagado.";
         if(a===null||!isFinite(a)||a<=0) return "Escribe el importe, por ejemplo 25 o 12,50.";
         if(!isDay(day)) return "Elige el día del gasto.";
-        var g={id:"m"+uid(),d:day,desc:nm,amt:Math.round(a*100)/100,ccy:"EUR",t:"MANUAL",k:"out"}; if(sel) g.cat=sel; if(pend.length) g.tk=pend.slice();
+        var g={id:"m"+uid(),d:day,desc:nm,amt:Math.round(a*100)/100,ccy:"EUR",t:"MANUAL",k:"out"}, nt=fm.querySelector("#n-note").value.trim().replace(/\s+/g," ").slice(0,200); if(nt) g.nt=nt; if(sel) g.cat=sel; if(pend.length) g.tk=pend.slice();
         kept=true; state.gastos.push(g); sortGastos(); gMonth=day.slice(0,7); gFilter=null; save();
       }});
     var pend=[], kept=false;   // fotos hechas antes de guardar: si se cancela, se borran
@@ -4175,9 +4184,9 @@ body.still .aura,body.still .aura *{animation:none!important}
   function gastosCSV(){
     function q(v){ v=String(v==null?"":v); return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
     function n2(v){ return v==null||!isFinite(v)?"":(Math.round(v*100)/100).toFixed(2).replace(".",","); }
-    var T={out:"Gasto",in:"Entrada",excl:"No cuenta"}, rows=[["Fecha","Nombre","Concepto del extracto","Categoría","Tipo","Importe","Tu parte","Moneda","Fotos","Origen"]];
+    var T={out:"Gasto",in:"Entrada",excl:"No cuenta"}, rows=[["Fecha","Nombre","Concepto del extracto","Descripción","Categoría","Tipo","Importe","Tu parte","Moneda","Fotos","Origen"]];
     state.gastos.slice().sort(function(a,b){ return a.d<b.d?-1:a.d>b.d?1:0; }).forEach(function(g){ var c=gCat(g), man=gManual(g);
-      rows.push([g.d,gDesc(g),man?"":g.desc,g.k==="in"?"":gcat(c).n,c==="excl"?"No cuenta":T[g.k]||"",n2(g.k==="excl"?-g.amt:g.amt),g.k==="out"&&g.my!=null?n2(g.my):"",g.ccy==="USD"?"USD":"EUR",tkIds(g).length||"",man?"A mano":"Revolut"]); });
+      rows.push([g.d,gDesc(g),man?"":g.desc,g.nt||"",g.k==="in"?"":gcat(c).n,c==="excl"?"No cuenta":T[g.k]||"",n2(g.k==="excl"?-g.amt:g.amt),g.k==="out"&&g.my!=null?n2(g.my):"",g.ccy==="USD"?"USD":"EUR",tkIds(g).length||"",man?"A mano":"Revolut"]); });
     return "\ufeff"+rows.map(function(r){ return r.map(q).join(";"); }).join("\r\n")+"\r\n";
   }
   $("csvBtn").addEventListener("click",function(){
