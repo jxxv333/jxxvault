@@ -611,6 +611,8 @@ button.gico{border:0;padding:0;cursor:pointer}
 .hv .dec{font-size:.6em;color:var(--muted)}
 .hv.up{color:var(--save)} .hv.neg{color:var(--down)} .hv.dim{color:var(--muted)}
 .hv.s{font-family:var(--sans);font-size:var(--fs-base);font-weight:600;color:var(--muted)}
+.hv.s.up{color:var(--up)} .hv.s.down{color:var(--down)}
+#cChart .plabel{margin-top:-6px}
 .cfoot{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .cfoot .btn,.cfoot .add{display:inline-flex;align-items:center;gap:6px;padding:9px 12px}
 .cfoot svg{width:16px;height:16px;flex:none}
@@ -858,7 +860,7 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
       </div>
       <div class="acts"><button type="button" data-act="add"><span class="o"><svg aria-hidden="true"><use href="#i-plus"/></svg></span>Añadir</button><button type="button" data-act="imp"><span class="o"><svg aria-hidden="true"><use href="#i-download"/></svg></span>Importar</button><button type="button" data-act="refresh"><span class="o"><svg aria-hidden="true"><use href="#i-refresh"/></svg></span>Actualizar</button><button type="button" data-act="ana"><span class="o"><svg aria-hidden="true"><use href="#i-pie"/></svg></span>Análisis</button></div>
     </section>
-    <section class="card hero">
+    <section class="card hero" id="cChart"><div class="card-h"><h2>Evolución</h2><span class="hv s" id="pHv"></span></div>
       <p class="plabel" id="pLabel"></p>
       <div class="pchart" id="pchart"></div>
       <div class="ranges" id="ranges" role="group" aria-label="Periodo del gráfico">
@@ -1937,9 +1939,10 @@ body.opening .tabbar{animation:barIn .5s cubic-bezier(.2,.8,.2,1) .18s backwards
   }
   var RANGE_TXT={"7":"en la última semana","30":"en el último mes","90":"en 3 meses","365":"en el último año","all":"desde la primera foto"};
   function heroLabel(){
-    var s=heroData, lab=$("pLabel");
-    if(!s||s.length<2){ lab.textContent=s&&s.length?"Primera foto guardada hoy.":"La línea crece con una foto al día."; return; }
+    var s=heroData, lab=$("pLabel"), hv=$("pHv");
+    if(!s||s.length<2){ lab.textContent=s&&s.length?"Primera foto guardada hoy.":"La línea crece con una foto al día."; hv.textContent=""; return; }
     var a=s[0].v, z=s[s.length-1].v, d=z-a;
+    hv.textContent=a>0?pct(d/a*100,1)+" · "+({"7":"1S","30":"1M","90":"3M","365":"1A","all":"Todo"}[state.range]||""):""; hv.className="hv s "+cls(d);   // resumen que se ve también minimizada
     lab.innerHTML='<b class="'+cls(d)+'">'+esc(signed(d,Math.abs(d)<1000?2:0))+(a>0?" ("+esc(pct(d/a*100,1))+")":"")+'</b> '+RANGE_TXT[state.range];
   }
   function renderHero(){
