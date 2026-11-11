@@ -33,6 +33,9 @@ function demo() {
   const hoy = day(ymOff(0), Math.max(1, new Date().getDate() - 1));
   gastos.push({ id: "x" + n++, d: hoy, desc: "Amazon", amt: 75.36, k: "out", ccy: "EUR", t: "CARD_PAYMENT" });
   gastos.push({ id: "x" + n++, d: hoy, desc: "Amazon", amt: 12.99, k: "out", ccy: "EUR", t: "CARD_PAYMENT" });
+  // redondeos que Revolut invierte en bitcoin: son inversión, no gasto
+  [[1, "out"], [0.64, "out"], [0.3, "out"], [-0.49, "excl"]].forEach(([amt, k]) =>
+    gastos.push({ id: "x" + n++, d: hoy, desc: "Transfer to Revolut Digital Assets Europe Ltd", amt, k, ccy: "EUR", t: "TRANSFER" }));
   return { app: "jxxvault", version: 6, data: {
     q: { spx: 0, gold: 10, btc: 0.01, silver: 0, fiat: 0, dep: 0 }, cur: "EUR",
     banks: [{ id: "b1", name: "Cuenta de prueba", amount: 1500, cur: "EUR" }],

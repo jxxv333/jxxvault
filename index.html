@@ -1179,7 +1179,7 @@ body.still .aura,body.still .aura *{animation:none!important}
   var extAt=0;   // la app abrió algo fuera (elegir archivo, cámara, Compartir, la huella): al volver de eso no se bloquea
   /* ---------- state ---------- */
   var state = {q:{spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}, fiatCur:"EUR", cur:"EUR", income:[], snaps:{}, days:{}, tab:"cartera",
-               pos:[], fh:"", cost:{}, tx:[], imp:null, priv:false, pview:"total", dview:"cls", range:"30", gastos:[], gRules:{}, gImp:null, gCats:[], aOrder:[], banks:[], gBud:{}, target:{}, gLim:0, gLimM:{}, bkAt:0, lockAfter:300000, nBk:false, nExt:false, flows:[], fold:{}, mOrder:[], theme:""};
+               pos:[], fh:"", cost:{}, tx:[], imp:null, priv:false, pview:"total", dview:"cls", range:"30", gastos:[], gRules:{}, gInvR:{}, gImp:null, gCats:[], aOrder:[], banks:[], gBud:{}, target:{}, gLim:0, gLimM:{}, bkAt:0, lockAfter:300000, nBk:false, nExt:false, flows:[], fold:{}, mOrder:[], theme:""};
   // posiciones: {id, sym, kind:"etf"|"stock", q, name, avg (precio medio en su moneda), ccy, cEur (coste total en € con el cambio de cada compra), logo, ind, ctry, meta}
   function cleanPos(list){ return (Array.isArray(list)?list:[]).filter(function(p){return p&&isSym(p.sym)&&isFinite(p.q)&&p.q>0})
     .map(function(p){
@@ -1232,7 +1232,7 @@ body.still .aura,body.still .aura *{animation:none!important}
     if(saved.pview==="day"||saved.pview==="total") state.pview=saved.pview;
     if(saved.dview==="pos"||saved.dview==="cls") state.dview=saved.dview;
     if(["7","30","90","365","all"].indexOf(saved.range)>-1) state.range=saved.range;
-    state.gastos=cleanGastos(saved.gastos); state.gRules=cleanGRules(saved.gRules); state.gCats=cleanGCats(saved.gCats); state.gBud=cleanGBud(saved.gBud); state.target=cleanTarget(saved.target);
+    state.gastos=cleanGastos(saved.gastos); state.gRules=cleanGRules(saved.gRules); state.gInvR=cleanGInvR(saved.gInvR); state.gCats=cleanGCats(saved.gCats); state.gBud=cleanGBud(saved.gBud); state.target=cleanTarget(saved.target);
     state.gLim=+saved.gLim>0&&isFinite(saved.gLim)?Math.round(+saved.gLim*100)/100:0; state.gLimM=cleanGLimM(saved.gLimM); state.flows=cleanFlows(saved.flows);
     state.mOrder=(Array.isArray(saved.mOrder)?saved.mOrder:[]).filter(function(k,i,a){return ["mes","inv","gastos"].indexOf(k)>-1&&a.indexOf(k)===i});
     state.fold={}; if(saved.fold&&typeof saved.fold==="object") Object.keys(saved.fold).forEach(function(k){ if(/^[a-z0-9-]{1,40}$/i.test(k)&&saved.fold[k]===true) state.fold[k]=true; });
@@ -1250,7 +1250,7 @@ body.still .aura,body.still .aura *{animation:none!important}
     return ASSETS.slice().sort(function(a,b){ var i=o.indexOf(a.key), j=o.indexOf(b.key); return (i<0?99+ASSETS.indexOf(a):i)-(j<0?99+ASSETS.indexOf(b):j); }); }
   function stateData(){ syncFiat(); return {banks:state.banks,q:state.q,fiatCur:state.fiatCur,cur:state.cur,income:state.income,snaps:state.snaps,days:state.days,tab:state.tab,
     pos:state.pos,fh:state.fh,cost:state.cost,tx:state.tx,imp:state.imp,priv:state.priv,pview:state.pview,dview:state.dview,range:state.range,
-    gastos:state.gastos,gRules:state.gRules,gImp:state.gImp,gCats:state.gCats,gBud:state.gBud,target:state.target,gLim:state.gLim,gLimM:state.gLimM,flows:state.flows,fold:state.fold,mOrder:state.mOrder,aOrder:state.aOrder,theme:state.theme,bkAt:state.bkAt,lockAfter:state.lockAfter,nBk:state.nBk,nExt:state.nExt}; }
+    gastos:state.gastos,gRules:state.gRules,gInvR:state.gInvR,gImp:state.gImp,gCats:state.gCats,gBud:state.gBud,target:state.target,gLim:state.gLim,gLimM:state.gLimM,flows:state.flows,fold:state.fold,mOrder:state.mOrder,aOrder:state.aOrder,theme:state.theme,bkAt:state.bkAt,lockAfter:state.lockAfter,nBk:state.nBk,nExt:state.nExt}; }
   function save(){
     if(!DEK||!REC) return saveQ;
     var text=JSON.stringify(stateData()), dek=DEK, rec=REC;
@@ -2565,7 +2565,7 @@ body.still .aura,body.still .aura *{animation:none!important}
     return out;
   }
   function monthFlows(m){   // todo lo aportado o sacado en el mes, en la moneda elegida
-    var out=state.flows.filter(function(f){return f.d.slice(0,7)===m}).map(function(f){ return {d:f.d,c:f.c,v:conv(f.v,"EUR")||0,n:f.n,src:f.src,f:f}; }).concat(txFlows(m));
+    var out=state.flows.filter(function(f){return f.d.slice(0,7)===m}).map(function(f){ return {d:f.d,c:f.c,v:conv(f.v,"EUR")||0,n:f.n,src:f.src,f:f}; }).concat(txFlows(m),gFlows(m));
     return out.sort(function(a,z){ return a.d<z.d?1:a.d>z.d?-1:0; });
   }
   function addFlow(o){ o.id="f"+uid(); state.flows.push(o); }
@@ -2591,6 +2591,12 @@ body.still .aura,body.still .aura *{animation:none!important}
   function posEur(p,q){ var qt=quoteOf(p.sym); if(qt&&qt.price>0) return eur(qt.price*q,"USD"); if(p.avg>0) return eur(p.avg*q,p.ccy||"USD"); return null; }
   // apuntar o cambiar una aportación a mano
   function openFlow(fl){
+    if(fl&&fl.src==="cuenta"){ var gs=fl.gs.slice().sort(function(a,b){ return a.d<b.d?1:-1; }), key=gKey(gs[0].desc);
+      var f0=openSheet({title:fl.n.replace(/ \(\d+\)$/,""),body:'<p class="lead">'+esc(FCL[fl.c].name)+' · <b>'+esc(signed(fl.v,2))+'</b> · '+esc(pl(gs.length,"movimiento","movimientos"))+'</p>'+
+        '<ul class="flist">'+gs.slice(0,60).map(function(g){ return '<li><div class="frow"><span class="info"><span class="n">'+esc(dLabel(g.d,true))+'</span></span><span class="a">'+esc(money(conv(gInvAmt(g),g.ccy==="USD"?"USD":"EUR"),2))+'</span></div></li>'; }).join("")+'</ul>'+
+        '<button type="button" class="tlink" id="fl-noinv" style="font-size:var(--fs-base);text-align:left">No es una inversión</button>'});
+      f0.querySelector("#fl-noinv").addEventListener("click",function(){ state.gInvR[key]="no"; gs.forEach(function(g){ delete g.inv; }); save(); sheet.close(); render(); });
+      return; }
     if(fl&&fl.src==="revolut"){ openSheet({title:fl.n,body:'<p class="lead">'+esc(dLabel(fl.d))+' · <b>'+esc(money(Math.abs(fl.v),2))+'</b></p><p class="muted">Viene de tu extracto de Revolut. Para cambiarla, impórtalo de nuevo.</p>'}); return; }
     var rec=fl&&fl.f, isNew=!rec, sel=rec?rec.c:null, out=rec?rec.v<0:false;
     var f=openSheet({title:isNew?"Apuntar inversión o ahorro":"Inversión o ahorro",saveLabel:isNew?"Añadir":"Guardar",
@@ -3014,6 +3020,21 @@ body.still .aura,body.still .aura *{animation:none!important}
     return "sin";
   }
   function gClassify(desc,type){ return ruleFor(desc,gKey(desc))||gSuggest(desc,type); }
+  /* Movimientos de la cuenta que son inversión, no gasto: los redondeos y compras de cripto (Revolut Digital Assets) van a
+     bitcoin solos; cualquier otro se puede marcar en su ficha («Es una inversión»), para ese movimiento (g.inv) o para el
+     comercio (state.gInvR[clave]). «no» lo desactiva. No cuentan como gasto: suman en «Inversión y ahorro» (gFlows). */
+  var INV_AUTO=/revolut digital assets|digital assets europe/i;
+  function cleanGInvR(o){ var out={}; if(o&&typeof o==="object") Object.keys(o).forEach(function(k){ var v=o[k]; if(k.length<=60&&(v==="no"||FCL[v])) out[k]=v; }); return out; }
+  function gInv(g){ if(g.inv==="no") return null; if(g.inv&&FCL[g.inv]) return g.inv;
+    var r=state.gInvR[gKey(g.desc)]; if(r==="no") return null; if(r) return r; return INV_AUTO.test(g.desc)?"btc":null; }
+  function gInvAmt(g){ return g.k==="out"?g.amt:-g.amt; }   // + metes (sale de la cuenta), − sacas (vuelve); en «excl» e «in» el importe va con su signo
+  function gFlows(m){   // por mes: un apunte por comercio y destino, con todos sus movimientos
+    var by={};
+    state.gastos.forEach(function(g){ if(g.d.slice(0,7)!==m) return; var c=gInv(g); if(!c) return; var k=gKey(g.desc)+"|"+c;
+      var x=by[k]=by[k]||{d:g.d,c:c,v:0,n:"",src:"cuenta",gs:[]}; x.v+=conv(gInvAmt(g),g.ccy==="USD"?"USD":"EUR")||0; if(g.d>x.d) x.d=g.d; x.gs.push(g); });
+    return Object.keys(by).map(function(k){ var x=by[k], auto=INV_AUTO.test(x.gs[0].desc);
+      x.n=(auto?"Redondeos y compras de cripto":gDesc(x.gs[0]))+(x.gs.length>1?" ("+x.gs.length+")":""); return x; }).filter(function(x){ return Math.abs(x.v)>=0.005; });
+  }
   function gCat(g){ if(g.cat&&gHas(g.cat)) return g.cat; if(g.k==="excl"&&!state.gRules[gKey(g.desc)]) return "excl"; return gClassify(g.desc,g.t); }
   function gSrc(g){ if(g.cat&&gHas(g.cat)) return "manual"; if(g.k==="excl") return "auto"; return ruleFor(g.desc,gKey(g.desc))?"rule":"auto"; }
   var OWN=/pocket|hucha|savings|ahorro|vault|caja fuerte|exchanged|cambiad[oa]|cambio a|cambio de|investment|inversi|trading|stocks|acciones|crypto|cripto|flexible|fondos|metals|metales/i;
@@ -3051,7 +3072,8 @@ body.still .aura,body.still .aura *{animation:none!important}
     .map(function(g){ var o={id:String(g.id||uid()).slice(0,140),d:g.d,desc:g.desc.slice(0,80),amt:+g.amt,ccy:/^[A-Z]{3}$/.test(g.ccy)?g.ccy:"EUR",t:str(g.t,20),k:g.k};
       if(typeof g.cat==="string"&&/^[a-z0-9_]{1,24}$/.test(g.cat)&&g.cat!=="otros"&&g.cat!=="sin") o.cat=g.cat;
       if(typeof g.n==="string"&&g.n.trim()) o.n=g.n.trim().slice(0,60);                       // nombre que le has puesto tú
-      if(typeof g.nt==="string"&&g.nt.trim()) o.nt=g.nt.trim().slice(0,200);                   // descripción: qué es (tóner, filtro de aceite…)
+      if(typeof g.nt==="string"&&g.nt.trim()) o.nt=g.nt.trim().slice(0,200);
+      if(g.inv==="no"||FCL[g.inv]) o.inv=g.inv;                                                 // inversión (destino) o «no» si no lo es                   // descripción: qué es (tóner, filtro de aceite…)
       if(g.k==="out"&&g.my!=null&&isFinite(g.my)&&+g.my>=0) o.my=Math.round(+g.my*100)/100;    // tu parte, si pagaste también por otros
       if(Array.isArray(g.tk)){ var tk=g.tk.filter(function(id,i,a){ return typeof id==="string"&&/^[a-z0-9]{6,30}$/.test(id)&&a.indexOf(id)===i; }).slice(0,10); if(tk.length) o.tk=tk; }   // fotos de tickets
       return o; }); }
@@ -3071,7 +3093,7 @@ body.still .aura,body.still .aura *{animation:none!important}
   function gVal(g){ var a=g.k==="out"&&g.my!=null?g.my:g.amt; return conv(g.k==="excl"?-a:a,g.ccy==="USD"?"USD":"EUR")||0; }   // en los movimientos excluidos se guardó el importe tal cual (negativo = salida)
   function gPending(){   // gastos sin clasificar, agrupados por comercio o persona
     var by={};
-    state.gastos.forEach(function(g){ if(g.k==="in"||g.k==="excl"||gCat(g)!=="sin") return; var k=gKey(g.desc)||g.desc;
+    state.gastos.forEach(function(g){ if(g.k==="in"||g.k==="excl"||gInv(g)||gCat(g)!=="sin") return; var k=gKey(g.desc)||g.desc;
       var o=by[k]||(by[k]={k:k,n:g.desc,list:[],v:0,last:""}); o.list.push(g); o.v+=gVal(g); if(g.d>o.last) o.last=g.d; });
     return Object.keys(by).map(function(k){return by[k]}).sort(function(a,z){return z.v-a.v});
   }
@@ -3280,7 +3302,7 @@ body.still .aura,body.still .aura *{animation:none!important}
   var gMonth=ym(), gFilter=null, gOpenCat=null, gOpenAll=false;   // gFilter: solo «excl» (movimientos que no cuentan); gOpenCat: categoría desplegada
   function gMonthData(m,upto){
     var out=0, inn=0, byC={}, byM={}, items=[], ex=[];
-    state.gastos.forEach(function(g){ if(g.d.slice(0,7)!==m||(upto&&+g.d.slice(8)>upto)) return; var c=gCat(g), v=gVal(g);
+    state.gastos.forEach(function(g){ if(g.d.slice(0,7)!==m||(upto&&+g.d.slice(8)>upto)||gInv(g)) return; var c=gCat(g), v=gVal(g);
       if(g.k==="in"){ inn+=v; return; } if(c==="excl"){ ex.push({g:g,c:"excl",v:Math.abs(v)}); return; }
       out+=v; byC[c]=(byC[c]||0)+v; var mk=gKey(g.desc)||g.desc; byM[mk]=byM[mk]||{n:g.desc,n1:gDesc(g),v:0,c:0}; byM[mk].v+=v; byM[mk].c++; items.push({g:g,c:c,v:v}); });
     return {out:out,inn:inn,byC:byC,byM:byM,items:items,ex:ex};
@@ -3349,7 +3371,7 @@ body.still .aura,body.still .aura *{animation:none!important}
   var gQ="", gAmt=0;
   function gSearch(){
     var q=gNorm(gQ), out=[];
-    state.gastos.forEach(function(g){ if(g.k==="in") return; var c=gCat(g); if(c==="excl") return;
+    state.gastos.forEach(function(g){ if(g.k==="in"||gInv(g)) return; var c=gCat(g); if(c==="excl") return;
       var txt=gDesc(g)+" "+g.desc+" "+(g.nt||"")+" "+gcat(c).n; if(q&&(" "+gNorm(txt)).indexOf(" "+q)<0&&gNorm(gDesc(g)+" "+g.desc+" "+(g.nt||"")).indexOf(q)<0) return;
       out.push({g:g,c:c,v:gVal(g)}); });
     return out.sort(function(a,b){ return a.g.d<b.g.d?1:a.g.d>b.g.d?-1:Math.abs(b.v)-Math.abs(a.v); });
@@ -3401,7 +3423,9 @@ body.still .aura,body.still .aura *{animation:none!important}
       '<div class="fl" id="g-cathost"><span>Categoría</span>'+pickerHTML(sel)+'</div>'+
       (k?'<label class="inline gremember"><input type="checkbox" id="g-all"'+(allOn?' checked':'')+'> <span>Usar esta categoría para '+(person?"esta persona":"este comercio")+' siempre'+(same?" ("+pl(same,"otro gasto","otros gastos")+" y los próximos)":"")+'</span></label>':'')+
       (autoEx?'<p class="muted">Parece un cambio de divisa o un traspaso a una hucha. Si es un gasto, elige su categoría.</p>':
-        '<button type="button" class="tlink" id="g-excl" style="font-size:var(--fs-base);text-align:left">'+(c==="excl"?"Volver a contarlo como gasto":"No es un gasto")+'</button>');
+        '<button type="button" class="tlink" id="g-excl" style="font-size:var(--fs-base);text-align:left">'+(c==="excl"?"Volver a contarlo como gasto":"No es un gasto")+'</button>')+
+      '<button type="button" class="tlink" id="g-inv" style="font-size:var(--fs-base);text-align:left">Es una inversión o ahorro</button>'+
+      '<div class="fl" id="g-invbox" hidden><span>¿A dónde va?</span><div class="gpick" role="radiogroup" aria-label="A dónde va">'+FCLS.map(function(x){ return '<button type="button" role="radio" data-fc="'+x.k+'" aria-checked="false">'+fChip(x.k,"sm")+'<span>'+esc(x.name)+'</span></button>'; }).join("")+'</div></div>';
     var f=openSheet({head:'<h2 id="sheetTitle"></h2>',body:body,
       onSave:function(fm){
         var nm=fm.querySelector("#g-name").value.trim().replace(/\s+/g," ").slice(0,60), a=null, day=null, nt=fm.querySelector("#g-note").value.trim().replace(/\s+/g," ").slice(0,200);
@@ -3438,6 +3462,10 @@ body.still .aura,body.still .aura *{animation:none!important}
       if(created){ var host=f.querySelector("#g-cathost"); host.innerHTML='<span>Categoría</span>'+pickerHTML(sel); wirePicker(host,onPick); }
     }
     wirePicker(f.querySelector("#g-cathost"),onPick);
+    f.querySelector("#g-inv").addEventListener("click",function(){ this.hidden=true; var b=f.querySelector("#g-invbox"); b.hidden=false; b.scrollIntoView({block:"nearest"}); });
+    f.querySelectorAll("#g-invbox [data-fc]").forEach(function(b){ b.addEventListener("click",function(){ var to=b.dataset.fc, all=f.querySelector("#g-all");
+      if(all&&all.checked&&k){ state.gInvR[k]=to; state.gastos.forEach(function(x){ if(gKey(x.desc)===k) delete x.inv; }); } else g.inv=to;
+      save(); sheet.close(); render(); }); });
     var ex=f.querySelector("#g-excl");
     if(ex) ex.addEventListener("click",function(){
       if(c==="excl"){ if(state.gRules[k]&&state.gRules[k].c==="excl") delete state.gRules[k]; delete g.cat; save(); sheet.close(); render(); return; }
@@ -3617,7 +3645,7 @@ body.still .aura,body.still .aura *{animation:none!important}
     el.querySelectorAll("[data-go]").forEach(function(b){ b.addEventListener("click",function(){ var t=$(b.dataset.go); if(t&&t.closest("[hidden]")) t=$("gEmpty"); if(t) t.scrollIntoView({behavior:"smooth",block:"start"}); }); });
     renderFlows(fl,inv,inc);
   }
-  var FSRC={revolut:"extracto de Revolut",cartera:"desde Cartera",manual:"a mano"};
+  var FSRC={revolut:"extracto de Revolut",cartera:"desde Cartera",manual:"a mano",cuenta:"de tu cuenta"};
   // «en ETFs», «en oro y bitcoin», «en acciones, ETFs y plata»: a dónde ha ido el dinero (o de dónde ha salido)
   function fDest(fl,max){
     var by={}; fl.forEach(function(x){ by[x.c]=(by[x.c]||0)+x.v; });
@@ -3685,7 +3713,7 @@ body.still .aura,body.still .aura *{animation:none!important}
   // gastos fijos: comercios que se repiten casi todos los meses con un importe parecido (suscripciones, alquiler, facturas…)
   function gFixed(m){
     var ms=[0,1,2,3].map(function(i){return addMonths(m,-i)}), by={};
-    state.gastos.forEach(function(g){ var mm=g.d.slice(0,7); if(ms.indexOf(mm)<0||g.k!=="out") return; var c=gCat(g); if(c==="excl") return;
+    state.gastos.forEach(function(g){ var mm=g.d.slice(0,7); if(ms.indexOf(mm)<0||g.k!=="out"||gInv(g)) return; var c=gCat(g); if(c==="excl") return;
       var k=gKey(g.desc)||g.desc, o=by[k]||(by[k]={n:gDesc(g),c:c,m:{},amts:[]}); o.m[mm]=(o.m[mm]||0)+gVal(g); o.amts.push(gVal(g)); if(g.n) o.n=g.n; });
     var out=[];
     Object.keys(by).forEach(function(k){ var o=by[k], months=Object.keys(o.m), per=o.amts.length/months.length;
@@ -4186,7 +4214,7 @@ body.still .aura,body.still .aura *{animation:none!important}
     function n2(v){ return v==null||!isFinite(v)?"":(Math.round(v*100)/100).toFixed(2).replace(".",","); }
     var T={out:"Gasto",in:"Entrada",excl:"No cuenta"}, rows=[["Fecha","Nombre","Concepto del extracto","Descripción","Categoría","Tipo","Importe","Tu parte","Moneda","Fotos","Origen"]];
     state.gastos.slice().sort(function(a,b){ return a.d<b.d?-1:a.d>b.d?1:0; }).forEach(function(g){ var c=gCat(g), man=gManual(g);
-      rows.push([g.d,gDesc(g),man?"":g.desc,g.nt||"",g.k==="in"?"":gcat(c).n,c==="excl"?"No cuenta":T[g.k]||"",n2(g.k==="excl"?-g.amt:g.amt),g.k==="out"&&g.my!=null?n2(g.my):"",g.ccy==="USD"?"USD":"EUR",tkIds(g).length||"",man?"A mano":"Revolut"]); });
+      rows.push([g.d,gDesc(g),man?"":g.desc,g.nt||"",g.k==="in"||gInv(g)?"":gcat(c).n,gInv(g)?"Inversión: "+FCL[gInv(g)].name:c==="excl"?"No cuenta":T[g.k]||"",n2(g.k==="excl"?-g.amt:g.amt),g.k==="out"&&g.my!=null?n2(g.my):"",g.ccy==="USD"?"USD":"EUR",tkIds(g).length||"",man?"A mano":"Revolut"]); });
     return "\ufeff"+rows.map(function(r){ return r.map(q).join(";"); }).join("\r\n")+"\r\n";
   }
   $("csvBtn").addEventListener("click",function(){
@@ -4197,7 +4225,7 @@ body.still .aura,body.still .aura *{animation:none!important}
   });
   // sustituye los datos de este móvil por los de la copia (ya descifrada)
   function applyBackup(d,tickets){
-    state.q={spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}; state.fiatCur="EUR"; state.aOrder=[]; state.days={}; state.pos=[]; state.tx=[]; state.cost={}; state.imp=null; state.gastos=[]; state.gRules={}; state.gImp=null; state.gCats=[]; state.banks=[]; state.gBud={}; state.target={}; state.gLim=0; state.gLimM={}; state.flows=[]; state.fold={};
+    state.q={spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}; state.fiatCur="EUR"; state.aOrder=[]; state.days={}; state.pos=[]; state.tx=[]; state.cost={}; state.imp=null; state.gastos=[]; state.gRules={}; state.gInvR={}; state.gImp=null; state.gCats=[]; state.banks=[]; state.gBud={}; state.target={}; state.gLim=0; state.gLimM={}; state.flows=[]; state.fold={};
     stocks={}; metaTried={}; applySaved(d); if(themeOk(state.theme)) put(TH_LS,state.theme); themeApply(); save(); lastVals={}; render(); loadStocks(); loadEU();
     backupMsg("Importando…");
     return tkImport(tickets).then(function(nt){ save(); render();

@@ -157,7 +157,7 @@
     return out;
   }
   function monthFlows(m){   // todo lo aportado o sacado en el mes, en la moneda elegida
-    var out=state.flows.filter(function(f){return f.d.slice(0,7)===m}).map(function(f){ return {d:f.d,c:f.c,v:conv(f.v,"EUR")||0,n:f.n,src:f.src,f:f}; }).concat(txFlows(m));
+    var out=state.flows.filter(function(f){return f.d.slice(0,7)===m}).map(function(f){ return {d:f.d,c:f.c,v:conv(f.v,"EUR")||0,n:f.n,src:f.src,f:f}; }).concat(txFlows(m),gFlows(m));
     return out.sort(function(a,z){ return a.d<z.d?1:a.d>z.d?-1:0; });
   }
   function addFlow(o){ o.id="f"+uid(); state.flows.push(o); }
@@ -183,6 +183,12 @@
   function posEur(p,q){ var qt=quoteOf(p.sym); if(qt&&qt.price>0) return eur(qt.price*q,"USD"); if(p.avg>0) return eur(p.avg*q,p.ccy||"USD"); return null; }
   // apuntar o cambiar una aportación a mano
   function openFlow(fl){
+    if(fl&&fl.src==="cuenta"){ var gs=fl.gs.slice().sort(function(a,b){ return a.d<b.d?1:-1; }), key=gKey(gs[0].desc);
+      var f0=openSheet({title:fl.n.replace(/ \(\d+\)$/,""),body:'<p class="lead">'+esc(FCL[fl.c].name)+' · <b>'+esc(signed(fl.v,2))+'</b> · '+esc(pl(gs.length,"movimiento","movimientos"))+'</p>'+
+        '<ul class="flist">'+gs.slice(0,60).map(function(g){ return '<li><div class="frow"><span class="info"><span class="n">'+esc(dLabel(g.d,true))+'</span></span><span class="a">'+esc(money(conv(gInvAmt(g),g.ccy==="USD"?"USD":"EUR"),2))+'</span></div></li>'; }).join("")+'</ul>'+
+        '<button type="button" class="tlink" id="fl-noinv" style="font-size:var(--fs-base);text-align:left">No es una inversión</button>'});
+      f0.querySelector("#fl-noinv").addEventListener("click",function(){ state.gInvR[key]="no"; gs.forEach(function(g){ delete g.inv; }); save(); sheet.close(); render(); });
+      return; }
     if(fl&&fl.src==="revolut"){ openSheet({title:fl.n,body:'<p class="lead">'+esc(dLabel(fl.d))+' · <b>'+esc(money(Math.abs(fl.v),2))+'</b></p><p class="muted">Viene de tu extracto de Revolut. Para cambiarla, impórtalo de nuevo.</p>'}); return; }
     var rec=fl&&fl.f, isNew=!rec, sel=rec?rec.c:null, out=rec?rec.v<0:false;
     var f=openSheet({title:isNew?"Apuntar inversión o ahorro":"Inversión o ahorro",saveLabel:isNew?"Añadir":"Guardar",

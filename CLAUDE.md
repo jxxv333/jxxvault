@@ -29,7 +29,7 @@ Si algo nuevo choca con estas reglas, se avisa antes de hacerlo.
 - **Acciones de EE. UU. en la APK sin clave de Finnhub:** `usSrc()` devuelve `"fh"` (Finnhub, si hay clave), `"yh"` (Yahoo, en la APK) o `""`. Con Yahoo: cotizaciones de todas las posiciones en una llamada (`yahooQuotes()`, `/v7/finance/quote`), buscador (`/v1/finance/search`) y nombre, tipo y sector (`quoteSummary` con `assetProfile`; `sectorOf()` entiende los sectores de Yahoo). La clave de Finnhub es opcional en la APK.
 - **En la web** se siguen usando `repoFetch()` (`data/*.json`) y la rama `datos`; ya no se actualizan, porque los robots de `.github/workflows` eran de GitHub Actions.
 - **Huella nativa:** se guarda un secreto en el almacén seguro de Android con `accessControl` biométrico; solo sale tras verificar la huella y con él se cifra una copia de la clave de datos (`REC.b`, modo `native`).
-- **Versión:** `android/app/build.gradle` usa `BITBUCKET_BUILD_NUMBER` como `versionCode` y `scripts/web.mjs` la escribe en `#appVer`. Al compilar a mano hay que pasar el siguiente número (mira el último `versionCode` en el historial: la versión 29, de noviembre de 2026, añadió la descripción de cada gasto y una categoría por compra en tiendas de todo (la 28: buscador, CSV, avisos, bloqueo, fondo quieto y `src/`); del 14 se saltó al 20 a petición). Nunca repetir ni bajar el número.
+- **Versión:** `android/app/build.gradle` usa `BITBUCKET_BUILD_NUMBER` como `versionCode` y `scripts/web.mjs` la escribe en `#appVer`. Al compilar a mano hay que pasar el siguiente número (mira el último `versionCode` en el historial: la versión 30, de noviembre de 2026, cuenta los redondeos a bitcoin como inversión (la 29: descripción de cada gasto y una categoría por compra; la 28: buscador, CSV, avisos, bloqueo, fondo quieto y `src/`); del 14 se saltó al 20 a petición). Nunca repetir ni bajar el número.
 - **Firma:** `firma/jxxvault.p12`, con la contraseña en la variable segura de Pipelines `JXX_KEYSTORE_PASSWORD`. Sin ella, el pipeline falla a propósito.
 
 ## Datos que guarda la app (todo en `state`, cifrado, y en la copia de seguridad)
@@ -39,7 +39,8 @@ Campos añadidos con el tiempo (las copias antiguas siguen funcionando porque to
 - `lockAfter`: tiempo para el bloqueo automático en ms (`LOCK_OPTS`: 0 «al salir», 1, 5 o 15 min; 5 por defecto).
 - `nBk`, `nExt`: avisos activados (copia de seguridad, extracto del día 1).
 - `banks`: cuentas de Efectivo `{id, name, amount, cur}`; `q.fiat`/`fiatCur` guardan la suma para versiones anteriores.
-- En cada gasto: `n` (nombre que le pone la persona; `desc` es el del extracto y sirve para reconocer el comercio), `nt` (descripción: qué es, hasta 200 letras; sale en la lista, en el panel de la categoría en su propia línea, en el buscador y en el CSV), `my` (su parte del importe, si pagó también por otros) `t: "MANUAL"` para los apuntados a mano (id `m…`) y `tk`: ids de sus fotos de tickets (máx. 10; ver «Fotos de tickets»).
+- En cada gasto: `n` (nombre que le pone la persona; `desc` es el del extracto y sirve para reconocer el comercio), `nt` (descripción: qué es, hasta 200 letras; sale en la lista, en el panel de la categoría en su propia línea, en el buscador y en el CSV), `inv` (destino si ese movimiento es inversión, o `"no"`), `my` (su parte del importe, si pagó también por otros) `t: "MANUAL"` para los apuntados a mano (id `m…`) y `tk`: ids de sus fotos de tickets (máx. 10; ver «Fotos de tickets»).
+- `gInvR`: comercios cuyos movimientos son inversión (`{clave: "btc"}`) o que no lo son aunque lo parezcan (`"no"`).
 - `gBud`: presupuesto mensual por categoría, en euros.
 - `gLim`: límite de gasto mensual general (euros, 0 = sin límite) y `gLimM`: límite de un mes concreto (`{"2026-11": 800}`), que manda sobre el general. La barra de Gastos se mide contra `gLimFor(mes)`; lo pasado a Revolut solo se muestra como un dato.
 - En cada categoría de gastos (`gCats`): `i`, la clave de su icono (`GICONS`). Sin `i`, `gIcon()` usa el de la categoría por defecto o lo adivina por el nombre (`GGUESS`).
@@ -95,6 +96,8 @@ Arriba, el escenario: con límite, «Te quedan» (o «Te has pasado») con la ba
 
 **Categoría de un gasto:** en la ficha, la casilla «Usar esta categoría para este comercio siempre» guarda una regla (`gRules[gKey(desc)]`) para todos sus gastos; desmarcada, la categoría es solo de ese gasto (`g.cat`, que manda sobre la regla). Viene **desmarcada** en las tiendas donde se compra de todo (`MULTI`: Amazon, AliExpress, Temu, PayPal…) y cuando el comercio ya tiene gastos en categorías distintas; así dos compras de Amazon pueden ir cada una a su categoría.
 
+**Inversión desde la cuenta:** algunos movimientos de la cuenta no son gasto sino inversión. Los redondeos y compras de cripto («Transfer to Revolut Digital Assets…», `INV_AUTO`) van solos a **bitcoin**; cualquier otro se marca en su ficha con «Es una inversión o ahorro» y el destino (para ese movimiento, `g.inv`, o con la casilla «siempre» para el comercio, `gInvR`). `gInv(g)` dice a dónde va. Esos movimientos no salen en los gastos (ni en «no cuentan como gasto», el buscador, los fijos o «sin clasificar»): `gFlows(m)` los suma en «Inversión y ahorro» en **un apunte por comercio y mes** («Redondeos y compras de cripto (23)»), con origen «de tu cuenta»; su ficha enseña los movimientos y «No es una inversión» (`gInvR[clave]="no"`).
+
 **Extracto de Revolut** (`parseCuenta()`): se ignoran los movimientos cancelados, revertidos o fallidos. De las huchas (columna *Product* «Savings», pockets) solo cuentan los **pagos con tarjeta y sus devoluciones** (se puede pagar con el dinero de una hucha); los traspasos entre la cuenta y las huchas no son gasto (en la cuenta los marca `OWN` como «no cuenta»). El id de cada movimiento es fecha de inicio|concepto|importe, así que volver a importar el mismo extracto solo añade lo que falte.
 
 ## Estilo visual y textos
@@ -127,7 +130,7 @@ Se edita en `src/` y se ejecuta `npm run build`; `npm run web`, `sync` y `apk` l
 `tests/run.mjs` comprueba que `index.html` está al día, prepara `www/`, levanta un servidor local y ejecuta cada `tests/*.test.cjs` en Chromium con Playwright (uno solo: `npm test -- copia`). Si falta Playwright: `npm i -D playwright && npx playwright install chromium`. Las ayudas están en `tests/lib.cjs`: entrar (`login`, con `demo:true` importa unos datos **inventados** que genera `demo()`, con fechas relativas a hoy), Ajustes, pestañas y la APK simulada (`nativeMock`). **Nunca se meten datos de verdad en las pruebas.**
 - `pantalla`: 360 y 412 px, cuatro pestañas, sin desplazamiento lateral, cabecera y «Tu mes» caben.
 - `ajustes`: logo y engranaje, valores, hojas y Temas encima, bloqueo, fondo quieto, punto de la copia.
-- `gastos`: buscador, filtro por importe y CSV.
+- `gastos`: buscador, filtro por importe, descripción, categoría por compra (Amazon), redondeos a bitcoin como inversión y CSV.
 - `copia`: copia cifrada (no se lee nada, se abre fuera con `bkdec.cjs`, otro móvil con otra contraseña, foto del ticket, archivo dañado).
 - `apk`: «atrás», Compartir, avisos (permiso, sin datos personales) y bloqueo al volver.
 - `temas`: tema guardado para el acceso, fondo quieto o en movimiento.

@@ -142,7 +142,7 @@
     el.querySelectorAll("[data-go]").forEach(function(b){ b.addEventListener("click",function(){ var t=$(b.dataset.go); if(t&&t.closest("[hidden]")) t=$("gEmpty"); if(t) t.scrollIntoView({behavior:"smooth",block:"start"}); }); });
     renderFlows(fl,inv,inc);
   }
-  var FSRC={revolut:"extracto de Revolut",cartera:"desde Cartera",manual:"a mano"};
+  var FSRC={revolut:"extracto de Revolut",cartera:"desde Cartera",manual:"a mano",cuenta:"de tu cuenta"};
   // «en ETFs», «en oro y bitcoin», «en acciones, ETFs y plata»: a dónde ha ido el dinero (o de dónde ha salido)
   function fDest(fl,max){
     var by={}; fl.forEach(function(x){ by[x.c]=(by[x.c]||0)+x.v; });
@@ -210,7 +210,7 @@
   // gastos fijos: comercios que se repiten casi todos los meses con un importe parecido (suscripciones, alquiler, facturas…)
   function gFixed(m){
     var ms=[0,1,2,3].map(function(i){return addMonths(m,-i)}), by={};
-    state.gastos.forEach(function(g){ var mm=g.d.slice(0,7); if(ms.indexOf(mm)<0||g.k!=="out") return; var c=gCat(g); if(c==="excl") return;
+    state.gastos.forEach(function(g){ var mm=g.d.slice(0,7); if(ms.indexOf(mm)<0||g.k!=="out"||gInv(g)) return; var c=gCat(g); if(c==="excl") return;
       var k=gKey(g.desc)||g.desc, o=by[k]||(by[k]={n:gDesc(g),c:c,m:{},amts:[]}); o.m[mm]=(o.m[mm]||0)+gVal(g); o.amts.push(gVal(g)); if(g.n) o.n=g.n; });
     var out=[];
     Object.keys(by).forEach(function(k){ var o=by[k], months=Object.keys(o.m), per=o.amts.length/months.length;

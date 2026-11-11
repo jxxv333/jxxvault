@@ -33,11 +33,28 @@ const { ok, browser, page, login, tab, settings, done } = require("./lib.cjs");
   await p.fill("#gQ", ""); await p.waitForTimeout(300);
   await p.locator("#gList .grow", { hasText: "Tóner" }).click(); await p.waitForTimeout(250);
   ok(await p.inputValue("#g-note") === "Tóner impresora", "la descripción se guarda"); await p.click("#sheet [data-x]"); await p.waitForTimeout(200);
+  // redondeos a bitcoin: fuera de los gastos, dentro de «Inversión y ahorro»
+  const inList = async () => p.evaluate(() => /Revolut Digital/.test(document.getElementById("gList").innerText));
+  let shown = await inList();
+  if (await p.isVisible("#gExcl")) { await p.click("#gExcl"); await p.waitForTimeout(250); shown = shown || await inList(); await p.click("#gClear"); await p.waitForTimeout(250); }
+  ok(!shown, "los redondeos no salen como gasto ni en «no cuentan como gasto»");
+  const fl = await p.evaluate(() => [...document.querySelectorAll("#iBody .frow")].map((b) => b.innerText.replace(/\s+/g, " ")));
+  ok(fl.some((t) => /Redondeos y compras de cripto \(4\).*2,43/.test(t)), "en «Inversión y ahorro»: " + fl.join(" | "));
+  ok(/bitcoin/i.test(await p.textContent("#iBody .mcap")), "«en bitcoin»");
+  await p.locator("#iBody .frow", { hasText: "Redondeos" }).click(); await p.waitForTimeout(250);
+  ok(await p.locator("#sheet .flist li").count() === 4, "su ficha enseña los 4 movimientos");
+  await p.click("#fl-noinv"); await p.waitForTimeout(300);
+  ok(!(await p.locator("#iBody .frow", { hasText: "Redondeos" }).count()), "«No es una inversión» los quita");
+  // cualquier movimiento se puede marcar como inversión
+  await p.locator("#gList .grow", { hasText: "Cine Central" }).click(); await p.waitForTimeout(250);
+  await p.click("#g-inv"); await p.click('#g-invbox [data-fc="etf"]'); await p.waitForTimeout(300);
+  ok(!(await p.locator("#gList .grow", { hasText: "Cine Central" }).count()) && await p.locator("#iBody .frow", { hasText: "Cine Central" }).count() === 1, "«Es una inversión» lo pasa a Inversión y ahorro");
   await settings(p);
   const [d] = await Promise.all([p.waitForEvent("download"), p.click("#csvBtn")]);
   const csv = fs.readFileSync(await d.path(), "utf8"), lines = csv.split("\r\n").filter(Boolean);
-  ok(csv.charCodeAt(0) === 0xfeff && lines[0].slice(1).startsWith("Fecha;Nombre;") && lines.length === 39, `CSV para Excel: ${lines.length - 1} movimientos`);
+  ok(csv.charCodeAt(0) === 0xfeff && lines[0].slice(1).startsWith("Fecha;Nombre;") && lines.length === 43, `CSV para Excel: ${lines.length - 1} movimientos`);
   ok(lines.some((l) => /;Librería Luna;.*;Gasto;\d+,\d\d;/.test(l)), "CSV con coma decimal y la categoría");
   ok(lines.some((l) => /;Amazon;Amazon;Tóner impresora;/.test(l)), "CSV con la descripción");
+  ok(lines.some((l) => /;Cine Central;.*;Inversión: ETFs;/.test(l)), "CSV: lo marcado como inversión dice a dónde va");
   await done(b, [p]);
 })();
