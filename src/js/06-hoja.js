@@ -9,6 +9,27 @@
         seg.dataset[attr]=b.dataset.v; seg.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",String(x===b))}); seg.dispatchEvent(new Event("change")); }) });
     });
   }
+  /* Cantidad en su unidad (BTC, g, participaciones) o en dinero: un selector dentro del campo. En dinero, la cantidad se calcula
+     con el precio de ahora (price(): precio de una unidad en la moneda elegida) y se enseña debajo; se guarda siempre la cantidad. */
+  function qtyMoney(inp,unit,price,dec){
+    var fld=inp.closest(".field"), lab=document.querySelector('label[for="'+inp.id+'"]')||inp.closest("label"), labT=lab&&lab.firstChild&&lab.firstChild.nodeType===3?lab.firstChild:null, lab0=labT?labT.textContent:"", u=fld.querySelector(".unit"), seg=document.createElement("div"), hint=document.createElement("span"), mode="u", cur=state.cur==="USD"?"$":"€";
+    function fm(v){ return new Intl.NumberFormat("es-ES",{style:"currency",currency:state.cur,minimumFractionDigits:2,maximumFractionDigits:2}).format(v); }
+    seg.className="seg qm"; seg.setAttribute("role","group"); seg.setAttribute("aria-label","Escribir en");
+    seg.innerHTML='<button type="button" data-v="u" aria-pressed="true">'+esc(unit)+'</button><button type="button" data-v="m" aria-pressed="false">'+cur+'</button>';
+    if(u) u.replaceWith(seg); else fld.appendChild(seg);
+    hint.className="hintline"; hint.style.margin="0"; fld.after(hint);
+    function px(){ var p=price(); return p>0?p:null; }
+    function upd(){ var n=parseNum(inp.value), p=px(); hint.textContent="";
+      if(n!==null&&isFinite(n)&&n>0&&p) hint.textContent=mode==="m"?"≈ "+num(n/p,dec)+" "+unit+" al precio de ahora":"≈ "+fm(n*p)+" al precio de ahora"; }
+    seg.querySelectorAll("button").forEach(function(b){ b.addEventListener("click",function(){
+      var to=b.dataset.v, p=px(); if(to===mode) return;
+      if(to==="m"&&!p){ hint.textContent="Sin precio ahora mismo: escribe la cantidad."; return; }
+      var n=parseNum(inp.value); if(n!==null&&isFinite(n)&&p) inp.value=to==="m"?fmtIn(Math.round(n*p*100)/100,2):fmtIn(Math.round(n/p*Math.pow(10,dec))/Math.pow(10,dec));
+      mode=to; seg.querySelectorAll("button").forEach(function(x){ x.setAttribute("aria-pressed",String(x===b)); });
+      if(labT) labT.textContent=mode==="m"?"Lo que vale ahora, en "+(cur==="$"?"dólares":"euros"):lab0; upd(); }); });
+    inp.addEventListener("input",upd); upd();
+    return { get:function(){ var n=parseNum(inp.value); if(n===null||!isFinite(n)||mode==="u") return n; var p=px(); return p?n/p:NaN; }, mode:function(){ return mode; } };
+  }
   // openSheet({title|head, body, onSave(f)→mensaje de error, onSaveAsync(f)→Promise(mensaje), onDelete, saveLabel, delAsk})
   function openSheet(o,body,onSave,onDelete){
     if(typeof o==="string") o={title:o,body:body,onSave:onSave,onDelete:onDelete};
@@ -49,7 +70,7 @@
       '<div class="fl"><span>Tipo</span><div class="seg" data-k="'+p.kind+'" role="group" aria-label="Tipo"><button type="button" data-v="stock" aria-pressed="'+(p.kind==="stock")+'">Acción</button><button type="button" data-v="etf" aria-pressed="'+(p.kind==="etf")+'">ETF</button></div></div>';
     var f=openSheet({head:head,body:body,
       onSave:function(f){
-        var n=parseNum(f.querySelector("#e-q").value), a=parseNum(f.querySelector("#e-avg").value);
+        var n=qm2.get(), a=parseNum(f.querySelector("#e-avg").value);
         if(n===null||!isFinite(n)||n<=0) return "Escribe cuántas tienes, por ejemplo 10 o 2,5.";
         if(a!==null&&(!isFinite(a)||a<=0)) return "El precio medio debe ser un número mayor que 0, o déjalo vacío.";
         n=Math.round(n*1e6)/1e6;
@@ -61,8 +82,9 @@
       delAsk:"¿Quitar "+p.sym+" de tu cartera?"});
     f.querySelector(".lg").replaceWith(logoNode(p,true));
     f.querySelector("#sheetTitle").textContent=p.name||p.sym;
-    mountChart(f.querySelector("#cchart"),function(r){return posSeries(p,r)},{color:p.kind==="etf"?"--c-etf":"--c-stock",title:"Evolución del precio de "+(p.name||p.sym)});
+    mountChart(f.querySelector("#cchart"),function(r){return posSeries(p,r)},{key:"pos:"+p.sym,color:p.kind==="etf"?"--c-etf":"--c-stock",title:"Evolución del precio de "+(p.name||p.sym)});
     f.querySelector("#e-q").value=fmtIn(p.q); f.querySelector("#e-avg").value=p.avg?fmtIn(p.avg,p.avg<10?4:2):"";
+    var qm2=qtyMoney(f.querySelector("#e-q"),p.kind==="etf"?"Part.":"Acc.",function(){ var x=book().items.filter(function(y){ return y.type==="pos"&&y.p===p; })[0]; return x&&x.price; },6);
   }
 
   /* añadir: buscador por nombre o símbolo */
@@ -168,7 +190,7 @@
       '<div class="fl"><label for="c-q">Cantidad ('+a.unitLabel+')</label><div class="field"><input id="c-q" inputmode="decimal" autocomplete="off"><span class="unit">'+a.unit+'</span></div></div>'+
       '<div class="fl"><label for="c-cost">Lo que pagaste en total (opcional)</label><div class="inline"><div class="field"><input id="c-cost" inputmode="decimal" autocomplete="off" placeholder="Para ver la ganancia"></div>'+curSeg(cst?cst.cur:"EUR")+'</div></div>';
     var f=openSheet({head:head,body:body,onSave:function(f){
-      var n=parseNum(f.querySelector("#c-q").value), co=parseNum(f.querySelector("#c-cost").value);
+      var n=qm.get(), co=parseNum(f.querySelector("#c-cost").value);
       if(n===null) n=0; if(!isFinite(n)||n<0) return "Escribe un número igual o mayor que 0, por ejemplo 12,5.";
       if(co!==null&&(!isFinite(co)||co<0)) return "Escribe lo que pagaste, por ejemplo 1.250, o déjalo vacío.";
       var oldQ=state.q[k]||0; state.q[k]=Math.round(n*1e8)/1e8;
@@ -176,7 +198,8 @@
       if(co) state.cost[k]={v:Math.round(co*100)/100,cur:f.querySelector(".seg[data-cur]").dataset.cur}; else delete state.cost[k];
       save(); }});
     f.querySelector("#c-q").value=state.q[k]?fmtIn(state.q[k]):""; f.querySelector("#c-cost").value=cst?fmtIn(cst.v,2):"";
-    mountChart(f.querySelector("#cchart"),function(r){return coinSeries(k,r)},{color:a.c,title:"Evolución del precio de "+a.name,
+    var qm=qtyMoney(f.querySelector("#c-q"),a.unit,function(){ var pu=coinUSD(k); return pu==null?null:conv(pu,"USD"); },a.grams?2:8);
+    mountChart(f.querySelector("#cchart"),function(r){return coinSeries(k,r)},{key:k,color:a.c,title:"Evolución del precio de "+a.name,
       fmt:function(v){return money(v,a.grams?2:(v>=1000?0:2))+(a.grams?" /g":"")}});
   }
   function openBank(bk){

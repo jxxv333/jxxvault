@@ -305,6 +305,9 @@ dialog.thv::backdrop{background:var(--bg)}
 /* acciones y ETFs */
 .panel{padding:0 12px 14px;display:flex;flex-direction:column;gap:10px}
 .ptools{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.field .seg.qm{margin:0 -6px 0 6px;padding:2px}
+.field .seg.qm button{height:30px;min-width:0;padding:0 11px;font-size:var(--fs-sm)}
+.ptools{flex-wrap:wrap;row-gap:6px}
 .ptools .seg button{height:28px;font-size:var(--fs-sm);min-width:0;padding:0 10px}
 .subs{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--raise)}
 .subs>li+li{border-top:1px solid var(--line)}

@@ -29,7 +29,7 @@ Si algo nuevo choca con estas reglas, se avisa antes de hacerlo.
 - **Acciones de EE. UU. en la APK sin clave de Finnhub:** `usSrc()` devuelve `"fh"` (Finnhub, si hay clave), `"yh"` (Yahoo, en la APK) o `""`. Con Yahoo: cotizaciones de todas las posiciones en una llamada (`yahooQuotes()`, `/v7/finance/quote`), buscador (`/v1/finance/search`) y nombre, tipo y sector (`quoteSummary` con `assetProfile`; `sectorOf()` entiende los sectores de Yahoo). La clave de Finnhub es opcional en la APK.
 - **En la web** se siguen usando `repoFetch()` (`data/*.json`) y la rama `datos`; ya no se actualizan, porque los robots de `.github/workflows` eran de GitHub Actions.
 - **Huella nativa:** se guarda un secreto en el almacén seguro de Android con `accessControl` biométrico; solo sale tras verificar la huella y con él se cifra una copia de la clave de datos (`REC.b`, modo `native`).
-- **Versión:** `android/app/build.gradle` usa `BITBUCKET_BUILD_NUMBER` como `versionCode` y `scripts/web.mjs` la escribe en `#appVer`. Al compilar a mano hay que pasar el siguiente número (mira el último `versionCode` en el historial: la versión 30, de noviembre de 2026, cuenta los redondeos a bitcoin como inversión (la 29: descripción de cada gasto y una categoría por compra; la 28: buscador, CSV, avisos, bloqueo, fondo quieto y `src/`); del 14 se saltó al 20 a petición). Nunca repetir ni bajar el número.
+- **Versión:** `android/app/build.gradle` usa `BITBUCKET_BUILD_NUMBER` como `versionCode` y `scripts/web.mjs` la escribe en `#appVer`. Al compilar a mano hay que pasar el siguiente número (mira el último `versionCode` en el historial: la versión 31, de noviembre de 2026, deja apuntar cada activo en euros y elegir el periodo de rentabilidad de cada uno (la 30: redondeos a bitcoin como inversión; la 29: descripción de cada gasto y una categoría por compra; la 28: buscador, CSV, avisos, bloqueo, fondo quieto y `src/`); del 14 se saltó al 20 a petición). Nunca repetir ni bajar el número.
 - **Firma:** `firma/jxxvault.p12`, con la contraseña en la variable segura de Pipelines `JXX_KEYSTORE_PASSWORD`. Sin ella, el pipeline falla a propósito.
 
 ## Datos que guarda la app (todo en `state`, cifrado, y en la copia de seguridad)
@@ -47,8 +47,14 @@ Campos añadidos con el tiempo (las copias antiguas siguen funcionando porque to
 - `flows`: aportaciones a inversión y ahorro `{id, d, c, v, n, src, s}`; `c` es el destino (`stock`, `etf`, `gold`, `silver`, `btc`, `fiat`, `otro`), `v` en euros (+ metes, − sacas), `src` `"cartera"` (la app preguntó al cambiar una cantidad en Cartera, `askFlow()`) o `"manual"`. Las compras y ventas del extracto de Revolut no se guardan aquí: se calculan con `txFlows()`; al importar el extracto se borran las de Cartera con símbolo en esas fechas para no contarlas dos veces.
 - `mOrder`: orden de las tarjetas de Mi mes (`mes`, `inv`, `gastos`); se cambia manteniendo pulsada la tarjeta, en cualquier parte que no sea un botón o una fila (`wireMCards()`, que usa `wireReorder()` con un asa). Mientras esperas, la tarjeta se encoge un poco (`.holding`); al arrastrar, el trabajo se hace una vez por fotograma (`drag.dirty`) y la posición base solo se mide cuando cambia el orden (`measure()`), y `body.drag-now` impide seleccionar texto.
 - `fold`: tarjetas minimizadas (`{clave: true}`; la clave es el `id` de la tarjeta o su título). Lo gestiona `foldAll()`: toda `.card` con `.card-h` o un `<h2>` al principio se puede minimizar tocando el título o la flecha, y `.fsum` es el resumen que se ve al minimizarla.
+- `rng`: periodo de rentabilidad elegido para cada activo (`{btc:"180", spx:"365", "pos:VUAA":"30"}`, ver «Cartera»). `pview` (vista de las posiciones en Acciones y ETFs) admite también `"30"`, `"180"` y `"365"`.
 - `target`: reparto objetivo en % por tipo de activo (suma 100; sin la fianza).
 - `theme`: tema del fondo (ver «Temas»).
+
+## Cartera: cantidad en euros y rentabilidad por periodo
+
+- **En euros o en su unidad:** en la ficha de bitcoin, oro, plata y cada acción o ETF, el campo de la cantidad lleva un selector (`qtyMoney()`: `BTC | €`, `g | €`, `Part. | €`). En euros, la cantidad se calcula con el precio de ahora y se enseña debajo («≈ 0,0216 BTC al precio de ahora»); se guarda siempre la cantidad. Sin precio, solo se puede escribir la cantidad.
+- **Periodos** (`CRANGES`): 1D, 1S, 1M, 3M, 6M, 1A. Cada gráfico de un activo (`mountChart()` con `o.key`: la clave del activo, `"spx"` para Acciones y ETFs, `"pos:SÍMBOLO"` para una posición) **recuerda el periodo elegido** en `state.rng`, y la píldora de su fila enseña la rentabilidad de ese periodo («+25,0 % 6M»; sin elegir, la de 24 h o la de hoy). `rangeRet()` la calcula con el primer y el último punto de la serie (precio de entonces y de ahora, con la cantidad que tienes hoy) y la guarda 30 min. Dentro de Acciones y ETFs, el selector Total · Hoy · 1M · 6M · 1A cambia lo que enseña cada posición. CoinGecko da como mucho un año de histórico.
 
 ## Fotos de tickets
 
@@ -134,6 +140,7 @@ Se edita en `src/` y se ejecuta `npm run build`; `npm run web`, `sync` y `apk` l
 - `copia`: copia cifrada (no se lee nada, se abre fuera con `bkdec.cjs`, otro móvil con otra contraseña, foto del ticket, archivo dañado).
 - `apk`: «atrás», Compartir, avisos (permiso, sin datos personales) y bloqueo al volver.
 - `temas`: tema guardado para el acceso, fondo quieto o en movimiento.
+- `cartera`: cantidad en euros (bitcoin y posiciones) y periodo de rentabilidad por activo, con los precios de CoinGecko simulados (`page.route`).
 
 Cada cambio nuevo debería venir con su prueba (o con su línea en una de estas).
 

@@ -64,7 +64,7 @@
           '<div class="panel" id="f-spx" hidden>'+
             '<div class="bchart" id="bchart"></div>'+
             '<div class="ptools"><span class="muted" id="pcount"></span><div class="seg" id="pview" role="group" aria-label="Rentabilidad que se muestra">'+
-              '<button type="button" data-v="total">Total</button><button type="button" data-v="day">Hoy</button></div></div>'+
+              '<button type="button" data-v="total">Total</button><button type="button" data-v="day">Hoy</button><button type="button" data-v="30">1M</button><button type="button" data-v="180">6M</button><button type="button" data-v="365">1A</button></div></div>'+
             '<ul class="subs" aria-label="Acciones y ETFs"></ul>'+
             '<div class="keybox" hidden><p>Para ver el precio de tus acciones de EE. UU. falta la <b>clave gratuita de Finnhub</b>. Solo se pone una vez.</p>'+
               '<div class="actions" style="justify-content:flex-start"><button type="button" class="btn primary" data-key>Poner la clave</button></div></div>'+
@@ -102,7 +102,7 @@
   function togglePanel(){
     var open=openKey!=="spx", li=$("a-spx");
     openKey=open?"spx":null; $("f-spx").hidden=!open; li.querySelector(".row").setAttribute("aria-expanded",String(open));
-    if(open){ renderPanel(book()); loadStocks(); mountChart($("bchart"),basketSeries,{color:"--c-stock",title:"Evolución del valor de tus acciones y ETFs"}); }
+    if(open){ renderPanel(book()); loadStocks(); mountChart($("bchart"),basketSeries,{key:"spx",color:"--c-stock",title:"Evolución del valor de tus acciones y ETFs"}); }
   }
   function closeEdit(){ if(openKey==="spx") togglePanel(); }
   var fiatOpen=false;
@@ -141,7 +141,7 @@
     else sub.innerHTML='<span>'+n+(n===1?" posición":" posiciones")+'</span>'+(anyCost?'<span>'+gainSpan(g,c>0?g/c*100:null,false,true)+'</span>':'');
     v.textContent=!n?money(0,2):(any?money(val,2):"—");
     if(n&&miss&&!any){ pill.className="pill warn"; pill.textContent=!usSrc()?"Falta la clave":"Cargando…"; }
-    else if(any){ var p=val-ch>0?ch/(val-ch)*100:0; pill.className=pillCls(p); pill.textContent=pct(p)+" hoy"; }
+    else if(any){ if(!retPill(pill,"spx",basketSeries)){ var p=val-ch>0?ch/(val-ch)*100:0; pill.className=pillCls(p); pill.textContent=pct(p)+" hoy"; } }
     else { pill.className="pill flat"; pill.textContent="—"; }
     var srcs=[], last=0; b.items.forEach(function(it){ if(it.type!=="pos") return; var s=qSrc(it.qt); if(!s) return; if(srcs.indexOf(s.n)<0) srcs.push(s.n); if(s.t>last) last=s.t; });
     li.querySelector(".src").textContent=srcs.length?srcs.join(" y ")+" · "+hm(last):"";
@@ -154,7 +154,7 @@
     var ul=li.querySelector(".subs"), rows=b.items.filter(function(it){return it.type==="pos"}), view=state.pview==="total"&&!rows.some(function(it){return it.gp!=null})?"day":state.pview;
     li.querySelectorAll("#pview button").forEach(function(x){ x.setAttribute("aria-pressed",String(x.dataset.v===view)); });
     rows.sort(function(x,y){ return (y.val||0)-(x.val||0); });
-    $("pcount").textContent=rows.length?(view==="total"?"Ordenadas por valor · ganancia total":"Ordenadas por valor · cambio de hoy"):"";
+    $("pcount").textContent=rows.length?(view==="total"?"Ganancia total":view==="day"?"Cambio de hoy":"Rentabilidad "+CR_TXT[view]):"";
     ul.textContent="";
     if(!rows.length){ var e0=document.createElement("li"); e0.className="empty";
       e0.textContent="Busca tus acciones y ETFs o importa el extracto de Revolut."; ul.appendChild(e0); }
@@ -170,7 +170,8 @@
       if(!qt&&s&&s.missing){ pill.className="pill down"; pill.textContent="No encontrado"; }
       else if(!qt){ pill.className="pill warn"; pill.textContent=usSrc()?(stkErr?"Sin precio":"Cargando…"):"Falta la clave"; }
       else if(view==="total"){ if(it.gp!=null){ pill.className=pillCls(it.gp); pill.textContent=pct(it.gp,2); } else { pill.className="pill flat"; pill.textContent="Sin precio medio"; } }
-      else { pill.className=pillCls(it.dp); pill.textContent=it.dp==null?"—":pct(it.dp)+(qt.proxy?" 24 h":""); }
+      else if(view==="day"){ pill.className=pillCls(it.dp); pill.textContent=it.dp==null?"—":pct(it.dp)+(qt.proxy?" 24 h":""); }
+      else { var rp=rangeRet("pos:"+p.sym,view,function(r){ return posSeries(p,r); }); pill.className=rp==null?"pill flat":pillCls(rp); pill.textContent=rp===undefined?"…":rp==null?"—":pct(rp,1); }
       el.querySelector(".srow").addEventListener("click",function(){ openPos(p); });
       ul.appendChild(el);
     });
@@ -181,7 +182,7 @@
     if(usSrc()) notes.push(stkErr==="busy"?srcN+" pide esperar un poco; reintento en un minuto.":stkErr==="net"?srcN+" no responde; se muestran los últimos precios.":"Precios de EE. UU.: "+srcN+", en directo.");
     var eus=rows.filter(function(it){return it.qt&&it.qt.eu});
     if(eus.length){ var e=EU[eus[0].p.sym], old=Date.now()/1000-e.t>4*86400;
-      notes.push(eus.map(function(it){return it.p.sym}).join(", ")+": Yahoo ("+(e.y||"Europa")+"), último precio "+when(e.t*1000)+"."+(eus.some(function(it){return it.qt.est})?" Desde entonces, ≈ ajustado con el S&P 500.":"")+(old?" Hace días que no llega un precio nuevo: revisa Actions en GitHub.":"")); }
+      notes.push(eus.map(function(it){return it.p.sym}).join(", ")+": Yahoo ("+(e.y||"Europa")+"), último precio "+when(e.t*1000)+"."+(eus.some(function(it){return it.qt.est})?" Desde entonces, ≈ ajustado con el S&P 500.":"")+(old?" Hace días que no llega un precio nuevo"+(NATIVE?": comprueba la conexión.":"; en la app de Android se actualiza solo."):"")); }
     if(state.imp) notes.push("Extracto de Revolut importado "+when(state.imp.at)+".");
     var ft=li.querySelector(".pfoot"); ft.textContent=""; notes.forEach(function(t){ var p=document.createElement("p"); p.textContent=t; ft.appendChild(p); });
   }
@@ -198,7 +199,7 @@
         var line1=a.grams?money(u,2)+" /g":money(u,u>=1000?0:2)+" por "+a.per;
         sub.innerHTML='<span></span>'+(it&&it.gain!=null?'<span>'+gainSpan(it.gain,it.gp,false,true)+'</span>':'');
         sub.firstChild.textContent=line1;
-        var p=coin.pct; pill.className=pillCls(typeof p==="number"?p:null); pill.textContent=typeof p==="number"?pct(p)+" 24 h":"—";
+        var p=coin.pct; if(!retPill(pill,a.key,function(r){ return coinSeries(a.key,r); })){ pill.className=pillCls(typeof p==="number"?p:null); pill.textContent=typeof p==="number"?pct(p)+" 24 h":"—"; }
         var val=u*q; v.textContent=money(val,2);
         if(q>0){ var prev=lastVals[a.key+state.cur]; if(prev!=null&&Math.abs(prev-val)>0.004&&!state.priv) flash(v,val>prev); lastVals[a.key+state.cur]=val; }
         spark(li.querySelector(".spark"),coin.spark,a.c);
@@ -321,8 +322,27 @@
      y la rama «datos» no hace falta. El último punto de cada gráfico es siempre el precio en directo. */
   var HREPO=(function(){ var m=location.hostname.match(/^([^.]+)\.github\.io$/i), r=location.pathname.split("/")[1]; return m&&r?m[1]+"/"+r:"jxxv333/jxxvault"; })();
   var hCache={}, chartRange="30", spxSpark=null;
-  var CRANGES=[["1","1D"],["7","1S"],["30","1M"],["90","3M"],["365","1A"]];
-  var CR_TXT={"1":"en el último día","7":"en la última semana","30":"en el último mes","90":"en 3 meses","365":"en el último año"};
+  var CRANGES=[["1","1D"],["7","1S"],["30","1M"],["90","3M"],["180","6M"],["365","1A"]], R_SHORT={};
+  CRANGES.forEach(function(r){ R_SHORT[r[0]]=r[1]; });
+  var CR_TXT={"1":"en el último día","7":"en la última semana","30":"en el último mes","90":"en 3 meses","180":"en 6 meses","365":"en el último año"};
+  /* Rentabilidad de cada activo en el periodo que hayas elegido en su gráfico (state.rng[clave]): la píldora de su fila la enseña.
+     Sale del primer y el último punto de la serie (el precio de entonces y el de ahora, con la cantidad que tienes hoy). */
+  var retCache={}, retTimer=0;
+  function rangeRet(key,r,loader){
+    var c=retCache[key+"|"+r];
+    if(c&&(c.loading||Date.now()-c.at<30*60000)) return c.loading?undefined:c.pct;
+    retCache[key+"|"+r]={loading:true,at:Date.now(),pct:c?c.pct:null};
+    loader(r).then(function(s){ var p=null; if(s&&s.pts&&s.pts.length>1&&s.pts[0].v>0) p=(s.pts[s.pts.length-1].v/s.pts[0].v-1)*100; retCache[key+"|"+r]={at:Date.now(),pct:p}; })
+      .catch(function(){ retCache[key+"|"+r]={at:Date.now(),pct:null}; })
+      .then(function(){ clearTimeout(retTimer); retTimer=setTimeout(renderCartera,60); });
+    return c?c.pct:undefined;
+  }
+  function retPill(pill,key,loader){   // true si la píldora enseña el periodo elegido
+    var r=state.rng[key]; if(!r||r==="1") return false;
+    var p=rangeRet(key,r,loader);
+    pill.className=p==null?"pill flat":pillCls(p); pill.textContent=(p===undefined?"…":p==null?"—":pct(p,1))+" "+R_SHORT[r];
+    return true;
+  }
   function cached(key,ttl,fn){ var c=hCache[key]; if(c&&Date.now()-c.at<ttl) return c.p;
     var p=fn().catch(function(){ delete hCache[key]; return null; }); hCache[key]={at:Date.now(),p:p}; return p; }
   function stockHist(sym){
@@ -364,7 +384,7 @@
       if(!hh) return {err:"CoinGecko no ha devuelto el histórico. Inténtalo en un momento."};
       var pts=[]; hh.t.forEach(function(t,i){ var v=toCur(hh.p[i]/(a.grams?OZ:1),"USD",t); if(v!=null) pts.push({t:t,v:v}); });
       var live=coinUSD(k); if(live!=null) pts.push({t:Date.now(),v:conv(live,"USD")});
-      return {pts:pts,hourly:range!=="365"&&range!=="90",note:""};
+      return {pts:pts,hourly:range==="1"||range==="7"||range==="30",note:""};
     });
   }
   function posSeries(p,range){
@@ -404,18 +424,19 @@
   }
   // gráfico con rangos: loader(rango) → Promise({pts:[{t,v}], hourly, note} | {err})
   function mountChart(box,loader,o){
-    if(!box) return; var seq=0, gid="g"+Math.random().toString(36).slice(2,8);
+    if(!box) return; var seq=0, gid="g"+Math.random().toString(36).slice(2,8), rg=o.key&&state.rng[o.key]||chartRange;
     box.innerHTML='<p class="plabel"></p><div class="pchart"><div class="cload">Cargando…</div></div>'+
       '<div class="ranges" role="group" aria-label="Periodo">'+CRANGES.map(function(r){return '<button type="button" data-r="'+r[0]+'">'+r[1]+'</button>'}).join("")+'</div><p class="cnote"></p>';
     var lab=box.querySelector(".plabel"), area=box.querySelector(".pchart"), note=box.querySelector(".cnote"), data=null;
-    box.querySelectorAll("[data-r]").forEach(function(b){ b.addEventListener("click",function(ev){ ev.preventDefault(); chartRange=b.dataset.r; go(); }); });
+    box.querySelectorAll("[data-r]").forEach(function(b){ b.addEventListener("click",function(ev){ ev.preventDefault(); rg=chartRange=b.dataset.r;
+      if(o.key){ state.rng[o.key]=rg; save(); renderCartera(); } go(); }); });   // cada activo recuerda su periodo
     function tlabel(t){ var d=new Date(t); return data.hourly?d.toLocaleString("es-ES",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):d.toLocaleDateString("es-ES",{day:"numeric",month:"long",year:"numeric"}); }
     function label(){ var s=data.pts, a=s[0].v, z=s[s.length-1].v, d=z-a;
-      lab.innerHTML='<b class="'+cls(d)+'">'+esc(signed(d,Math.abs(d)<1000?2:0))+(a>0?" ("+esc(pct(d/a*100,1))+")":"")+'</b> '+CR_TXT[chartRange]; }
+      lab.innerHTML='<b class="'+cls(d)+'">'+esc(signed(d,Math.abs(d)<1000?2:0))+(a>0?" ("+esc(pct(d/a*100,1))+")":"")+'</b> '+CR_TXT[rg]; }
     function go(){
-      var my=++seq; box.querySelectorAll("[data-r]").forEach(function(b){ b.setAttribute("aria-pressed",String(b.dataset.r===chartRange)); });
+      var my=++seq; box.querySelectorAll("[data-r]").forEach(function(b){ b.setAttribute("aria-pressed",String(b.dataset.r===rg)); });
       area.innerHTML='<div class="cload">Cargando…</div>'; lab.textContent=""; note.textContent="";
-      loader(chartRange).then(function(r){ if(my!==seq) return; data=r;
+      loader(rg).then(function(r){ if(my!==seq) return; data=r;
         if(!r||r.err||!r.pts||r.pts.length<2){ area.innerHTML='<div class="cload">'+esc(r&&r.err?r.err:"No hay datos para este periodo.")+'</div>'; return; }
         draw(); label(); note.textContent=r.note||""; });
     }
