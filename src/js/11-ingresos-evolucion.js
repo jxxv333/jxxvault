@@ -1,10 +1,13 @@
   /* ---------- render: Ingresos ---------- */
   function monthIncome(k){ var s=0, ok=true; state.income.forEach(function(e){ if(e.month!==k) return; var v=conv(e.amount,e.cur); if(v==null) ok=false; else s+=v; }); return ok?s:null; }
+  var iSortPaint=sortChips($("iSort"),state.iSort,function(m){ state.iSort=m; save(); renderIngresos(); });
   function renderIngresos(){
+    iSortPaint(state.iSort);
     var cur=ym();
     var ml=ymLabel(incMonth); $("incMonth").textContent=ml.charAt(0).toUpperCase()+ml.slice(1)+(incMonth===cur?" · este mes":"");
     $("incNext").disabled=incMonth>=addMonths(cur,1);
-    var items=state.income.filter(function(e){return e.month===incMonth}).sort(function(a,b){return b.amount-a.amount});
+    var items=sortBy(state.income.filter(function(e){return e.month===incMonth}),state.iSort,function(e){ return conv(e.amount,e.cur)||0; },function(e){ return e.d||e.month+"-00"; });
+    $("iSort").hidden=items.length<2;
     var tot=monthIncome(incMonth); $("incTotal").textContent=money(tot,2);
     var prevK=addMonths(incMonth,-1), prev=monthIncome(prevK), hasPrev=state.income.some(function(e){return e.month===prevK});
     var ic=$("incChg");
@@ -20,7 +23,7 @@
       li.innerHTML='<button type="button" class="row r3"><span class="mark" style="--c:var(--up)"></span><span class="info"><span class="name"></span><span class="sub"></span></span><span class="val"><span class="v"></span><span class="q"></span></span></button>';
       li.querySelector(".mark").textContent=e.cur==="EUR"?"€":"$";
       li.querySelector(".name").textContent=e.concept;
-      li.querySelector(".sub").textContent=tot>0?num(conv(e.amount,e.cur)/tot*100,0)+" % del mes":"";
+      li.querySelector(".sub").textContent=[e.d?dLabel(e.d,true).replace(/ \d{2}$/,""):"",tot>0?num(conv(e.amount,e.cur)/tot*100,0)+" % del mes":""].filter(Boolean).join(" · ");
       li.querySelector(".v").textContent=money(conv(e.amount,e.cur),2);
       li.querySelector(".q").textContent=e.cur!==state.cur?money(e.amount,2,e.cur):"";
       li.querySelector(".row").addEventListener("click",function(){openIncome(e)});

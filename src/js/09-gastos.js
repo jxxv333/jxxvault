@@ -437,8 +437,9 @@
     return out.sort(function(a,b){ return a.g.d<b.g.d?1:a.g.d>b.g.d?-1:Math.abs(b.v)-Math.abs(a.v); });
   }
   function renderGList(M){
+    gSortPaint(state.gSort);
     var find=!!gQ.trim()&&gFilter!=="excl", min=gAmt>0?conv(gAmt,"EUR"):0;
-    var list=(find?gSearch():(gFilter==="excl"?M.ex:M.items).sort(function(a,b){return Math.abs(b.v)-Math.abs(a.v)||(a.g.d<b.g.d?1:-1)}))   // de mayor a menor importe
+    var list=sortBy((find?gSearch():(gFilter==="excl"?M.ex:M.items)).slice(),state.gSort,function(x){ return Math.abs(x.v); },function(x){ return x.g.d; })   // por importe o por fecha (gSort)
       .filter(function(x){ return !min||Math.abs(x.v)>=min; }), ul=$("gList");
     $("gListH").textContent=find?"Resultados":gFilter==="excl"?"No cuentan como gasto":"Todos los gastos"; $("gClear").hidden=gFilter!=="excl";
     var tot=list.reduce(function(s,x){ return s+x.v; },0);
@@ -461,6 +462,7 @@
       ul.appendChild(li);
     });
   }
+  var gSortPaint=sortChips($("gSort"),state.gSort,function(m){ state.gSort=m; save(); renderGList(gMonthData(gMonth)); });
   var gQT=0;
   $("gQ").addEventListener("input",function(){ var v=this.value; clearTimeout(gQT); gQT=setTimeout(function(){ gQ=v; renderGList(gMonthData(gMonth)); },120); });
   $("gAmt").querySelectorAll("button").forEach(function(b){ b.addEventListener("click",function(){ gAmt=+b.dataset.a;

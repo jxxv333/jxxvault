@@ -49,21 +49,26 @@
 
   /* ingresos: hoja para añadir o editar */
   function openIncome(e){
-    var isNew=!e; e=e||{concept:"",amount:null,cur:state.cur,month:incMonth};
+    var isNew=!e; e=e||{concept:"",amount:null,cur:state.cur,month:incMonth,d:incMonth===ym()?dayKey(Date.now()):""};
     var f=openSheet(isNew?"Nuevo ingreso":"Editar ingreso",
       '<label class="fl">Concepto<div class="field"><input type="text" id="s-con" maxlength="40" autocomplete="off" placeholder="Ej. Nómina, alquiler, intereses"></div></label>'+
       '<div class="fl"><label for="s-amt">Importe y moneda</label><div class="inline"><div class="field"><input id="s-amt" inputmode="decimal" autocomplete="off" placeholder="1.800"></div>'+curSeg(e.cur)+'</div></div>'+
-      '<label class="fl">Mes<div class="field"><input type="month" id="s-mon"></div></label>',
+      '<div class="two"><label class="fl">Día<div class="field"><input type="date" id="s-day"></div></label><label class="fl">Cuenta en<div class="field"><input type="month" id="s-mon"></div></label></div>',
       function(f){
         var con=f.querySelector("#s-con").value.trim()||"Ingreso", amt=parseNum(f.querySelector("#s-amt").value), mon=f.querySelector("#s-mon").value;
         if(amt===null||!isFinite(amt)||amt<0) return "Escribe el importe, por ejemplo 1.800 o 250,75.";
         if(!isYM(mon)) return "Elige el mes del ingreso.";
+        var day=f.querySelector("#s-day").value;
         var rec={id:e.id||uid(),month:mon,concept:con.slice(0,40),amount:Math.round(amt*100)/100,cur:f.querySelector(".seg").dataset.cur};
+        if(isDay(day)) rec.d=day;
         if(isNew) state.income.push(rec); else state.income=state.income.map(function(x){return x.id===e.id?rec:x});
         incMonth=mon; save();
       },
       isNew?null:function(){ state.income=state.income.filter(function(x){return x.id!==e.id}); save(); });
-    f.querySelector("#s-con").value=e.concept; f.querySelector("#s-amt").value=fmtIn(e.amount); f.querySelector("#s-mon").value=e.month;
+    f.querySelector("#s-con").value=e.concept; f.querySelector("#s-amt").value=fmtIn(e.amount); f.querySelector("#s-mon").value=e.month; f.querySelector("#s-day").value=e.d||"";
+    var mi=f.querySelector("#s-mon"), di=f.querySelector("#s-day"), monTouched=!isNew;
+    mi.addEventListener("input",function(){ monTouched=true; });
+    di.addEventListener("input",function(){ if(!monTouched&&isDay(di.value)) mi.value=di.value.slice(0,7); });   // el mes sigue al día, salvo que lo hayas cambiado tú
     if(isNew) setTimeout(function(){f.querySelector("#s-con").focus()},50);
   }
   /* ---------- pantalla de acceso ---------- */

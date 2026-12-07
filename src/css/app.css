@@ -682,7 +682,9 @@ button.gico{border:0;padding:0;cursor:pointer}
 .gfind .field svg{width:18px;height:18px;color:var(--muted);flex:none}
 .gfind .field input{font-size:16px;padding-left:8px}
 .gfind .field input::-webkit-search-cancel-button{filter:grayscale(1)}
-.gfind .chips button{padding:5px 11px;font-size:var(--fs-sm)}
+.gfind .chips button,.isort button{padding:5px 11px;font-size:var(--fs-sm)}
+.isort{margin:0 0 4px}
+.isort[hidden]{display:none}
 .field input[type=date],.field input[type=month]{font-size:15px}
 .pick .arrow{color:var(--muted);padding-bottom:12px}
 .cmp{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:0;font-size:var(--fs-base)}

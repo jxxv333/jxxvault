@@ -29,7 +29,7 @@ Si algo nuevo choca con estas reglas, se avisa antes de hacerlo.
 - **Acciones de EE. UU. en la APK sin clave de Finnhub:** `usSrc()` devuelve `"fh"` (Finnhub, si hay clave), `"yh"` (Yahoo, en la APK) o `""`. Con Yahoo: cotizaciones de todas las posiciones en una llamada (`yahooQuotes()`, `/v7/finance/quote`), buscador (`/v1/finance/search`) y nombre, tipo y sector (`quoteSummary` con `assetProfile`; `sectorOf()` entiende los sectores de Yahoo). La clave de Finnhub es opcional en la APK.
 - **En la web** se siguen usando `repoFetch()` (`data/*.json`) y la rama `datos`; ya no se actualizan, porque los robots de `.github/workflows` eran de GitHub Actions.
 - **Huella nativa:** se guarda un secreto en el almacén seguro de Android con `accessControl` biométrico; solo sale tras verificar la huella y con él se cifra una copia de la clave de datos (`REC.b`, modo `native`).
-- **Versión:** `android/app/build.gradle` usa `BITBUCKET_BUILD_NUMBER` como `versionCode` y `scripts/web.mjs` la escribe en `#appVer`. Al compilar a mano hay que pasar el siguiente número (mira el último `versionCode` en el historial: la versión 32, de diciembre de 2026, deja cambiar el día de cualquier gasto (y pasar al mes siguiente lo de los últimos días); la 31 deja apuntar cada activo en euros y elegir el periodo de rentabilidad de cada uno (la 30: redondeos a bitcoin como inversión; la 29: descripción de cada gasto y una categoría por compra; la 28: buscador, CSV, avisos, bloqueo, fondo quieto y `src/`); del 14 se saltó al 20 a petición). Nunca repetir ni bajar el número.
+- **Versión:** `android/app/build.gradle` usa `BITBUCKET_BUILD_NUMBER` como `versionCode` y `scripts/web.mjs` la escribe en `#appVer`. Al compilar a mano hay que pasar el siguiente número (mira el último `versionCode` en el historial: la versión 33, de diciembre de 2026, ordena gastos e ingresos por importe o por fecha y apunta el día de cada ingreso; la 32 deja cambiar el día de cualquier gasto (y pasar al mes siguiente lo de los últimos días); la 31 deja apuntar cada activo en euros y elegir el periodo de rentabilidad de cada uno (la 30: redondeos a bitcoin como inversión; la 29: descripción de cada gasto y una categoría por compra; la 28: buscador, CSV, avisos, bloqueo, fondo quieto y `src/`); del 14 se saltó al 20 a petición). Nunca repetir ni bajar el número.
 - **Firma:** `firma/jxxvault.p12`, con la contraseña en la variable segura de Pipelines `JXX_KEYSTORE_PASSWORD`. Sin ella, el pipeline falla a propósito.
 
 ## Datos que guarda la app (todo en `state`, cifrado, y en la copia de seguridad)
@@ -50,6 +50,8 @@ Campos añadidos con el tiempo (las copias antiguas siguen funcionando porque to
 - `mOrder`: orden de las tarjetas de Mi mes (`mes`, `inv`, `gastos`); se cambia manteniendo pulsada la tarjeta, en cualquier parte que no sea un botón o una fila (`wireMCards()`, que usa `wireReorder()` con un asa). Mientras esperas, la tarjeta se encoge un poco (`.holding`); al arrastrar, el trabajo se hace una vez por fotograma (`drag.dirty`) y la posición base solo se mide cuando cambia el orden (`measure()`), y `body.drag-now` impide seleccionar texto.
 - `fold`: tarjetas minimizadas (`{clave: true}`; la clave es el `id` de la tarjeta o su título). Lo gestiona `foldAll()`: toda `.card` con `.card-h` o un `<h2>` al principio se puede minimizar tocando el título o la flecha, y `.fsum` es el resumen que se ve al minimizarla.
 - `rng`: periodo de rentabilidad elegido para cada activo (`{btc:"180", spx:"365", "pos:VUAA":"30"}`, ver «Cartera»). `pview` (vista de las posiciones en Acciones y ETFs) admite también `"30"`, `"180"` y `"365"`.
+- `gSort`, `iSort`: orden de la lista de gastos y de la de ingresos (`SORTS`: `amt` importe, `new` fecha con lo último arriba, `old` lo primero arriba). Los botones «Importe · Fecha ↓» los pinta `sortChips()` (tocar Fecha otra vez le da la vuelta) y `sortBy()` ordena.
+- En cada ingreso, `d`: el día en que entró (opcional). `month` sigue siendo el mes en que cuenta («Cuenta en»; sigue al día salvo que lo cambies), así lo que entra el día 30 puede contar en el mes siguiente.
 - `target`: reparto objetivo en % por tipo de activo (suma 100; sin la fianza).
 - `theme`: tema del fondo (ver «Temas»).
 
@@ -143,6 +145,7 @@ Se edita en `src/` y se ejecuta `npm run build`; `npm run web`, `sync` y `apk` l
 - `apk`: «atrás», Compartir, avisos (permiso, sin datos personales) y bloqueo al volver.
 - `temas`: tema guardado para el acceso, fondo quieto o en movimiento.
 - `fecha`: cambiar el día de un gasto, «Al mes siguiente», la regla «siempre» y «Volver» al día del extracto.
+- `orden`: gastos e ingresos por importe, Fecha ↓ y Fecha ↑; el día de un ingreso y «Cuenta en».
 - `cartera`: cantidad en euros (bitcoin y posiciones) y periodo de rentabilidad por activo, con los precios de CoinGecko simulados (`page.route`).
 
 Cada cambio nuevo debería venir con su prueba (o con su línea en una de estas).

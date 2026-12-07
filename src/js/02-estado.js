@@ -1,6 +1,6 @@
   /* ---------- state ---------- */
   var state = {q:{spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}, fiatCur:"EUR", cur:"EUR", income:[], snaps:{}, days:{}, tab:"cartera",
-               pos:[], fh:"", cost:{}, tx:[], imp:null, priv:false, pview:"total", rng:{}, dview:"cls", range:"30", gastos:[], gRules:{}, gInvR:{}, gNext:{}, gImp:null, gCats:[], aOrder:[], banks:[], gBud:{}, target:{}, gLim:0, gLimM:{}, bkAt:0, lockAfter:300000, nBk:false, nExt:false, flows:[], fold:{}, mOrder:[], theme:""};
+               pos:[], fh:"", cost:{}, tx:[], imp:null, priv:false, pview:"total", rng:{}, gSort:"amt", iSort:"amt", dview:"cls", range:"30", gastos:[], gRules:{}, gInvR:{}, gNext:{}, gImp:null, gCats:[], aOrder:[], banks:[], gBud:{}, target:{}, gLim:0, gLimM:{}, bkAt:0, lockAfter:300000, nBk:false, nExt:false, flows:[], fold:{}, mOrder:[], theme:""};
   // posiciones: {id, sym, kind:"etf"|"stock", q, name, avg (precio medio en su moneda), ccy, cEur (coste total en € con el cambio de cada compra), logo, ind, ctry, meta}
   function cleanPos(list){ return (Array.isArray(list)?list:[]).filter(function(p){return p&&isSym(p.sym)&&isFinite(p.q)&&p.q>0})
     .map(function(p){
@@ -13,7 +13,22 @@
   function cleanTx(list){ return (Array.isArray(list)?list:[]).filter(function(t){return t&&isDay(t.d)&&isSym(t.sym)&&/^(B|S|D|SPLIT)$/.test(t.k)&&isFinite(t.q)&&isFinite(t.amt)})
     .map(function(t){ var o={d:t.d,sym:t.sym,k:t.k,q:+t.q,amt:+t.amt,ccy:/^[A-Z]{3}$/.test(t.ccy)?t.ccy:"USD"}; if(+t.px>0) o.px=+t.px; if(+t.eur>0) o.eur=+t.eur; return o; }) }
   function cleanIncome(list){ return (Array.isArray(list)?list:[]).filter(function(e){return e&&isYM(e.month)&&isFinite(e.amount)&&e.amount>=0&&isCur(e.cur)})
-    .map(function(e){return {id:String(e.id||uid()),month:e.month,concept:String(e.concept||"Ingreso").slice(0,40),amount:+e.amount,cur:e.cur}}) }
+    .map(function(e){var o={id:String(e.id||uid()),month:e.month,concept:String(e.concept||"Ingreso").slice(0,40),amount:+e.amount,cur:e.cur}; if(isDay(e.d)) o.d=e.d; return o}) }   // d: día en que entró (opcional; month es el mes en que cuenta)
+  /* orden de las listas de gastos e ingresos: importe, fecha (lo último arriba) o fecha (lo primero arriba) */
+  var SORTS=["amt","new","old"];
+  function sortBy(list,mode,amt,day){ return list.sort(function(a,b){ var x=day(a), y=day(b);
+    if(mode==="amt") return amt(b)-amt(a)||(x<y?1:x>y?-1:0);
+    return (x<y?-1:x>y?1:amt(b)-amt(a))*(mode==="new"?-1:1); }); }
+  // botones «Importe · Fecha ↓»: tocar Fecha otra vez le da la vuelta
+  function sortChips(el,mode,onChange){
+    el.innerHTML='<button type="button" data-s="amt">Importe</button><button type="button" data-s="date"></button>';
+    function paint(m){ mode=m; el.querySelector('[data-s="amt"]').setAttribute("aria-pressed",String(m==="amt"));
+      var d=el.querySelector('[data-s="date"]'); d.setAttribute("aria-pressed",String(m!=="amt")); d.textContent="Fecha "+(m==="old"?"↑":"↓");
+      d.setAttribute("aria-label",m==="old"?"Fecha: primero lo más antiguo":"Fecha: primero lo más reciente"); }
+    paint(mode);
+    el.addEventListener("click",function(ev){ var b=ev.target.closest("button"); if(!b) return;
+      var m=b.dataset.s==="amt"?"amt":mode==="new"?"old":"new"; paint(m); onChange(m); });
+    return paint; }
   // efectivo repartido en bancos o cuentas: {id, name, amount, cur}. state.q.fiat guarda la suma (compatibilidad con copias antiguas)
   function cleanBanks(list){ return (Array.isArray(list)?list:[]).filter(function(b){return b&&isFinite(b.amount)&&+b.amount>=0&&isCur(b.cur)})
     .slice(0,50).map(function(b){return {id:String(b.id||uid()).slice(0,40),name:str(b.name,40).trim()||"Cuenta",amount:Math.round(+b.amount*100)/100,cur:b.cur}}) }
@@ -51,6 +66,7 @@
     if(saved.imp&&typeof saved.imp==="object") state.imp={at:+saved.imp.at||0,file:str(saved.imp.file,80),from:isDay(saved.imp.from)?saved.imp.from:"",to:isDay(saved.imp.to)?saved.imp.to:"",n:+saved.imp.n||0};
     state.priv=saved.priv===true;
     if(["day","total","30","180","365"].indexOf(saved.pview)>-1) state.pview=saved.pview;
+    state.gSort=SORTS.indexOf(saved.gSort)>-1?saved.gSort:"amt"; state.iSort=SORTS.indexOf(saved.iSort)>-1?saved.iSort:"amt";
     state.rng={}; if(saved.rng&&typeof saved.rng==="object") Object.keys(saved.rng).forEach(function(k){ if(/^[A-Za-z0-9:._-]{1,30}$/.test(k)&&R_SHORT[saved.rng[k]]) state.rng[k]=saved.rng[k]; });
     if(saved.dview==="pos"||saved.dview==="cls") state.dview=saved.dview;
     if(["7","30","90","365","all"].indexOf(saved.range)>-1) state.range=saved.range;
@@ -71,7 +87,7 @@
   function orderedAssets(){ var o=state.aOrder||[];
     return ASSETS.slice().sort(function(a,b){ var i=o.indexOf(a.key), j=o.indexOf(b.key); return (i<0?99+ASSETS.indexOf(a):i)-(j<0?99+ASSETS.indexOf(b):j); }); }
   function stateData(){ syncFiat(); return {banks:state.banks,q:state.q,fiatCur:state.fiatCur,cur:state.cur,income:state.income,snaps:state.snaps,days:state.days,tab:state.tab,
-    pos:state.pos,fh:state.fh,cost:state.cost,tx:state.tx,imp:state.imp,priv:state.priv,pview:state.pview,rng:state.rng,dview:state.dview,range:state.range,
+    pos:state.pos,fh:state.fh,cost:state.cost,tx:state.tx,imp:state.imp,priv:state.priv,pview:state.pview,rng:state.rng,gSort:state.gSort,iSort:state.iSort,dview:state.dview,range:state.range,
     gastos:state.gastos,gRules:state.gRules,gInvR:state.gInvR,gNext:state.gNext,gImp:state.gImp,gCats:state.gCats,gBud:state.gBud,target:state.target,gLim:state.gLim,gLimM:state.gLimM,flows:state.flows,fold:state.fold,mOrder:state.mOrder,aOrder:state.aOrder,theme:state.theme,bkAt:state.bkAt,lockAfter:state.lockAfter,nBk:state.nBk,nExt:state.nExt}; }
   function save(){
     if(!DEK||!REC) return saveQ;
