@@ -29,7 +29,7 @@ Si algo nuevo choca con estas reglas, se avisa antes de hacerlo.
 - **Acciones de EE. UU. en la APK sin clave de Finnhub:** `usSrc()` devuelve `"fh"` (Finnhub, si hay clave), `"yh"` (Yahoo, en la APK) o `""`. Con Yahoo: cotizaciones de todas las posiciones en una llamada (`yahooQuotes()`, `/v7/finance/quote`), buscador (`/v1/finance/search`) y nombre, tipo y sector (`quoteSummary` con `assetProfile`; `sectorOf()` entiende los sectores de Yahoo). La clave de Finnhub es opcional en la APK.
 - **En la web** se siguen usando `repoFetch()` (`data/*.json`) y la rama `datos`; ya no se actualizan, porque los robots de `.github/workflows` eran de GitHub Actions.
 - **Huella nativa:** se guarda un secreto en el almacén seguro de Android con `accessControl` biométrico; solo sale tras verificar la huella y con él se cifra una copia de la clave de datos (`REC.b`, modo `native`).
-- **Versión:** `android/app/build.gradle` usa `BITBUCKET_BUILD_NUMBER` como `versionCode` y `scripts/web.mjs` la escribe en `#appVer`. Al compilar a mano hay que pasar el siguiente número (mira el último `versionCode` en el historial: la versión 31, de noviembre de 2026, deja apuntar cada activo en euros y elegir el periodo de rentabilidad de cada uno (la 30: redondeos a bitcoin como inversión; la 29: descripción de cada gasto y una categoría por compra; la 28: buscador, CSV, avisos, bloqueo, fondo quieto y `src/`); del 14 se saltó al 20 a petición). Nunca repetir ni bajar el número.
+- **Versión:** `android/app/build.gradle` usa `BITBUCKET_BUILD_NUMBER` como `versionCode` y `scripts/web.mjs` la escribe en `#appVer`. Al compilar a mano hay que pasar el siguiente número (mira el último `versionCode` en el historial: la versión 32, de diciembre de 2026, deja cambiar el día de cualquier gasto (y pasar al mes siguiente lo de los últimos días); la 31 deja apuntar cada activo en euros y elegir el periodo de rentabilidad de cada uno (la 30: redondeos a bitcoin como inversión; la 29: descripción de cada gasto y una categoría por compra; la 28: buscador, CSV, avisos, bloqueo, fondo quieto y `src/`); del 14 se saltó al 20 a petición). Nunca repetir ni bajar el número.
 - **Firma:** `firma/jxxvault.p12`, con la contraseña en la variable segura de Pipelines `JXX_KEYSTORE_PASSWORD`. Sin ella, el pipeline falla a propósito.
 
 ## Datos que guarda la app (todo en `state`, cifrado, y en la copia de seguridad)
@@ -40,6 +40,8 @@ Campos añadidos con el tiempo (las copias antiguas siguen funcionando porque to
 - `nBk`, `nExt`: avisos activados (copia de seguridad, extracto del día 1).
 - `banks`: cuentas de Efectivo `{id, name, amount, cur}`; `q.fiat`/`fiatCur` guardan la suma para versiones anteriores.
 - En cada gasto: `n` (nombre que le pone la persona; `desc` es el del extracto y sirve para reconocer el comercio), `nt` (descripción: qué es, hasta 200 letras; sale en la lista, en el panel de la categoría en su propia línea, en el buscador y en el CSV), `inv` (destino si ese movimiento es inversión, o `"no"`), `my` (su parte del importe, si pagó también por otros) `t: "MANUAL"` para los apuntados a mano (id `m…`) y `tk`: ids de sus fotos de tickets (máx. 10; ver «Fotos de tickets»).
+- En cada gasto, `d` es el día que cuenta; si se cambia en la ficha («Día», con el atajo «Al mes siguiente»), `d0` guarda el del extracto (el id no cambia: volver a importar no duplica) y la lista lo dice («· del 30 nov»). `dr` marca los que movió la regla `gNext`.
+- `gNext`: comercios o personas cuyos movimientos de los 3 últimos días del mes cuentan el día 1 del mes siguiente (`{clave: 1}`; se aplica también al importar).
 - `gInvR`: comercios cuyos movimientos son inversión (`{clave: "btc"}`) o que no lo son aunque lo parezcan (`"no"`).
 - `gBud`: presupuesto mensual por categoría, en euros.
 - `gLim`: límite de gasto mensual general (euros, 0 = sin límite) y `gLimM`: límite de un mes concreto (`{"2026-11": 800}`), que manda sobre el general. La barra de Gastos se mide contra `gLimFor(mes)`; lo pasado a Revolut solo se muestra como un dato.
@@ -140,6 +142,7 @@ Se edita en `src/` y se ejecuta `npm run build`; `npm run web`, `sync` y `apk` l
 - `copia`: copia cifrada (no se lee nada, se abre fuera con `bkdec.cjs`, otro móvil con otra contraseña, foto del ticket, archivo dañado).
 - `apk`: «atrás», Compartir, avisos (permiso, sin datos personales) y bloqueo al volver.
 - `temas`: tema guardado para el acceso, fondo quieto o en movimiento.
+- `fecha`: cambiar el día de un gasto, «Al mes siguiente», la regla «siempre» y «Volver» al día del extracto.
 - `cartera`: cantidad en euros (bitcoin y posiciones) y periodo de rentabilidad por activo, con los precios de CoinGecko simulados (`page.route`).
 
 Cada cambio nuevo debería venir con su prueba (o con su línea en una de estas).

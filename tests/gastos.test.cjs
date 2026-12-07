@@ -52,7 +52,7 @@ const { ok, browser, page, login, tab, settings, done } = require("./lib.cjs");
   await settings(p);
   const [d] = await Promise.all([p.waitForEvent("download"), p.click("#csvBtn")]);
   const csv = fs.readFileSync(await d.path(), "utf8"), lines = csv.split("\r\n").filter(Boolean);
-  ok(csv.charCodeAt(0) === 0xfeff && lines[0].slice(1).startsWith("Fecha;Nombre;") && lines.length === 43, `CSV para Excel: ${lines.length - 1} movimientos`);
+  ok(csv.charCodeAt(0) === 0xfeff && lines[0].slice(1).startsWith("Fecha;Nombre;") && lines.length === 46, `CSV para Excel: ${lines.length - 1} movimientos`);
   ok(lines.some((l) => /;Librería Luna;.*;Gasto;\d+,\d\d;/.test(l)), "CSV con coma decimal y la categoría");
   ok(lines.some((l) => /;Amazon;Amazon;Tóner impresora;/.test(l)), "CSV con la descripción");
   ok(lines.some((l) => /;Cine Central;.*;Inversión: ETFs;/.test(l)), "CSV: lo marcado como inversión dice a dónde va");

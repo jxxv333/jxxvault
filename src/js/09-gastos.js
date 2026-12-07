@@ -76,6 +76,13 @@
      comercio (state.gInvR[clave]). «no» lo desactiva. No cuentan como gasto: suman en «Inversión y ahorro» (gFlows). */
   var INV_AUTO=/revolut digital assets|digital assets europe/i;
   function cleanGInvR(o){ var out={}; if(o&&typeof o==="object") Object.keys(o).forEach(function(k){ var v=o[k]; if(k.length<=60&&(v==="no"||FCL[v])) out[k]=v; }); return out; }
+  /* día de un gasto: «d» es el que cuenta; si lo cambias, «d0» guarda el del extracto (el id no cambia, así que volver a importar no lo duplica).
+     state.gNext[clave]: lo de ese comercio de los 3 últimos días del mes cuenta el día 1 del mes siguiente (dr marca los que movió la regla). */
+  function cleanGNext(o){ var out={}; if(o&&typeof o==="object") Object.keys(o).forEach(function(k){ if(k.length<=60&&o[k]) out[k]=1; }); return out; }
+  function lateDay(d){ var p=d.split("-"), n=new Date(+p[0],+p[1],0).getDate(); return +p[2]>=n-2; }
+  function nextFirst(d){ return addMonths(d.slice(0,7),1)+"-01"; }
+  function gNextApply(k){ state.gastos.forEach(function(x){ if(!x.d0&&gKey(x.desc)===k&&x.k!=="in"&&!gManual(x)&&lateDay(x.d)){ x.d0=x.d; x.d=nextFirst(x.d); x.dr=1; } }); }
+  function gNextUndo(k){ state.gastos.forEach(function(x){ if(x.dr&&gKey(x.desc)===k){ x.d=x.d0; delete x.d0; delete x.dr; } }); }
   function gInv(g){ if(g.inv==="no") return null; if(g.inv&&FCL[g.inv]) return g.inv;
     var r=state.gInvR[gKey(g.desc)]; if(r==="no") return null; if(r) return r; return INV_AUTO.test(g.desc)?"btc":null; }
   function gInvAmt(g){ return g.k==="out"?g.amt:-g.amt; }   // + metes (sale de la cuenta), − sacas (vuelve); en «excl» e «in» el importe va con su signo
@@ -124,6 +131,7 @@
       if(typeof g.cat==="string"&&/^[a-z0-9_]{1,24}$/.test(g.cat)&&g.cat!=="otros"&&g.cat!=="sin") o.cat=g.cat;
       if(typeof g.n==="string"&&g.n.trim()) o.n=g.n.trim().slice(0,60);                       // nombre que le has puesto tú
       if(typeof g.nt==="string"&&g.nt.trim()) o.nt=g.nt.trim().slice(0,200);
+      if(isDay(g.d0)&&g.d0!==g.d){ o.d0=g.d0; if(g.dr) o.dr=1; }                             // día del extracto, si lo has cambiado (dr: lo cambió la regla de gNext)
       if(g.inv==="no"||FCL[g.inv]) o.inv=g.inv;                                                 // inversión (destino) o «no» si no lo es                   // descripción: qué es (tóner, filtro de aceite…)
       if(g.k==="out"&&g.my!=null&&isFinite(g.my)&&+g.my>=0) o.my=Math.round(+g.my*100)/100;    // tu parte, si pagaste también por otros
       if(Array.isArray(g.tk)){ var tk=g.tk.filter(function(id,i,a){ return typeof id==="string"&&/^[a-z0-9]{6,30}$/.test(id)&&a.indexOf(id)===i; }).slice(0,10); if(tk.length) o.tk=tk; }   // fotos de tickets
@@ -269,6 +277,7 @@
         '<p class="muted">No cuentan como gasto los ingresos, los cambios de divisa ni lo que mueves a huchas o inversiones'+(r.skipped?"; "+pl(r.skipped,"movimiento cancelado o de hucha se ignora","movimientos cancelados o de huchas se ignoran"):"")+'.</p>';
       openSheet({title:"Importar gastos",body:body,saveLabel:nuevos.length?"Añadir":"Cerrar",onSave:function(){
         if(!nuevos.length) return;
+        nuevos.forEach(function(g){ if(g.k!=="in"&&state.gNext[gKey(g.desc)]&&lateDay(g.d)){ g.d0=g.d; g.d=nextFirst(g.d); g.dr=1; } });
         state.gastos=state.gastos.concat(nuevos).sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:0});
         state.gImp={at:Date.now(),file:file.name.slice(0,80),from:from,to:to,n:nuevos.length};
         gMonth=to.slice(0,7); save();
@@ -443,7 +452,7 @@
       var li=document.createElement("li"), c=gcat(x.c);
       li.innerHTML='<button type="button" class="grow">'+gChip(c,"lg")+'<span class="info"><span class="name"></span><span class="sub"><span></span></span></span><span class="v"></span></button>';
       li.querySelector(".name").textContent=gDesc(x.g);
-      li.querySelector(".sub span").textContent=(x.g.nt?x.g.nt+" · ":"")+(find?dLabel(x.g.d,true):dLabel(x.g.d,true).replace(/ \d{2}$/,""))+" · "+c.n+(x.c==="sin"?" · tócalo para elegir":SRC[gSrc(x.g)]||"")+(gManual(x.g)?" · a mano":"")+(x.g.my!=null?" · tu parte de "+money(conv(x.g.amt,x.g.ccy==="USD"?"USD":"EUR"),2):"");
+      li.querySelector(".sub span").textContent=(x.g.nt?x.g.nt+" · ":"")+(find?dLabel(x.g.d,true):dLabel(x.g.d,true).replace(/ \d{2}$/,""))+" · "+c.n+(x.c==="sin"?" · tócalo para elegir":SRC[gSrc(x.g)]||"")+(x.g.d0?" · del "+dLabel(x.g.d0,true).replace(/ \d{2}$/,""):"")+(gManual(x.g)?" · a mano":"")+(x.g.my!=null?" · tu parte de "+money(conv(x.g.amt,x.g.ccy==="USD"?"USD":"EUR"),2):"");
       if(tkIds(x.g).length) li.querySelector(".sub span").insertAdjacentHTML("afterbegin",tkIcon());
       if(x.c==="sin") li.querySelector(".sub span").classList.add("pend");
       li.querySelector(".v").textContent=(x.v<0?"+":"")+money(Math.abs(x.v),2);
@@ -469,7 +478,9 @@
       (canAmt?'<div class="fl"><label for="g-amt">'+(man?"Importe":"Tu parte")+'</label><div class="field"><input id="g-amt" inputmode="decimal" autocomplete="off"><span class="unit">'+(gc==="USD"?"$":"€")+'</span></div>'+
         (man?'':'<span class="hintline" style="margin:0">Pagaste '+esc(money(g.amt,2,gc))+'. Si era compartido, pon solo tu parte. '+
           '<button type="button" class="tlink" id="g-reset"'+(g.my!=null?'':' hidden')+'>Volver a '+esc(money(g.amt,2,gc))+'</button></span>')+'</div>':'')+
-      (man?'<label class="fl">Día<div class="field"><input type="date" id="g-day"></div></label>':'')+
+      '<div class="fl"><label for="g-day">Día</label><div class="field"><input type="date" id="g-day"></div>'+
+        '<span class="hintline" style="margin:0"><button type="button" class="tlink" id="g-next">Al mes siguiente</button>'+(!man&&g.d0?' · En el extracto: '+esc(dLabel(g.d0,true))+' <button type="button" class="tlink" id="g-orig">Volver</button>':'')+'</span>'+
+        (!man&&k&&g.k!=="in"?'<label class="inline" id="g-nrl"'+(state.gNext[k]||g.d0?'':' hidden')+'><input type="checkbox" id="g-nr"'+(state.gNext[k]?' checked':'')+'> <span>Siempre: lo de '+(person?"esta persona":"este comercio")+' de los 3 últimos días del mes, al mes siguiente</span></label>':'')+'</div>'+
       '<div class="fl"><span>Tickets</span><div class="tks" id="g-tks"></div></div>'+
       '<div class="fl" id="g-cathost"><span>Categoría</span>'+pickerHTML(sel)+'</div>'+
       (k?'<label class="inline gremember"><input type="checkbox" id="g-all"'+(allOn?' checked':'')+'> <span>Usar esta categoría para '+(person?"esta persona":"este comercio")+' siempre'+(same?" ("+pl(same,"otro gasto","otros gastos")+" y los próximos)":"")+'</span></label>':'')+
@@ -484,10 +495,15 @@
           if(a===null||!isFinite(a)||a<0) return "Escribe el importe, por ejemplo 120 o 45,50.";
           a=Math.round(a*100)/100;
           if(!man&&a>g.amt+0.004) return "Tu parte no puede ser mayor que lo que pagaste ("+money(g.amt,2,gc)+")."; }
-        if(man){ day=fm.querySelector("#g-day").value; if(!isDay(day)) return "Elige el día del gasto."; if(!nm) return "Ponle un nombre al gasto."; }
-        if(man){ g.desc=nm; delete g.n; g.amt=a; g.d=day; sortGastos(); gMonth=day.slice(0,7); }
+        day=fm.querySelector("#g-day").value; if(!isDay(day)) return "Elige el día del gasto.";
+        if(man){ if(!nm) return "Ponle un nombre al gasto."; g.desc=nm; delete g.n; g.amt=a; g.d=day; gMonth=day.slice(0,7); }
         else{ if(nm&&nm!==g.desc) g.n=nm; else delete g.n;
-          if(canAmt){ if(Math.abs(a-g.amt)<0.005) delete g.my; else g.my=a; } }
+          if(canAmt){ if(Math.abs(a-g.amt)<0.005) delete g.my; else g.my=a; }
+          var orig=g.d0||g.d; if(day!==g.d){ delete g.dr; if(day===orig) delete g.d0; else g.d0=orig; g.d=day; }
+          var nr=fm.querySelector("#g-nr");
+          if(nr&&nr.checked&&!state.gNext[k]){ state.gNext[k]=1; gNextApply(k); }
+          else if(nr&&!nr.checked&&state.gNext[k]){ delete state.gNext[k]; gNextUndo(k); } }
+        sortGastos();
         if(nt) g.nt=nt; else delete g.nt;
         if(sel) apply(sel,fm.querySelector("#g-all")); else save();
       },
@@ -505,7 +521,9 @@
     f.querySelector("#sheetTitle").textContent=gDesc(g);
     f.querySelector("#g-name").value=gDesc(g); f.querySelector("#g-note").value=g.nt||"";
     if(canAmt) f.querySelector("#g-amt").value=fmtIn(g.my!=null?g.my:g.amt,2);
-    if(man) f.querySelector("#g-day").value=g.d;
+    var di=f.querySelector("#g-day"); di.value=g.d;
+    f.querySelector("#g-next").addEventListener("click",function(){ di.value=nextFirst(g.d0||g.d); var l=f.querySelector("#g-nrl"); if(l) l.hidden=false; });
+    var go=f.querySelector("#g-orig"); if(go) go.addEventListener("click",function(){ di.value=g.d0; });
     var rs=f.querySelector("#g-reset"); if(rs) rs.addEventListener("click",function(){ f.querySelector("#g-amt").value=fmtIn(g.amt,2); rs.hidden=true; });
     var ai=f.querySelector("#g-amt"); if(ai&&rs) ai.addEventListener("input",function(){ rs.hidden=false; });
     function onPick(c2,created){

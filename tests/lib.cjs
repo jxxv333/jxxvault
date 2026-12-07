@@ -29,6 +29,9 @@ function demo() {
     gastos.push({ id: "x" + n++, d: day(ym, 1), desc: "Telefonía Ejemplo", amt: 30, k: "out", ccy: "EUR", t: "CARD_PAYMENT" });
     gastos.push({ id: "x" + n++, d: day(ym, 1), desc: "Top-up by *0000", amt: 1200, k: "in", ccy: "EUR", t: "TOPUP" });
   }
+  // el último día de cada mes pasado, un traspaso que es del mes siguiente
+  for (let m = -3; m <= -1; m++) { const ym = ymOff(m), [y, mo] = ym.split("-").map(Number);
+    gastos.push({ id: "x" + n++, d: day(ym, new Date(y, mo, 0).getDate()), desc: "Transfer to Ana Prueba", amt: 400, k: "out", ccy: "EUR", t: "TRANSFER" }); }
   // dos compras en una tienda de todo, el mismo día: cada una puede ir a su categoría
   const hoy = day(ymOff(0), Math.max(1, new Date().getDate() - 1));
   gastos.push({ id: "x" + n++, d: hoy, desc: "Amazon", amt: 75.36, k: "out", ccy: "EUR", t: "CARD_PAYMENT" });
