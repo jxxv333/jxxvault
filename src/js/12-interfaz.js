@@ -45,7 +45,8 @@
   function onScroll(){
     var sc=window.scrollY>48; if(sc===scrolled) return; scrolled=sc; document.body.classList.toggle("scrolled",sc); sysBars(); }
   function sysBars(){ var sb=plugin("SystemBars"); if(!sb) return;
-    var light=!!scrolled&&!(darkMQ&&darkMQ.matches)&&!document.body.classList.contains("locked")&&!document.body.classList.contains("wall");
+    var cv=/Chrome\/(\d+)/.exec(navigator.userAgent), bajo=!cv||+cv[1]>=140;   // con un WebView anterior, la app no llega bajo la barra y su fondo es tinta (styles.xml)
+    var light=bajo&&!!scrolled&&!(darkMQ&&darkMQ.matches)&&!document.body.classList.contains("locked")&&!document.body.classList.contains("wall");
     try{ sb.setStyle({style:light?"LIGHT":"DARK"}).catch(function(){}); }catch(e){} }
   window.addEventListener("scroll",onScroll,{passive:true});
   if(darkMQ&&darkMQ.addEventListener) darkMQ.addEventListener("change",sysBars);

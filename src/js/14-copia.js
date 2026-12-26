@@ -107,12 +107,18 @@
       var l=[pl(state.gastos.length,"gasto","gastos"),pl(state.pos.length,"posición","posiciones"),pl(state.income.length,"ingreso","ingresos")]; if(nt) l.push(pl(nt,"ticket","tickets"));
       backupMsg("Copia importada: "+l.slice(0,-1).join(", ")+" y "+l[l.length-1]+"."); }); });
   }
+  // gastos que han entrado en este móvil después de t: los que apuntó Revolut (at) y los puestos a mano (el id lleva la hora)
+  function trasAntes(t){ return state.gastos.filter(function(g){ return (g.t==="NOTIF"?+g.at:g.t==="MANUAL"?parseInt(String(g.id).slice(1,9),36):0)>=t-60000; }); }
   $("undoImp").addEventListener("click",function(){
     if(!confirm("Vuelven los datos que tenías antes de importar la copia. ¿Continuar?")) return;
-    idbReq("readonly",function(st){ return st.get("antes"); }).then(function(o){
+    var nuevos=[], n=0;
+    idbReq("readonly",function(st){ return st.get("antes"); }).then(function(o){ nuevos=trasAntes(o.at);
       return SUB.decrypt({name:"AES-GCM",iv:unb64(o.iv)},DEK,unb64(o.ct)).then(function(pt){ return JSON.parse(new TextDecoder().decode(pt)); });
-    }).then(function(d){ return guardaAntes().then(function(){ return ponDatos(d,null); }); })
-      .then(function(){ backupMsg("Han vuelto los datos de antes de importar."); })
+    }).then(function(d){ return guardaAntes().then(function(){
+        var hay={}; d.gastos=Array.isArray(d.gastos)?d.gastos:[]; d.gastos.forEach(function(g){ hay[g.id]=1; });   // lo que entró entre medias no se pierde
+        nuevos.forEach(function(g){ if(!hay[g.id]){ d.gastos.push(g); n++; } });
+        return ponDatos(d,null); }); })
+      .then(function(){ backupMsg("Han vuelto los datos de antes de importar"+(n?", más "+pl(n,"gasto apuntado","gastos apuntados")+" después":"")+"."); })
       .catch(function(){ backupMsg("No se ha podido deshacer. Tus datos de ahora siguen igual."); });
   });
   function askBackupPw(j){
