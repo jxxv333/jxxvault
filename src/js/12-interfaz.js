@@ -151,7 +151,7 @@
     $("lockAfterVal").textContent=LOCK_OPTS.filter(function(o){ return o.v===state.lockAfter; })[0].n;
     $("movVal").textContent=MOV_N[movMode()];
     $("notifGrp").hidden=!LN; $("nBk").checked=state.nBk; $("nExt").checked=state.nExt;
-    $("autoGrp").hidden=!CAPT; autoSetVal(); $("shareHint").hidden=!CAPT;
+    $("autoGrp").hidden=!AVIS; autoSetVal(); $("shareHint").hidden=!CAPT;
     $("csvVal").textContent=state.gastos.length?String(state.gastos.length):"";
     $("limVal").textContent=state.gLim>0?money(conv(state.gLim,"EUR"),0):"Sin límite";
     var nb=Object.keys(state.gBud).filter(function(k){ return state.gBud[k]>0&&gHas(k); }).length;

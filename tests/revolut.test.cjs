@@ -74,5 +74,12 @@ const { ok, browser, page, login, tab, settings, nativeMock, demoFile, done } = 
   ok(await rows("Entremedias").count() === 2 && await rows("Panaderia Nueva").count() === 0, "tras importar, entran un pago y uno a mano");
   await p.evaluate(() => document.getElementById("undoImp").click()); await p.waitForFunction(() => /Han vuelto/.test(document.getElementById("backupMsg").textContent), null, { timeout: 10000 }); await p.waitForTimeout(300);
   ok(await rows("Entremedias").count() === 2 && await rows("Panaderia Nueva").count() === 1 && /más 2 gastos/.test(await p.textContent("#backupMsg")), "al deshacer no se pierde lo que entró entre medias: " + await p.textContent("#backupMsg"));
-  await done(b, [p]);
+  // APK sin el servicio de avisos (JXX_AVISOS=no): no se ofrece, pero compartir el extracto sigue funcionando
+  const q = await page(b, { viewport: { width: 360, height: 780 } }); await q.addInitScript(nativeMock); await q.addInitScript(() => { window.JXX_SIN_AVISOS = true; });
+  await login(q, { native: true, demo: true }); await tab(q, "gastos");
+  ok(!(await q.isVisible(".au-promo")), "sin el servicio de avisos no se ofrece Revolut automático");
+  await settings(q); ok(!(await q.isVisible("#autoGrp")) && await q.isVisible("#shareHint"), "ni sale en Ajustes, y se puede compartir el extracto"); await q.click("#setvX");
+  await q.evaluate((csv) => { __cap.file = { name: "extracto.csv", data: btoa(unescape(encodeURIComponent(csv))) }; __cbs["Captura.archivo"]({}); }, csv);
+  await q.waitForSelector("#sheet[open] .lead", { timeout: 8000 }); ok(true, "el extracto compartido se abre");
+  await done(b, [p, q]);
 })();

@@ -90,6 +90,7 @@ Revolut no tiene una API personal para particulares, y las de bancos (PSD2) obli
 - **Textos de los avisos:** el español no está confirmado. Si un aviso real no se entiende, pedir una captura y añadirlo a `parseAviso()` (y a `tests/revolut.test.cjs`, con datos inventados).
 - **Compartir:** en Revolut se puede «Compartir» el extracto (CSV o Excel) con Jxxvault (filtros `SEND`/`VIEW` del manifiesto). Con la cabecera «Ticker» va a inversiones y si no, a la cuenta.
 - **Atajo** del icono «Apuntar gasto» (`MainActivity`).
+- **APK sin esta función:** `JXX_AVISOS=no npm run apk:beta` (o `apk`) quita el servicio que lee avisos (`src/sinavisos/AndroidManifest.xml`) y esconde la opción (`window.JXX_SIN_AVISOS`). Google Play Protect puede bloquear la instalación a mano de una app que pide leer notificaciones. Compartir el extracto sigue funcionando.
 
 ## Temas
 

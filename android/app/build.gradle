@@ -48,6 +48,13 @@ android {
             matchingFallbacks = ['release']
         }
     }
+    // JXX_AVISOS=no: sin el servicio que lee los avisos de Revolut (scripts/web.mjs esconde la opción en la app)
+    if (System.getenv("JXX_AVISOS") == "no") {
+        sourceSets {
+            release.manifest.srcFile "src/sinavisos/AndroidManifest.xml"
+            beta.manifest.srcFile "src/sinavisos/AndroidManifest.xml"
+        }
+    }
 }
 
 repositories {
