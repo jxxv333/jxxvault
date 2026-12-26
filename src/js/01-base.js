@@ -45,7 +45,7 @@
   var CAP=window.Capacitor, NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
   function plugin(n){ return NATIVE&&CAP.Plugins?CAP.Plugins[n]||null:null; }
   function get(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}}
-  function put(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+  function put(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
   function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
   function str(s,n){return typeof s==="string"?s.slice(0,n):""}

@@ -12,7 +12,7 @@ Si algo nuevo choca con estas reglas, se avisa antes de hacerlo.
 1. **Todo autocontenido.** La app es `index.html` (más `manifest.json`, `sw.js` e iconos). **`index.html` se genera desde `src/`** (`npm run build`, ver «Código fuente»): se edita `src/`, nunca `index.html` a mano, y los dos se suben juntos. Nada se carga de un CDN: ni librerías, ni fuentes, ni hojas de estilo. Si hace falta una librería, se copia dentro del proyecto (como `capacitor.js`, que sale de `node_modules`).
 2. **Rutas relativas.** Nada de rutas que empiecen por `/` ni que supongan un dominio concreto.
 3. **Los datos solo en el dispositivo.** Todo lo personal se guarda cifrado en el almacenamiento local. Nunca un servidor propio ni datos personales en el repo.
-4. **Red solo para precios y datos públicos.** Cada servicio externo se llama desde una única función: CoinGecko (`load()`, `coinHist()`), Finnhub (`fhGet()`), Yahoo (`yahooGet()`, solo en la APK) y logos (`logoUrls()`: Parqet, Financial Modeling Prep y el logo de Finnhub, por ese orden).
+4. **Red solo para precios y datos públicos.** Lo impone además la `Content-Security-Policy` de `src/index.html` (`connect-src`, `img-src`): un servicio nuevo hay que añadirlo ahí. Cada servicio externo se llama desde una única función: CoinGecko (`load()`, `coinHist()`), Finnhub (`fhGet()`), Yahoo (`yahooGet()`, solo en la APK) y logos (`logoUrls()`: Parqet, Financial Modeling Prep y el logo de Finnhub, por ese orden).
 5. **Guardar archivos con una sola función: `saveFile()`.** En la web descarga; en la APK escribe en la caché y abre «Compartir». Acepta texto o un `Blob` (las fotos de tickets).
 6. **La contraseña siempre sirve para entrar** (y para ver los importes). La huella es un extra: en la web, WebAuthn (modos `prf` y `gate`); en la APK, el complemento NativeBiometric (modo `native`).
 7. **Enlaces externos.** Los `target="_blank"` se abren en el navegador del sistema en la APK (lo hace un manejador de clics al final del script).
@@ -29,7 +29,7 @@ Si algo nuevo choca con estas reglas, se avisa antes de hacerlo.
 - **Acciones de EE. UU. en la APK sin clave de Finnhub:** `usSrc()` devuelve `"fh"` (Finnhub, si hay clave), `"yh"` (Yahoo, en la APK) o `""`. Con Yahoo: cotizaciones de todas las posiciones en una llamada (`yahooQuotes()`, `/v7/finance/quote`), buscador (`/v1/finance/search`) y nombre, tipo y sector (`quoteSummary` con `assetProfile`; `sectorOf()` entiende los sectores de Yahoo). La clave de Finnhub es opcional en la APK.
 - **En la web** se siguen usando `repoFetch()` (`data/*.json`) y la rama `datos`; ya no se actualizan, porque los robots de `.github/workflows` eran de GitHub Actions.
 - **Huella nativa:** se guarda un secreto en el almacén seguro de Android con `accessControl` biométrico; solo sale tras verificar la huella y con él se cifra una copia de la clave de datos (`REC.b`, modo `native`).
-- **Versión:** `android/app/build.gradle` usa `BITBUCKET_BUILD_NUMBER` como `versionCode` y `scripts/web.mjs` la escribe en `#appVer`. Al compilar a mano hay que pasar el siguiente número (mira el último `versionCode` en el historial: la versión 34 (diciembre de 2026) trae «Revolut automático», el gráfico y el calendario del mes y el resumen en historias; la 33 ordena gastos e ingresos por importe o por fecha y apunta el día de cada ingreso; la 32 deja cambiar el día de cualquier gasto (y pasar al mes siguiente lo de los últimos días); la 31 deja apuntar cada activo en euros y elegir el periodo de rentabilidad de cada uno (la 30: redondeos a bitcoin como inversión; la 29: descripción de cada gasto y una categoría por compra; la 28: buscador, CSV, avisos, bloqueo, fondo quieto y `src/`); del 14 se saltó al 20 a petición). Nunca repetir ni bajar el número.
+- **Versión:** `android/app/build.gradle` usa `BITBUCKET_BUILD_NUMBER` como `versionCode` y `scripts/web.mjs` la escribe en `#appVer`. Al compilar a mano hay que pasar el siguiente número (mira el último `versionCode` en el historial: la versión 35 (diciembre de 2026) protege los datos (deshacer importaciones y borrados, copia automática, aviso si no puede guardar) y va más rápida con años de gastos; la 34 trae «Revolut automático», el gráfico y el calendario del mes y el resumen en historias; la 33 ordena gastos e ingresos por importe o por fecha y apunta el día de cada ingreso; la 32 deja cambiar el día de cualquier gasto (y pasar al mes siguiente lo de los últimos días); la 31 deja apuntar cada activo en euros y elegir el periodo de rentabilidad de cada uno (la 30: redondeos a bitcoin como inversión; la 29: descripción de cada gasto y una categoría por compra; la 28: buscador, CSV, avisos, bloqueo, fondo quieto y `src/`); del 14 se saltó al 20 a petición). Nunca repetir ni bajar el número.
 - **Firma:** `firma/jxxvault.p12`, con la contraseña en la variable segura de Pipelines `JXX_KEYSTORE_PASSWORD`. Sin ella, el pipeline falla a propósito.
 
 ## Datos que guarda la app (todo en `state`, cifrado, y en la copia de seguridad)
@@ -54,6 +54,8 @@ Campos añadidos con el tiempo (las copias antiguas siguen funcionando porque to
 - En cada ingreso, `d`: el día en que entró (opcional). `month` sigue siendo el mes en que cuenta («Cuenta en»; sigue al día salvo que lo cambies), así lo que entra el día 30 puede contar en el mes siguiente.
 - `target`: reparto objetivo en % por tipo de activo (suma 100; sin la fianza).
 - `theme`: tema del fondo (ver «Temas»).
+- `lq`: último precio visto de cada posición `{SYM: [precio en USD, ms]}` (`keepQuotes()`), cifrado porque dice qué tienes. Sin conexión, `quoteOf()` lo usa (`old: true`) para que las acciones sigan contando en el total; `snapshot()` no.
+- `cAuto`, `cAt`: copia automática activada (por defecto sí) y fecha (ms) de la última.
 - `auto`: Revolut automático `{on, pub, priv, hide}` (par RSA; `hide` = no ofrecer más la tarjeta). `inbox`: avisos «Por revisar» `{id, at, title, text}`. Los gastos apuntados por un aviso llevan `t: "NOTIF"` (id `n…`), `at` (ms) y `raw` (el texto del aviso).
 
 ## Cartera: cantidad en euros y rentabilidad por periodo
@@ -65,9 +67,17 @@ Campos añadidos con el tiempo (las copias antiguas siguen funcionando porque to
 
 - Cada gasto puede llevar fotos (ficha del gasto y «Apuntar un gasto»: botones **Foto**, que abre la cámara con `capture`, y **Galería**). `tkPut()` las reduce a 1600 px (JPEG) más una miniatura de 240 px y las guarda **cifradas con la clave de datos** (AES-GCM, el id como dato adicional) en IndexedDB `jxxvault-tickets`; en `state` solo van los ids (`g.tk`). En localStorage no cabrían.
 - Con los importes ocultos, las miniaturas salen difuminadas: tocarlas pide la huella o la contraseña (`revealAmounts(después)`) y abre el visor. El visor (`#tkv`, `tkView()`) va después de `#sheet` en el HTML para que «atrás» lo cierre antes que la ficha; «Guardar» usa `saveFile()` y «Borrar» quita la foto.
-- Las fotos se borran al borrar la foto, el gasto a mano o al cancelar un gasto nuevo. Al importar una copia se sustituyen todas (`tkImport()`).
+- Las fotos se borran al borrar la foto o al cancelar un gasto nuevo; las de un gasto borrado, al volver a entrar (`tkLimpia()`), por si se deshace. Al importar una copia, `tkImport()` añade las suyas y conserva las de este móvil (una copia sin fotos no borra nada).
 - En la APK, la cámara deja una copia sin cifrar en `Android/data/…/files/Pictures` (`JPEG_*.jpg`): `tkCleanTmp()` la borra tras cada foto y al entrar (y entonces también los `ticket-*.jpg` compartidos de la caché). Para que «Foto» abra la cámara en Android 11+ el manifiesto declara el intent `IMAGE_CAPTURE` en `<queries>`; no hace falta el permiso `CAMERA`.
 - **Copia de seguridad:** con la casilla «Incluir las fotos de los tickets», el archivo lleva `tickets: {id: {f, t}}` (JPEG en base64) junto a `data`. Las copias sin ese campo siguen valiendo: los gastos se quedan sin fotos.
+
+## Que no se pierda nada
+
+- **Importar se puede deshacer:** `guardaAntes()` deja los datos de antes, cifrados con la clave de datos, en IndexedDB (`vaultjxxv`, clave `antes`) durante 30 días; «Deshacer importación» (`#undoImp`) los devuelve. Al importar no cambian los importes ocultos ni Revolut automático, que son de este móvil.
+- **Borrar** un gasto, un ingreso o una aportación no pregunta (bancos y posiciones sí, con `delAsk`, porque después sale `askFlow()`): `borrar()` (en `openSheet`) enseña «Deshacer» 8 s y al deshacer solo devuelve lo quitado.
+- **Copia automática** (`copiaAuto()`, solo APK): al entrar, una al día, en `Documentos/Jxxvault/jxxvault-auto-AAAA-MM-DD.json`; es la copia cifrada de siempre, sin fotos; se guardan las 3 últimas y la última de cada mes (6 meses). Queda en el móvil aunque se desinstale la app.
+- **Sin espacio:** `putData()` suelta las cachés de precios y reintenta; si no puede, lo dice (`toast`).
+- **Nada va a la copia de Google** (`allowBackup="false"` y `data_extraction_rules.xml`); pasar de un móvil a otro por cable o wifi sí se lleva los datos (cifrados). En Android 13+, «recientes» no enseña la pantalla (`setRecentsScreenshotEnabled`).
 
 ## Revolut automático (solo APK)
 
@@ -127,6 +137,10 @@ Arriba, el escenario: con límite, «Te quedan» (o «Te has pasado») con la ba
 
 **Extracto de Revolut** (`parseCuenta()`): se ignoran los movimientos cancelados, revertidos o fallidos. De las huchas (columna *Product* «Savings», pockets) solo cuentan los **pagos con tarjeta y sus devoluciones** (se puede pagar con el dinero de una hucha); los traspasos entre la cuenta y las huchas no son gasto (en la cuenta los marca `OWN` como «no cuenta»). El id de cada movimiento es fecha de inicio|concepto|importe, así que volver a importar el mismo extracto solo añade lo que falte.
 
+**Nombres:** `gDesc()` enseña el del extracto limpio (`gLimpio()`: «Transfer to Ana» → «Ana», sin mayúsculas seguidas); `g.desc` no cambia. `gNorm()`, `gKey()` y `gLimpio()` van con `memo()`: con años de gastos se piden miles de veces.
+
+**Ingresos:** «Entra y sale» compara, en los 6 últimos meses, lo que entró, lo gastado y lo que quedó. **Análisis:** una tarjeta sin datos no sale (sus textos llevan la clase `vac`); `#cMore` dice en una sola qué falta para verlas.
+
 ## Estilo visual y textos
 
 - **Tipografía:** IBM Plex Sans («Plex») para todo el texto, con solo cinco tamaños (`--fs-xs` 11,5, `--fs-sm` 12,5, `--fs-base` 13,5, `--fs-md` 15, `--fs-lg` 17), `--fs-h` (19) para los títulos de tarjeta y `--fs-title` (28) para el título de Análisis sobre el aura. La serifa («Ledger», Instrument Serif) es **solo para las cifras grandes** (patrimonio, gastado, ingresos, lo invertido, el precio en las fichas). No usar tamaños en px sueltos para texto: siempre las variables. Los títulos (`h2`) van en Plex, nunca en serifa.
@@ -154,7 +168,7 @@ Se edita en `src/` y se ejecuta `npm run build`; `npm run web`, `sync` y `apk` l
 
 ## Pruebas (`npm test`)
 
-`tests/run.mjs` comprueba que `index.html` está al día, prepara `www/`, levanta un servidor local y ejecuta cada `tests/*.test.cjs` en Chromium con Playwright (uno solo: `npm test -- copia`). Si falta Playwright: `npm i -D playwright && npx playwright install chromium`. Las ayudas están en `tests/lib.cjs`: entrar (`login`, con `demo:true` importa unos datos **inventados** que genera `demo()`, con fechas relativas a hoy), Ajustes, pestañas y la APK simulada (`nativeMock`). **Nunca se meten datos de verdad en las pruebas.**
+`tests/run.mjs` comprueba que `index.html` está al día, prepara `www/`, levanta un servidor local y ejecuta los `tests/*.test.cjs`, hasta cuatro a la vez, en Chromium con Playwright (uno solo: `npm test -- copia`). Si falta Playwright: `npm i -D playwright && npx playwright install chromium`. Las ayudas están en `tests/lib.cjs`: entrar (`login`, con `demo:true` importa unos datos **inventados** que genera `demo()`, con fechas relativas a hoy), Ajustes, pestañas y la APK simulada (`nativeMock`). **Nunca se meten datos de verdad en las pruebas.**
 - `pantalla`: 360 y 412 px, cuatro pestañas, sin desplazamiento lateral, cabecera y «Tu mes» caben.
 - `ajustes`: logo y engranaje, valores, hojas y Temas encima, bloqueo, fondo quieto, punto de la copia.
 - `gastos`: buscador, filtro por importe, descripción, categoría por compra (Amazon), redondeos a bitcoin como inversión y CSV.
@@ -165,6 +179,8 @@ Se edita en `src/` y se ejecuta `npm run build`; `npm run web`, `sync` y `apk` l
 - `orden`: gastos e ingresos por importe, Fecha ↓ y Fecha ↑; el día de un ingreso y «Cuenta en».
 - `mimes`: gráfico del mes, calendario, gastos fijos, lista por días y las historias.
 - `revolut`: activar, avisos (gastos, inversión, ruido, «Por revisar», duplicados), extracto compartido sin duplicar y atajo.
+- `datos`: importar y deshacer (con fotos), importes ocultos, almacenamiento lleno, último precio sin conexión, textos con HTML y la política de red.
+- `diario`: apuntar con habituales y categoría adivinada, borrar y deshacer, nombres limpios, «Entra y sale», Análisis sin tarjetas vacías, copia automática y filas de Ajustes.
 - `sobre`: lo que cifra `Sobre.java` se abre con WebCrypto (necesita JDK; si no, se salta).
 - `cartera`: cantidad en euros (bitcoin y posiciones) y periodo de rentabilidad por activo, con los precios de CoinGecko simulados (`page.route`).
 

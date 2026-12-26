@@ -44,29 +44,32 @@
   function gCats(){ if(!state.gCats.length) state.gCats=GDEF.map(function(c){return {k:c.k,n:c.n,c:c.c,i:GDEFI[c.k]}}); return state.gCats; }
   function gcat(k){ if(k==="excl") return GEXCL; var c=gCats().filter(function(x){return x.k===k})[0]; return c||GSIN; }
   function gHas(k){ return k==="excl"||gCats().some(function(x){return x.k===k}); }
-  function gNorm(s){ return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9&]+/g," ").replace(/\s+/g," ").trim(); }
+  // con años de gastos, estas se piden miles de veces por pantalla con los mismos textos: se recuerda el resultado
+  function memo(fn){ var m=new Map(); return function(x){ var k=String(x||""), v=m.get(k); if(v===undefined){ if(m.size>8000) m.clear(); v=fn(k); m.set(k,v); } return v; }; }
+  var gNorm=memo(function(s){ return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9&]+/g," ").replace(/\s+/g," ").trim(); });
   var GENERIC=["restaurante","rest","bar","cafe","cafeteria","vending","tienda","supermercado","super","farmacia","gasolinera","estacion","es","e","s","parking","hotel","the","la","el","los","las","del","de","y","pago","compra","card","payment","pos","tpv","www","com","sl","sa","shop","store","online","paypal","sumup","zettle","sq","sp","ccv","google","apple","mercado","bazar","kiosko"];
   // clave del comercio (o de la persona, en transferencias y Bizum) con la que se recuerda la categoría
-  function gKey(desc){
+  var gKey=memo(function(desc){
     var s=gNorm(desc).replace(/\b\d+\b/g," ").replace(/\s+/g," ").trim();
     var m=s.match(/^(?:bizum payment to|bizum payment from|bizum to|bizum a|bizum para|bizum de|bizum|transfer to|transfer from|transferencia a|transferencia para|transferencia de|transferencia|transfer|pago a|payment to|to|para)\s+(.+)$/);
     if(m) return "@"+m[1].split(" ").slice(0,3).join(" ");
     var w=s.split(" ").filter(Boolean), out=[];
     for(var i=0;i<w.length&&out.length<3;i++){ out.push(w[i]); if(GENERIC.indexOf(w[i])<0&&w[i].length>=3) break; }
     return out.join(" ");
-  }
-  function gName(key){ for(var i=0;i<state.gastos.length;i++){ if(gKey(state.gastos[i].desc)===key) return state.gastos[i].desc; } return key.replace(/^@/,""); }
+  });
+  function gName(key){ for(var i=0;i<state.gastos.length;i++){ if(gKey(state.gastos[i].desc)===key) return gLimpio(state.gastos[i].desc); } return key.replace(/^@/,""); }
   function ruleFor(desc,key){
     var r=state.gRules[key]; if(r&&gHas(r.c)) return r.c;
     var s=gNorm(desc); for(var k in state.gRules){ if(k.charAt(0)!=="@"&&s.indexOf(k+" ")===0&&gHas(state.gRules[k].c)) return state.gRules[k].c; }
     return null;
   }
+  var gHits=memo(function(n){ return GRULES.filter(function(r){ return r[1].test(n); }).map(function(r){ return r[0]; }); });
   function gSuggest(desc,type){   // sugerencia por el nombre (sin reglas tuyas)
     var t=String(type||"").toUpperCase(), d=String(desc||"");
     if((/ATM|CAJERO/.test(t)||/^(atm|cash withdrawal|retirada)/i.test(d))&&gHas("efectivo")) return "efectivo";
     if(/FEE|COMISI/.test(t)&&gHas("comis")) return "comis";
     var n=gNorm(d);
-    for(var i=0;i<GRULES.length;i++) if(GRULES[i][1].test(n)&&gHas(GRULES[i][0])) return GRULES[i][0];
+    for(var i=0, hs=gHits(n);i<hs.length;i++) if(gHas(hs[i])) return hs[i];
     if((/TRANSFER|TRANSFERENCIA/.test(t)||gKey(d).charAt(0)==="@")&&gHas("transf")) return "transf";
     return "sin";
   }
@@ -142,7 +145,10 @@
   // límite de gasto del mes: el general (gLim) o el de ese mes (gLimM), en euros. 0 en gLimM = sin límite ese mes.
   function cleanGLimM(o){ var out={}; if(o&&typeof o==="object") Object.keys(o).forEach(function(k){ var v=+o[k]; if(isYM(k)&&isFinite(v)&&v>=0) out[k]=Math.round(v*100)/100; }); return out; }
   function gLimFor(m){ var v=state.gLimM[m]!=null?state.gLimM[m]:state.gLim; return v>0?conv(v,"EUR"):null; }
-  function gDesc(g){ return g.n||g.desc; }            // nombre que se enseña (el del extracto se guarda tal cual para reconocer el comercio)
+  // «Transfer to Ana Pérez» → «Ana Pérez»; «MERCADONA 1234 MADRID» → «Mercadona 1234 Madrid»
+  var gLimpio=memo(function(s){ var t=s.replace(/^(?:bizum payment (?:to|from)|bizum (?:to|from|a|de)|transfer (?:to|from)|transferencia (?:a|de|para)|payment (?:to|from)|pago a|to)\s+(?=\S)/i,"").trim()||s;
+    return t.length>4&&t===t.toUpperCase()&&/[A-ZÁÉÍÓÚÑ]{4}/.test(t)?t.toLowerCase().replace(/(^|[\s.\-\/&*])([a-záéíóúñü])/g,function(m,a,b){ return a+b.toUpperCase(); }):t; });
+  function gDesc(g){ return g.n||(g.t==="MANUAL"?g.desc:gLimpio(g.desc)); }            // nombre que se enseña (el del extracto se guarda tal cual para reconocer el comercio)
   function gManual(g){ return g.t==="MANUAL"; }       // apuntado a mano (efectivo, otra tarjeta…)
   function gBudOf(c){ var b=state.gBud[c]; return b>0&&gHas(c)?conv(b,"EUR"):null; }
   function cleanGCats(list){ var seen={}; return (Array.isArray(list)?list:[]).filter(function(c){ return c&&/^[a-z0-9_]{1,24}$/.test(c.k)&&c.k!=="sin"&&c.k!=="excl"&&typeof c.n==="string"&&c.n.trim()&&!seen[c.k]&&(seen[c.k]=1); })
@@ -396,7 +402,7 @@
     // pendientes
     var pend=gPending(), pv=pend.reduce(function(s,g){return s+g.v},0), pn=pend.reduce(function(s,g){return s+g.list.length},0);
     $("gPend").hidden=!pend.length;
-    if(pend.length) $("gPendT").textContent=pl(pn,"gasto sin clasificar","gastos sin clasificar")+" ("+money(pv,0)+") de "+pl(pend.length,"comercio","comercios")+". Clasifícalos una vez y la app los recordará.";
+    if(pend.length) $("gPendT").textContent=pl(pend.length,"comercio","comercios")+" sin clasificar: "+pl(pn,"gasto","gastos")+" en todos los meses ("+money(pv,0)+").";
     renderRitmo(M,P);
     $("storyBtn").hidden=!M.items.length; $("storyTxt").textContent="Resumen de "+MONTHS[+gMonth.slice(5)-1];
     var cmp=$("gCmp"), ch=['<span class="k">'+(!lim?"Límite":state.gLimM[gMonth]!=null?"Límite de este mes":"Límite de todos los meses")+'</span><span class="num"><button type="button" class="tlink" data-limedit>'+(lim?esc(money(lim,0)):"Poner límite")+'</button></span>'];
@@ -503,7 +509,7 @@
           if(!man&&a>g.amt+0.004) return "Tu parte no puede ser mayor que lo que pagaste ("+money(g.amt,2,gc)+")."; }
         day=fm.querySelector("#g-day").value; if(!isDay(day)) return "Elige el día del gasto.";
         if(man){ if(!nm) return "Ponle un nombre al gasto."; g.desc=nm; delete g.n; g.amt=a; g.d=day; gMonth=day.slice(0,7); }
-        else{ if(nm&&nm!==g.desc) g.n=nm; else delete g.n;
+        else{ if(nm&&nm!==g.desc&&nm!==gLimpio(g.desc)) g.n=nm; else delete g.n;
           if(canAmt){ if(Math.abs(a-g.amt)<0.005) delete g.my; else g.my=a; }
           var orig=g.d0||g.d; if(day!==g.d){ delete g.dr; if(day===orig) delete g.d0; else g.d0=orig; g.d=day; }
           var nr=fm.querySelector("#g-nr");
@@ -513,8 +519,8 @@
         if(nt) g.nt=nt; else delete g.nt;
         if(sel) apply(sel,fm.querySelector("#g-all")); else save();
       },
-      onDelete:man||noti?function(){ state.gastos=state.gastos.filter(function(x){return x!==g}); tkDel(tkIds(g)); save(); }:null,
-      delAsk:"¿Borrar este gasto"+(tkIds(g).length?" y sus fotos":"")+"?"});
+      onDelete:man||noti?function(){ state.gastos=state.gastos.filter(function(x){return x!==g}); save(); }   // sus fotos se limpian al volver a entrar (tkLimpia), por si se deshace
+      :null});
     var tw=tkWire(f.querySelector("#g-tks"),{title:function(){ return gDesc(g); },day:g.d,ids:function(){ return tkIds(g); },
       set:function(ids){ if(ids.length) g.tk=ids; else delete g.tk; save(); tkDirty=true; },
       reopen:function(i){ openGasto(g,i); }});
@@ -553,13 +559,13 @@
     pre=pre&&pre.inbox?pre:null;   // desde «Por revisar», con lo que se sabe del aviso
     var sel=null, today=dayKey(Date.now()), def=pre?pre.day:gMonth===ym()?today:(gMonth<ym()?addDays(addMonths(gMonth,1)+"-01",-1):today);
     var f=openSheet({title:"Apuntar un gasto",saveLabel:"Añadir",
-      body:'<label class="fl">Concepto<div class="field"><input type="text" id="n-name" maxlength="60" autocomplete="off" placeholder="Ej. Cena, peluquería, mercadillo"></div></label>'+
-        '<div class="two"><div class="fl"><label for="n-amt">Importe</label><div class="field"><input id="n-amt" inputmode="decimal" autocomplete="off" placeholder="25"><span class="unit">€</span></div></div>'+
+      body:'<div class="two"><div class="fl"><label for="n-amt">Importe</label><div class="field big1"><input id="n-amt" inputmode="decimal" autocomplete="off" placeholder="0"><span class="unit">€</span></div></div>'+
         '<label class="fl">Día<div class="field"><input type="date" id="n-day"></div></label></div>'+
-        '<label class="fl">Descripción<div class="field"><textarea id="n-note" rows="2" maxlength="200" placeholder="Qué es (opcional)"></textarea></div></label>'+
-        '<div class="fl"><span>Ticket</span><div class="tks" id="n-tks"></div></div>'+
+        '<label class="fl">Concepto<div class="field"><input type="text" id="n-name" maxlength="60" autocomplete="off" placeholder="Ej. Cena, peluquería, mercadillo"></div></label>'+
+        '<div class="chips hab" id="n-hab" role="group" aria-label="Los que más apuntas" hidden></div>'+
         '<div class="fl" id="n-cathost"><span>Categoría</span>'+pickerHTML(null)+'</div>'+
-        '<p class="muted" style="margin:0">'+(pre?"Del aviso de Revolut.":"Para lo que pagas en efectivo o con otra tarjeta.")+'</p>',
+        '<label class="fl">Descripción<div class="field"><textarea id="n-note" rows="2" maxlength="200" placeholder="Qué es (opcional)"></textarea></div></label>'+
+        '<div class="fl"><span>Ticket</span><div class="tks" id="n-tks"></div></div>',
       onSave:function(fm){
         var nm=fm.querySelector("#n-name").value.trim().replace(/\s+/g," ").slice(0,60), a=parseNum(fm.querySelector("#n-amt").value), day=fm.querySelector("#n-day").value;
         if(!nm) return "Escribe qué has pagado.";
@@ -576,5 +582,14 @@
     function onPick(c2,created){ sel=c2; if(created){ var host=f.querySelector("#n-cathost"); host.innerHTML='<span>Categoría</span>'+pickerHTML(sel); wirePicker(host,onPick); } }
     wirePicker(f.querySelector("#n-cathost"),onPick);
     if(pre){ f.querySelector("#n-name").value=pre.name||""; if(pre.amt) f.querySelector("#n-amt").value=fmtIn(pre.amt,2); f.querySelector("#n-note").value=(pre.note||"").slice(0,200); }
-    else setTimeout(function(){ f.querySelector("#n-name").focus(); },60);
+    else setTimeout(function(){ f.querySelector("#n-amt").focus(); },60);
+    // la categoría se adivina al escribir el concepto (si no la has elegido tú); los que más apuntas a mano, a un toque
+    var ni=f.querySelector("#n-name"), hb=f.querySelector("#n-hab"), cnt={};
+    function guess(){ if(sel) return; var c=ni.value.trim()?gClassify(ni.value,""):"sin";
+      f.querySelectorAll("#n-cathost [data-c]").forEach(function(x){ x.classList.toggle("sug",x.dataset.c===c); }); }
+    ni.addEventListener("input",guess); guess();
+    state.gastos.forEach(function(g){ if(!gManual(g)||g.k!=="out") return; var k=gKey(g.desc)||g.desc; (cnt[k]=cnt[k]||{n:0,g:g}).n++; });   // state.gastos va de más nuevo a más viejo
+    var hs=pre?[]:Object.keys(cnt).map(function(k){ return cnt[k]; }).sort(function(a,z){ return z.n-a.n||(a.g.d<z.g.d?1:-1); }).slice(0,5);
+    hb.hidden=!hs.length; hs.forEach(function(h){ var x=document.createElement("button"); x.type="button"; x.textContent=gDesc(h.g);
+      x.addEventListener("click",function(){ ni.value=gDesc(h.g); var c=gCat(h.g), bt=f.querySelector('#n-cathost [data-c="'+c+'"]'); if(bt&&sel!==c) bt.click(); if(!f.querySelector("#n-amt").value) f.querySelector("#n-amt").focus(); }); hb.appendChild(x); });
   }

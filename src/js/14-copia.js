@@ -45,10 +45,26 @@
       backupMsg((how==="shared"?"Copia cifrada lista.":"Copia cifrada descargada.")+" Para importarla te pedirá tu contraseña.");
     }).catch(function(e){ backupMsg(/cancel/i.test(String(e&&(e.message||e)))?"No se ha guardado la copia.":"No se pudo preparar la copia. Inténtalo otra vez."); });
   });
+  /* Copia automática (solo APK): una al día, al entrar, en Documentos/Jxxvault. Es la misma copia cifrada, sin fotos. Sigue
+     ahí aunque se desinstale la app; se guardan las 3 últimas y la última de cada mes. No sirve si se pierde el móvil: para eso está «Exportar copia». */
+  var C_DIR="Jxxvault", copiaErr=false;
+  function copiaAuto(ya){
+    var FS=plugin("Filesystem"); if(!FS||!started||!state.cAuto||!hayDatos()) return Promise.resolve(false);
+    if(!ya&&state.cAt&&Date.now()-state.cAt<20*3600000) return Promise.resolve(false);
+    var name="jxxvault-auto-"+dayKey(Date.now())+".json";
+    return backupSeal({data:stateData()}).then(function(o){ return FS.writeFile({path:C_DIR+"/"+name,data:JSON.stringify(o),directory:"DOCUMENTS",encoding:"utf8",recursive:true}); })
+      .then(function(){ copiaErr=false; state.cAt=Date.now(); save(); return FS.readdir({path:C_DIR,directory:"DOCUMENTS"}).then(function(r){
+        var l=(r&&r.files||[]).map(function(f){ return typeof f==="string"?f:f.name; }).filter(function(n){ return /^jxxvault-auto-\d{4}-\d\d-\d\d\.json$/.test(n); }).sort();
+        var mes={}; l=l.reverse().filter(function(n,i){ var m=n.slice(14,21), nuevo=!mes[m]; mes[m]=1; return !(i<3||(nuevo&&Object.keys(mes).length<=6)); });   // se quedan las 3 últimas y la última de cada mes (6 meses)
+        l.forEach(function(n){ FS.deleteFile({path:C_DIR+"/"+n,directory:"DOCUMENTS"}).catch(function(){}); }); }).catch(function(){}).then(function(){ return true; }); })
+      .catch(function(){ copiaErr=true; return false; }).then(function(ok){ if($("setv").open) renderSettings(); return ok; });
+  }
+  $("cAuto").addEventListener("change",function(){ state.cAuto=this.checked; save(); if(state.cAuto) copiaAuto(true); else renderSettings(); });
   $("importBtn").addEventListener("click",function(){$("importFile").click()});
   /* Gastos en CSV para Excel (en español: «;» entre columnas y coma decimal). Va sin cifrar: solo cuando lo pides. */
   function gastosCSV(){
-    function q(v){ v=String(v==null?"":v); return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+    function q(v){ v=String(v==null?"":v); if(/^[=@+\-](?![\d.,]+$)/.test(v)) v="'"+v;   // que Excel no lo tome por una fórmula
+      return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
     function n2(v){ return v==null||!isFinite(v)?"":(Math.round(v*100)/100).toFixed(2).replace(".",","); }
     var T={out:"Gasto",in:"Entrada",excl:"No cuenta"}, rows=[["Fecha","Nombre","Concepto del extracto","Descripción","Categoría","Tipo","Importe","Tu parte","Moneda","Fotos","Origen"]];
     state.gastos.slice().sort(function(a,b){ return a.d<b.d?-1:a.d>b.d?1:0; }).forEach(function(g){ var c=gCat(g), man=gManual(g);
@@ -61,17 +77,47 @@
       backupMsg(pl(state.gastos.length,"movimiento","movimientos")+(how==="shared"?" listos para guardar.":" descargados.")); })
       .catch(function(e){ backupMsg(/cancel/i.test(String(e&&(e.message||e)))?"No se han exportado los gastos.":"No se pudieron exportar. Inténtalo otra vez."); });
   });
-  // sustituye los datos de este móvil por los de la copia (ya descifrada)
-  function applyBackup(d,tickets){
-    state.q={spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}; state.fiatCur="EUR"; state.aOrder=[]; state.days={}; state.pos=[]; state.tx=[]; state.cost={}; state.imp=null; state.gastos=[]; state.gRules={}; state.gInvR={}; state.gNext={}; state.gImp=null; state.gCats=[]; state.banks=[]; state.gBud={}; state.target={}; state.gLim=0; state.gLimM={}; state.flows=[]; state.fold={};
-    stocks={}; metaTried={}; applySaved(d); if(themeOk(state.theme)) put(TH_LS,state.theme); themeApply(); save(); lastVals={}; render(); loadStocks(); loadEU();
-    backupMsg("Importando…");
-    return tkImport(tickets).then(function(nt){ save(); render();
-      backupMsg("Copia importada: "+state.pos.length+" acciones y ETFs, "+state.income.length+" ingresos, "+Object.keys(state.snaps).length+" meses y "+Object.keys(state.days).length+" días con foto."+(nt?" Incluye "+pl(nt,"ticket","tickets")+".":"")); });
+  /* Sustituye los datos de este móvil por los de la copia (ya descifrada). Antes guarda los que había (cifrados, en
+     IndexedDB, 30 días) para poder deshacerlo. Lo que es de este móvil no cambia: importes ocultos y Revolut automático. */
+  var antes=null;   // {at} si se puede deshacer la última importación
+  function hayDatos(){ return !!(state.gastos.length||state.pos.length||state.banks.length||state.income.length||state.flows.length||Object.keys(state.q).some(function(k){ return state.q[k]>0; })); }
+  function guardaAntes(){
+    if(!hayDatos()) return Promise.resolve();
+    return save().then(function(){ var o={at:Date.now(),iv:REC.iv,ct:REC.ct};
+      return idbReq("readwrite",function(st){ return st.put(o,"antes"); }).then(function(){ antes={at:o.at}; }); });
   }
+  function pideAntes(){   // al entrar: ¿hay algo que deshacer? Pasados 30 días se borra, y con ello las fotos que ya no usa ningún gasto
+    return idbReq("readonly",function(st){ return st.get("antes"); }).then(function(o){
+      if(!o){ antes=null; return tkLimpia(); }
+      if(Date.now()-o.at<30*864e5){ antes={at:o.at}; return; }
+      antes=null; return idbReq("readwrite",function(st){ return st.delete("antes"); }).then(tkLimpia); }).catch(function(){ antes=null; });
+  }
+  function ponDatos(d,tickets){
+    var priv=state.priv, auto=state.auto, inbox=state.inbox;
+    state.q={spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}; state.fiatCur="EUR"; state.aOrder=[]; state.days={}; state.pos=[]; state.tx=[]; state.cost={}; state.imp=null; state.gastos=[]; state.gRules={}; state.gInvR={}; state.gNext={}; state.gImp=null; state.gCats=[]; state.banks=[]; state.gBud={}; state.target={}; state.gLim=0; state.gLimM={}; state.flows=[]; state.fold={};
+    stocks={}; metaTried={}; applySaved(d); state.priv=priv; if(auto.on){ state.auto=auto; state.inbox=inbox; }
+    if(themeOk(state.theme)) put(TH_LS,state.theme); themeApply(); save(); lastVals={}; render(); loadStocks(); loadEU();
+    return tkImport(tickets).then(function(nt){ return save().then(function(){ render(); renderSettings(); return nt; }); });
+  }
+  function applyBackup(d,tickets){
+    backupMsg("Importando…");
+    return guardaAntes().then(function(){ return true; },function(){ return confirm("No se ha podido guardar lo que tienes ahora, así que no podrás deshacerlo. ¿Importar igualmente?"); }).then(function(si){
+      if(!si){ backupMsg("No se ha importado nada."); return; }
+      return ponDatos(d,tickets).then(function(nt){
+      var l=[pl(state.gastos.length,"gasto","gastos"),pl(state.pos.length,"posición","posiciones"),pl(state.income.length,"ingreso","ingresos")]; if(nt) l.push(pl(nt,"ticket","tickets"));
+      backupMsg("Copia importada: "+l.slice(0,-1).join(", ")+" y "+l[l.length-1]+"."); }); });
+  }
+  $("undoImp").addEventListener("click",function(){
+    if(!confirm("Vuelven los datos que tenías antes de importar la copia. ¿Continuar?")) return;
+    idbReq("readonly",function(st){ return st.get("antes"); }).then(function(o){
+      return SUB.decrypt({name:"AES-GCM",iv:unb64(o.iv)},DEK,unb64(o.ct)).then(function(pt){ return JSON.parse(new TextDecoder().decode(pt)); });
+    }).then(function(d){ return guardaAntes().then(function(){ return ponDatos(d,null); }); })
+      .then(function(){ backupMsg("Han vuelto los datos de antes de importar."); })
+      .catch(function(){ backupMsg("No se ha podido deshacer. Tus datos de ahora siguen igual."); });
+  });
   function askBackupPw(j){
     var f=openSheet({title:"Importar copia",saveLabel:"Importar",
-      body:'<p class="muted" style="margin:0">Está cifrada. Escribe la contraseña que tenías al hacerla. Sustituirá los datos de este móvil.</p>'+
+      body:'<p class="muted" style="margin:0">Está cifrada. Escribe la contraseña que tenías al hacerla. Sustituirá los datos de este móvil; podrás deshacerlo.</p>'+
         '<div class="field"><input type="password" id="bk-pw" autocomplete="current-password" aria-label="Contraseña" placeholder="Contraseña"></div>',
       onSaveAsync:function(fm){ return backupOpen(j,fm.querySelector("#bk-pw").value).then(function(o){
         if(!o||!o.data) return "Ese archivo no es una copia de Jxxvault."; applyBackup(o.data,o.tickets); return null; },
@@ -85,7 +131,7 @@
       if(j&&j.app==="jxxvault"&&j.enc===1&&j.key&&typeof j.ct==="string"){ askBackupPw(j); return; }   // copia cifrada (desde la versión 23)
       var d=j&&(j.app==="jxxvault"||j.app==="vaultjxxv"||j.app==="mi-cartera")?j.data:null;                // copias antiguas, sin cifrar
       if(!d) throw new Error("no");
-      if(!confirm("Esto sustituirá los datos de este móvil por los de la copia. ¿Continuar?")) return;
+      if(!confirm("Esto sustituirá los datos de este móvil por los de la copia. Podrás deshacerlo. ¿Continuar?")) return;
       return applyBackup(d,j.tickets);
     }).catch(function(){ backupMsg("Ese archivo no es una copia de Jxxvault."); });
   });

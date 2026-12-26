@@ -1,9 +1,9 @@
 // Gastos: buscador en todos los meses, filtro por importe y exportación a CSV.
 const fs = require("fs");
-const { ok, browser, page, login, tab, settings, done } = require("./lib.cjs");
+const { reveal, ok, browser, page, login, tab, settings, done } = require("./lib.cjs");
 (async () => {
   const b = await browser(), p = await page(b);
-  await login(p, { demo: true }); await tab(p, "gastos");
+  await login(p, { demo: true }); await reveal(p); await tab(p, "gastos");
   const n0 = await p.locator("#gList .grow").count(); ok(n0 > 0, "lista del mes: " + n0);
   await p.fill("#gQ", "libreria"); await p.waitForTimeout(350);
   const r = await p.evaluate(() => ({ h: gListH.textContent, rows: [...document.querySelectorAll("#gList .grow .name")].map((e) => e.textContent) }));

@@ -3,13 +3,28 @@
   // fuente de las acciones de EE. UU.: Finnhub si hay clave; en la APK, si no, Yahoo (sin clave)
   function usSrc(){ return state.fh?"fh":NATIVE?"yh":""; }
   function spxRef(){ var c=market&&market.by[SPX_ID]; return c&&typeof c.price==="number"?{price:c.price,pct:c.pct,spark:c.spark,proxy:true}:null; }
-  function quoteOf(sym){
+  function liveQuote(sym){
     if(EU[sym]&&EU[sym].price>0) return euQuote(sym,EU[sym]);
     var s=stocks[sym]; if(s&&s.price>0) return s; if(sym==="SPY") return spxRef(); return null;   // SPY sin clave: precio de referencia de CoinGecko
+  }
+  // si no hay precio de ahora (sin conexión), el último que se vio: state.lq, cifrado porque dice qué tienes
+  function quoteOf(sym){
+    var q=liveQuote(sym); if(q) return q;
+    var l=state.lq[sym]; return l?{price:l[0],pct:null,at:l[1],t:Math.floor(l[1]/1000),old:true}:null;
+  }
+  function keepQuotes(){
+    var out={}, changed=false;
+    state.pos.forEach(function(p){ var q=liveQuote(p.sym), l=state.lq[p.sym];
+      if(q&&!q.proxy&&q.price>0){ var px=Math.round(q.price*1e4)/1e4, at=q.t>0?q.t*1000:q.at;
+        if(!l||at-l[1]>600000){ out[p.sym]=[px,at]; changed=true; return; } }
+      if(l) out[p.sym]=l; });
+    if(changed||Object.keys(out).length!==Object.keys(state.lq).length){ state.lq=out; save(); }
   }
   // de dónde sale el precio de una posición y de qué hora es
   function qSrc(qt){
     if(!qt) return null;
+    if(qt.old){ var od=new Date(qt.at), tx=od.toDateString()===new Date().toDateString()?hm(qt.at):od.getDate()+" "+MONTHS[od.getMonth()].slice(0,3);
+      return {n:"Último precio",t:qt.at,txt:"Último precio · "+tx,long:"el último que se pudo consultar ("+tx+")"}; }
     if(qt.eu) return {n:"Yahoo",t:qt.t*1000,txt:"Yahoo · "+hm(qt.t*1000)+(qt.est?" ≈ S&P 500 ahora":""),
       long:"Yahoo Finance ("+(qt.y||"bolsa europea")+"), precio de las "+hm(qt.t*1000)+(qt.est?". Desde entonces se ajusta con el S&P 500 en directo (≈)":"")};
     if(qt.yh){ var ty=qt.t>0?qt.t*1000:qt.at; return {n:"Yahoo",t:ty,txt:"Yahoo · "+hm(ty),long:"Yahoo Finance, último precio "+(ty&&new Date(ty).toDateString()===new Date().toDateString()?"a las ":"el ")+hm(ty)}; }
@@ -161,7 +176,7 @@
       if(!best||best.fetched_utc<=euAt) return;
       var q={}; Object.keys(best.q).forEach(function(k){ var e=best.q[k];
         if(isSym(k)&&e&&e.price>0&&+e.t>0) q[k.toUpperCase()]={price:+e.price,cur:e.cur==="USD"?"USD":"EUR",t:+e.t,prev:+e.prev||0,spy:+e.spy||0,eurusd:+e.eurusd||0,y:str(e.y,16)}; });
-      EU=q; euAt=best.fetched_utc; render(); loadStocks();
+      EU=q; euAt=best.fetched_utc; keepQuotes(); render(); loadStocks();
     });
   }
   var histTried=0;
@@ -233,7 +248,7 @@
     stkBusy=true; var fail=null;
     if(usSrc()==="yh"){
       yahooQuotes(syms).catch(function(e){ fail=e||{}; }).then(function(){
-        stkErr=!fail?"":fail.busy?"busy":"net"; stkBusy=false; render();
+        stkErr=!fail?"":fail.busy?"busy":"net"; stkBusy=false; keepQuotes(); render();
         if(!spxSpark){ sparkTried=0; loadSpxSpark(); }
       });
       return;
@@ -244,7 +259,7 @@
         else if(j&&!j.c&&!j.pc) stocks[s]={missing:true,at:Date.now()};   // Finnhub no conoce ese símbolo
       }).catch(function(e){ fail=fail||e; });
     })).then(function(){
-      stkErr=!fail?"":fail.key?"key":fail.busy?"busy":"net"; stkBusy=false; render();
+      stkErr=!fail?"":fail.key?"key":fail.busy?"busy":"net"; stkBusy=false; keepQuotes(); render();
       if(!spxSpark){ sparkTried=0; loadSpxSpark(); }
     });
   }

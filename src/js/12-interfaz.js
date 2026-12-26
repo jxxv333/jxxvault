@@ -143,6 +143,9 @@
     renderSources(); renderAccount(); tkBackupRow();
     var old=bkOld();
     $("bkLast").textContent=state.bkAt?shortDay(state.bkAt):"Nunca"; $("exportBtn").classList.toggle("warn",old);
+    $("cAutoRow").hidden=!NATIVE; $("cAuto").checked=state.cAuto;
+    $("cAutoS").textContent=!state.cAuto?"Desactivada":copiaErr?"Este móvil no deja guardar en Documentos":(state.cAt?shortDay(state.cAt)+" · ":"Cada día · ")+"Documentos/Jxxvault, sin fotos";
+    $("undoImp").hidden=!antes; $("undoVal").textContent=antes?shortDay(antes.at):"";
     $("gImpVal").textContent=state.gImp?shortDay(state.gImp.at):"Sin importar";
     $("lockAfterVal").textContent=LOCK_OPTS.filter(function(o){ return o.v===state.lockAfter; })[0].n;
     $("movVal").textContent=MOV_N[movMode()];

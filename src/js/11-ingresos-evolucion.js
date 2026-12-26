@@ -32,20 +32,25 @@
 
     var bars=$("incBars"); bars.textContent="";
     var months=[]; for(var i=5;i>=0;i--) months.push(addMonths(cur,-i));
-    var vals=months.map(monthIncome), max=Math.max.apply(null,vals.map(function(v){return v||0}))||1;
+    var vals=months.map(monthIncome), gs=state.gastos.length>0, out=months.map(function(k){ return gs?conv(gMonthData(k).out,"EUR"):0; }), max=Math.max.apply(null,vals.concat(out).map(function(v){return v||0}))||1;
+    $("incKey").hidden=!gs; $("incKey").lastElementChild.hidden=!gs;
     months.forEach(function(k,i){
-      var b=document.createElement("button"); b.type="button"; b.className="bar-r"; b.setAttribute("aria-current",String(k===incMonth));
-      b.innerHTML='<span class="lbl"></span><span class="trk"><i></i></span><span class="num"></span>';
-      b.querySelector(".lbl").textContent=ymLabel(k,true); b.querySelector("i").style.width=((vals[i]||0)/max*100)+"%";
-      b.querySelector(".num").textContent=money(vals[i],0);
+      var b=document.createElement("button"), inn=vals[i]||0, o=out[i]||0, q=inn-o; b.type="button"; b.className="bar-r"+(gs?" two2":""); b.setAttribute("aria-current",String(k===incMonth));
+      b.innerHTML='<span class="lbl"></span><span class="trk"><i></i></span>'+(gs?'<span class="trk out"><i></i></span>':'')+'<span class="num"></span>';
+      b.querySelector(".lbl").textContent=ymLabel(k,true); var is=b.querySelectorAll("i"); is[0].style.width=(inn/max*100)+"%"; if(is[1]) is[1].style.width=(o/max*100)+"%";
+      var nu=b.querySelector(".num"); nu.textContent=!gs?money(vals[i],0):!inn&&!o?"—":!inn?signed(-o,0):signed(q,0); if(gs&&inn) nu.classList.add(cls(q)||"flat");
+      if(gs) b.setAttribute("aria-label",ymLabel(k)+": entró "+money(inn,0)+", gastaste "+money(o,0));
       b.addEventListener("click",function(){incMonth=k;renderIngresos()});
       bars.appendChild(b);
     });
+    // media de los meses ya acabados que tienen ingresos y gastos
+    var ok=months.map(function(k,i){return i}).filter(function(i){ return i<5&&vals[i]>0&&out[i]>0; }), av=$("incAvg"); av.hidden=ok.length<2;
+    if(ok.length>1){ var mi=0, mo=0; ok.forEach(function(i){ mi+=vals[i]; mo+=out[i]; }); mi/=ok.length; mo/=ok.length;
+      av.textContent="De media entran "+money(mi,0)+" al mes y gastas "+money(mo,0)+(state.priv?".":": te queda el "+num(Math.max(0,(mi-mo)/mi*100),0)+" %."); }
   }
 
   /* ---------- render: Evolución ---------- */
   function addDays(d,n){ var p=d.split("-"), t=new Date(+p[0],+p[1]-1,+p[2]+n); return dayKey(t); }
-  function dLabel(d,short){ var p=d.split("-"); return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString("es-ES",short?{day:"numeric",month:"short",year:"2-digit"}:{day:"numeric",month:"long",year:"numeric"}); }
   // todas las fotos como puntos por día: las diarias y, para días sin foto diaria, las mensuales antiguas
   function points(){
     var by={};
@@ -65,7 +70,7 @@
       box.innerHTML=""; $("chartNote").textContent="Aún no hay fotos. Se guarda una cada día que abres la app.";
       $("cmpCard").hidden=true; return;
     }
-    $("cmpCard").hidden=false;
+    $("cmpCard").hidden=!hayDatos();
     if(!selB||!selA) setQuick(quick);
     if(selA>selB){ var t=selA; selA=selB; selB=t; }
     var PB=pointAt(pts,selB)||pts[0], PA=pointAt(pts,selA), early=false;
@@ -139,7 +144,7 @@
     if(!market||!market.rate||Date.now()-market.at>15*60000) return;
     var v={}, h={}, r=market.rate, sp=0, inv=0, invOk=true;
     for(var j=0;j<state.pos.length;j++){ var p=state.pos[j], qt=quoteOf(p.sym);
-      if(!qt||(!qt.proxy&&!qt.eu&&Date.now()-qt.at>15*60000)) return;   // sin foto si falta algún precio reciente
+      if(!qt||qt.old||(!qt.proxy&&!qt.eu&&Date.now()-qt.at>15*60000)) return;   // sin foto si falta algún precio reciente
       sp+=qt.price*p.q; h[p.sym]=[p.q,Math.round(qt.price*1e4)/1e4];
       if(p.avg>0) inv+=p.ccy==="EUR"?p.avg*p.q*r:p.avg*p.q; else invOk=false; }
     v.spx=Math.round(sp*100)/100;
@@ -151,6 +156,7 @@
     if(spy) rec.spy=Math.round(spy*100)/100; if(invOk&&inv>0) rec.inv=Math.round(inv*100)/100;
     function same(o){ return o&&JSON.stringify(o.v)===JSON.stringify(v)&&JSON.stringify(o.h||{})===JSON.stringify(h)&&Math.abs(o.rate-r)<1e-6; }
     var changed=false;
+    if(!Object.keys(state.snaps).length&&!Object.keys(v).some(function(x){ return v[x]>0; })) return;   // sin nada apuntado aún, no hay foto que guardar
     if(!same(state.snaps[k])){ state.snaps[k]=rec; changed=true; }    // foto del mes (la última del mes)
     if(!same(state.days[d])){ state.days[d]=rec; changed=true; }      // foto del día (la última del día)
     if(changed) save();

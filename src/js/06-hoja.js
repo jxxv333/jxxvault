@@ -30,7 +30,7 @@
     inp.addEventListener("input",upd); upd();
     return { get:function(){ var n=parseNum(inp.value); if(n===null||!isFinite(n)||mode==="u") return n; var p=px(); return p?n/p:NaN; }, mode:function(){ return mode; } };
   }
-  // openSheet({title|head, body, onSave(f)→mensaje de error, onSaveAsync(f)→Promise(mensaje), onDelete, saveLabel, delAsk})
+  // openSheet({title|head, body, onSave(f)→mensaje de error, onSaveAsync(f)→Promise(mensaje), onDelete, saveLabel, delAsk}); con delAsk pregunta antes de borrar; sin él, borra con «Deshacer»
   function openSheet(o,body,onSave,onDelete){
     if(typeof o==="string") o={title:o,body:body,onSave:onSave,onDelete:onDelete};
     var hasSave=!!(o.onSave||o.onSaveAsync);
@@ -48,9 +48,18 @@
           .then(function(){ sb.disabled=false; sb.textContent=lbl; }); return; }
       var msg=o.onSave(f); if(msg){ bad(msg); return; } sheet.close(); render(); });
     f.querySelector("[data-x]").addEventListener("click",function(){sheet.close()});
-    if(o.onDelete) f.querySelector("[data-del]").addEventListener("click",function(){ if(confirm(o.delAsk||"¿Seguro que quieres eliminarlo?")){ o.onDelete(); sheet.close(); render(); } });
+    if(o.onDelete) f.querySelector("[data-del]").addEventListener("click",function(){ if(!o.delAsk){ borrar(o.onDelete); return; } if(confirm(o.delAsk)){ o.onDelete(); sheet.close(); render(); } });
     if(!sheet.open) sheet.showModal(); sheet.scrollTop=0;
     return f;
+  }
+  /* Borra sin preguntar, pero con «Deshacer» unos segundos. Al deshacer solo vuelve lo que se quitó: lo que haya entrado
+     mientras tanto (un pago de Revolut, por ejemplo) se queda. */
+  function borrar(fn){
+    var KS=["gastos","pos","banks","flows","income"], antes={}; KS.forEach(function(k){ antes[k]=state[k].slice(); });
+    fn(); if(sheet.open) sheet.close(); render();
+    var fuera=[]; KS.forEach(function(k){ antes[k].forEach(function(x,i){ if(state[k].indexOf(x)<0) fuera.push([k,i,x]); }); });
+    if(!fuera.length) return;
+    toast("Borrado",function(){ fuera.forEach(function(q){ state[q[0]].splice(q[1],0,q[2]); }); sortGastos(); save(); render(); toast("Recuperado"); });
   }
   function statCell(k,v){ return '<div><span class="k">'+esc(k)+'</span><span class="v">'+v+'</span></div>'; }
 
@@ -79,7 +88,7 @@
         p.q=n; if(a) p.avg=a; else delete p.avg; p.kind=f.querySelector(".seg[data-k]").dataset.k; save();
       },
       onDelete:function(){ state.pos=state.pos.filter(function(x){return x!==p}); save(); askFlow({c:p.kind,est:posEur(p,-p.q),add:false,s:p.sym,what:"todas tus "+(p.kind==="etf"?"participaciones":"acciones")+" de "+(p.name||p.sym)}); },
-      delAsk:"¿Quitar "+p.sym+" de tu cartera?"});
+      delAsk:"¿Quitar "+p.sym+" de tu cartera?"});   // después puede preguntar a dónde fue el dinero (askFlow)
     f.querySelector(".lg").replaceWith(logoNode(p,true));
     f.querySelector("#sheetTitle").textContent=p.name||p.sym;
     mountChart(f.querySelector("#cchart"),function(r){return posSeries(p,r)},{key:"pos:"+p.sym,color:p.kind==="etf"?"--c-etf":"--c-stock",title:"Evolución del precio de "+(p.name||p.sym)});

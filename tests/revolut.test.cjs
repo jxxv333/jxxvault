@@ -32,7 +32,7 @@ const { ok, browser, page, login, tab, settings, nativeMock, done } = require(".
   ok(await p.locator("#gList .grow").count() === n0 + 3, "tres gastos nuevos: " + (await p.locator("#gList .grow").count() - n0));
   ok(await rows("Mercadona Prueba").count() === 1 && /automático/.test(await rows("Mercadona Prueba").textContent()), "el comercio, marcado como automático");
   ok(await rows("Bar Roma").count() === 1, "«Has gastado … en Bar Roma» sin el emoji");
-  ok(await rows("Transferencia a Luis Prueba").count() === 1, "un envío es una transferencia a esa persona");
+  ok(await rows("Luis Prueba").count() === 1, "un envío es una transferencia a esa persona");
   ok(/pagos? de Revolut apuntados?/.test(await p.textContent("#toast")), "lo dice abajo: " + await p.textContent("#toast"));
   ok(await p.locator(".au-inbox li").count() === 1 && /9,99/.test(await p.textContent(".au-inbox")), "lo dudoso va a «Por revisar»");
   await p.evaluate(() => { const d = document.querySelector(".au-inbox"); d.scrollIntoView(); });

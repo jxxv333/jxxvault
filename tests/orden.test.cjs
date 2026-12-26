@@ -1,8 +1,8 @@
 // Ordenar por importe o por fecha: la lista de gastos y la de ingresos (con el día en que entró).
-const { ok, browser, page, login, tab, done } = require("./lib.cjs");
+const { reveal, ok, browser, page, login, tab, done } = require("./lib.cjs");
 (async () => {
   const b = await browser(), p = await page(b);
-  await login(p, { demo: true }); await tab(p, "gastos");
+  await login(p, { demo: true }); await reveal(p); await tab(p, "gastos");
   await p.click("#gPrev"); await p.waitForTimeout(250);
   const rows = () => p.$$eval("#gList .grow", (bs) => bs.map((b) => ({ d: +b.closest("li").dataset.d.slice(8), v: parseFloat(b.querySelector(".v").textContent.replace(/\./g, "").replace(",", ".")) })));
   const asc = (a) => a.every((x, i) => !i || a[i - 1] <= x), desc = (a) => a.every((x, i) => !i || a[i - 1] >= x);

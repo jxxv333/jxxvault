@@ -204,5 +204,6 @@
 
   /* ---- aviso breve abajo ---- */
   var toastT=0;
-  function toast(t){ var el=$("toast"); el.textContent=t; el.hidden=false; el.style.animation="none"; void el.offsetWidth; el.style.animation="";
-    clearTimeout(toastT); toastT=setTimeout(function(){ el.hidden=true; },3800); }
+  function toast(t,undo){ var el=$("toast"); el.textContent=t; el.hidden=false; el.style.animation="none"; void el.offsetWidth; el.style.animation="";
+    if(undo){ var b=document.createElement("button"); b.type="button"; b.textContent="Deshacer"; b.addEventListener("click",function(){ el.hidden=true; undo(); }); el.appendChild(b); }
+    clearTimeout(toastT); toastT=setTimeout(function(){ el.hidden=true; },undo?8000:3800); }

@@ -107,10 +107,12 @@
     return tkAll().reduce(function(p,id){ return p.then(function(){
       return Promise.all([tkBlob(id,"f"),tkBlob(id,"t")]).then(function(b){ return Promise.all([b[0].arrayBuffer(),b[1].arrayBuffer()]); })
         .then(function(a){ out[id]={f:b64(new Uint8Array(a[0])),t:b64(new Uint8Array(a[1]))}; },function(){}); }); },Promise.resolve()).then(function(){ return out; }); }
-  function tkImport(tk){   // sustituye las fotos de este móvil por las de la copia; quita de los gastos las que no vengan en ella
+  /* Fotos de una copia: se añaden a las de este móvil. Un gasto conserva su foto si viene en la copia o si ya está aquí
+     (una copia hecha sin fotos no borra nada). */
+  function tkImport(tk){
     tk=tk&&typeof tk==="object"?tk:{};
-    return tkStore("readwrite",function(st){ return st.clear(); }).catch(function(){}).then(function(){
-      var have={};
+    return tkStore("readonly",function(st){ return st.getAllKeys(); }).catch(function(){ return []; }).then(function(keys){
+      var have={}; (keys||[]).forEach(function(k){ have[k]=1; });
       return tkAll().reduce(function(p,id){ return p.then(function(){ var x=tk[id];
         if(!x||typeof x.f!=="string"||x.f.length>12e6) return;
         var f, t;
@@ -118,7 +120,11 @@
         return (t?Promise.all([tkSeal(id,"f",f),tkSeal(id,"t",t)]).then(function(s){ return tkStore("readwrite",function(st){ return st.put({f:s[0],t:s[1],sz:f.byteLength,at:Date.now()},id); }); })
                  :tkPut(new Blob([f],{type:"image/jpeg"}),id)).then(function(){ have[id]=1; },function(){}); }); },Promise.resolve())
         .then(function(){ var n=0; state.gastos.forEach(function(g){ if(!g.tk) return; g.tk=g.tk.filter(function(id){ return have[id]; }); n+=g.tk.length; if(!g.tk.length) delete g.tk; }); return n; });
-    }); }
+    });
+  }
+  function tkLimpia(){   // borra las fotos que no son de ningún gasto
+    var use={}; tkAll().forEach(function(id){ use[id]=1; });
+    return tkStore("readonly",function(st){ return st.getAllKeys(); }).then(function(ks){ return tkDel((ks||[]).filter(function(k){ return !use[k]; })); }).catch(function(){}); }
 
   // color de la barra del límite: verde → amarillo → naranja → rojo según te acercas
   function limColor(r){ return r>1?"var(--down)":r>=0.85?"var(--near)":r>=0.6?"var(--chart)":"var(--up)"; }

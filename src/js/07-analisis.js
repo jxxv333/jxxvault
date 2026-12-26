@@ -102,7 +102,7 @@
     if(!bn&&!(tw&&tw.length>2)){
       h+='<p class="lead">¿Lo estás haciendo mejor que si lo hubieras metido todo en el índice?</p>'+
         (state.tx.length?'<p class="muted">'+(HIST.SPY?"Falta el precio de alguna de tus posiciones. Vuelve en un momento.":NATIVE?"Cargando el histórico del S&amp;P 500 de Yahoo…":"Sin histórico del S&amp;P 500 en la web.")+'</p>':
-          '<p class="muted">Importa tu extracto de Revolut para compararte con el S&amp;P 500.</p>'+
+          '<p class="muted vac">Importa tu extracto de Revolut para compararte con el S&amp;P 500.</p>'+
           '<div class="actions" style="justify-content:flex-start"><button type="button" class="btn primary" data-imp>Importar de Revolut</button></div>');
     }
     el.innerHTML=h;
@@ -127,7 +127,7 @@
       CLASSES.forEach(function(c){ if(by[c.k]>0) parts.push({n:c.name,v:by[c.k],c:c.c}); });
     }
     var h='<div class="card-h"><h2>Distribución</h2></div><div class="seg" role="group" aria-label="Agrupar por" style="align-self:flex-start"><button type="button" data-d="cls" aria-pressed="'+(state.dview==="cls")+'">Tipo</button><button type="button" data-d="pos" aria-pressed="'+(state.dview==="pos")+'">Posición</button></div>';
-    if(!(b.tot>0)){ el.innerHTML=h+'<p class="muted">Cuando añadas lo que tienes verás aquí cómo se reparte.</p>'; }
+    if(!(b.tot>0)){ el.innerHTML=h+'<p class="muted vac">Cuando añadas lo que tienes verás aquí cómo se reparte.</p>'; }
     else{
       var big=state.priv?"••••":(b.tot>=1e6?num(b.tot/1e6,2)+" M":b.tot>=1e4?num(b.tot/1000,1)+" mil":num(Math.round(b.tot),0));
       h+='<div class="donut">'+donut(parts,b.tot,big)+'<ul class="dleg">'+parts.map(function(p){
@@ -205,8 +205,7 @@
         var r=rec||{}; r.d=d; r.c=sel; r.v=(o?-1:1)*Math.round(v*100)/100; r.n=n||FCL[sel].name; if(isNew){ r.src="manual"; addFlow(r); }
         gMonth=d.slice(0,7); save();
       },
-      onDelete:isNew?null:function(){ state.flows=state.flows.filter(function(x){return x!==rec}); save(); },
-      delAsk:"¿Borrar esta aportación?"});
+      onDelete:isNew?null:function(){ state.flows=state.flows.filter(function(x){return x!==rec}); save(); }});
     f.querySelectorAll("[data-fc]").forEach(function(b){ b.addEventListener("click",function(){ sel=b.dataset.fc; f.querySelectorAll("[data-fc]").forEach(function(x){ x.setAttribute("aria-checked",String(x===b)); }); }); });
     var today=dayKey(Date.now()); f.querySelector("#fl-d").max=today;
     f.querySelector("#fl-d").value=rec?rec.d:(gMonth===ym()?today:addDays(addMonths(gMonth,1)+"-01",-1));
@@ -228,7 +227,7 @@
   function renderTarget(b){
     var el=$("cTarget"), tg=state.target, has=Object.keys(tg).length>0, H=tgHoldings(b);
     var h='<div class="card-h"><h2>Reparto objetivo</h2></div>';
-    if(!(H.tot>0)){ el.innerHTML=h+'<p class="muted">Cuando añadas lo que tienes podrás fijar cómo quieres repartirlo.</p>'; return; }
+    if(!(H.tot>0)){ el.innerHTML=h+'<p class="muted vac">Cuando añadas lo que tienes podrás fijar cómo quieres repartirlo.</p>'; return; }
     if(!has){
       el.innerHTML=h+'<p class="lead">Fija cómo quieres repartir tu dinero, por ejemplo 60 % ETFs y 40 % efectivo.</p>'+
         '<p class="muted">Verás cuánto te desvías y dónde meter el dinero nuevo.</p>'+
@@ -299,7 +298,7 @@
   function renderMovers(b){
     var el=$("cMovers"), its=b.items.filter(function(it){return it.type==="pos"&&it.gp!=null}).sort(function(x,y){return y.gp-x.gp});
     var h='<div class="card-h"><h2>Mejores y peores</h2></div>';
-    if(!its.length){ el.innerHTML=h+'<p class="muted">Pon el precio medio de tus posiciones o importa el extracto.</p>'; return; }
+    if(!its.length){ el.innerHTML=h+'<p class="muted vac">Pon el precio medio de tus posiciones o importa el extracto.</p>'; return; }
     var list=its.length<=6?its:its.slice(0,3).concat(its.slice(-3));
     h+='<div class="movers">'+list.map(function(it,i){ return '<button type="button" class="mv" data-i="'+i+'"><span class="lg"></span><span class="n">'+esc(it.name)+'<small>'+esc(it.p.sym)+' · '+esc(money(it.val,0))+'</small></span>'+
       '<span class="g '+cls(it.gp)+'">'+esc(pct(it.gp,1))+'<small>'+esc(signed(it.gain,0))+'</small></span></button>'+(its.length>6&&i===2?'<div class="sep"></div>':''); }).join("")+'</div>';
@@ -317,7 +316,7 @@
         else { by.etf_nd=(by.etf_nd||0)+it.val; nodata++; } }
       else { var s=sectorOf(it.p.ind); if(!s){ s="pending"; pending++; } by[s]=(by[s]||0)+it.val; } });
     var h='<div class="card-h"><h2>Sectores</h2></div>';
-    if(!(eq>0)){ el.innerHTML=h+'<p class="muted">Aparecen cuando tengas acciones o ETFs con precio.</p>'; return; }
+    if(!(eq>0)){ el.innerHTML=h+'<p class="muted vac">Aparecen cuando tengas acciones o ETFs con precio.</p>'; return; }
     var name={other:"Otros",etf_nd:"ETFs sin desglose",pending:"Cargando sector…"}, rows=Object.keys(by).sort(function(a,z){return by[z]-by[a]});
     h+='<div class="hbars">'+rows.map(function(k){ var p=by[k]/eq*100;
       return '<div class="hb"><span class="n">'+esc(SECT_ES[k]||name[k]||k)+'</span><span class="p">'+esc(num(p,1))+' %</span><span class="trk"><i class="a" style="width:'+p.toFixed(1)+'%"></i></span></div>'; }).join("")+'</div>'+
@@ -350,8 +349,8 @@
   /* ---------- dividendos ---------- */
   function renderDivs(){
     var el=$("cDivs"), h='<div class="card-h"><h2>Dividendos</h2></div>';
-    if(!state.tx.length){ el.innerHTML=h+'<p class="muted">Importa el extracto de Revolut para ver tus dividendos.</p>'; return; }
-    var dv=txDivs(); if(!dv.length){ el.innerHTML=h+'<p class="muted">Tu extracto no tiene dividendos.</p>'; return; }
+    if(!state.tx.length){ el.innerHTML=h+'<p class="muted vac">Importa el extracto de Revolut para ver tus dividendos.</p>'; return; }
+    var dv=txDivs(); if(!dv.length){ el.innerHTML=h+'<p class="muted vac">Tu extracto no tiene dividendos.</p>'; return; }
     var y=String(new Date().getFullYear()), py=String(+y-1), ty=0, tp=0, all=0, bySym={}, byM={};
     dv.forEach(function(t){ var v=t.disp||0; all+=v; if(t.d.slice(0,4)===y) ty+=v; if(t.d.slice(0,4)===py) tp+=v; bySym[t.sym]=(bySym[t.sym]||0)+v; byM[t.d.slice(0,7)]=(byM[t.d.slice(0,7)]||0)+v; });
     var months=[]; for(var i=11;i>=0;i--) months.push(addMonths(ym(),-i)); var mx=Math.max.apply(null,months.map(function(m){return byM[m]||0}))||1;
@@ -366,9 +365,9 @@
   /* ---------- ganancias realizadas (ventas) ---------- */
   function renderReal(){
     var el=$("cReal"), h='<div class="card-h"><h2>Ganancias realizadas</h2></div>';
-    if(!state.tx.length){ el.innerHTML=h+'<p class="muted">Importa el extracto de Revolut para ver, por años, lo ganado o perdido al vender.</p>'; return; }
+    if(!state.tx.length){ el.innerHTML=h+'<p class="muted vac">Importa el extracto de Revolut para ver, por años, lo ganado o perdido al vender.</p>'; return; }
     var r=fifo(state.tx), by={};
-    if(!r.real.length){ el.innerHTML=h+'<p class="muted">Aún no has vendido nada.</p>'; return; }
+    if(!r.real.length){ el.innerHTML=h+'<p class="muted vac">Aún no has vendido nada.</p>'; return; }
     r.real.forEach(function(x){ var yr=x.d.slice(0,4), o=by[yr]||(by[yr]={n:0,g:0,ok:true,proc:0});
       o.n++; var g=null;
       if(state.cur==="EUR"&&x.procE!=null&&x.costE!=null){ g=x.procE-x.costE; o.proc+=x.procE; }
@@ -385,6 +384,13 @@
     Promise.resolve().then(foldAll);
     var b=book();
     renderBench(b); renderDist(b); renderTarget(b); renderMovers(b); renderSect(b); renderXray(b); renderDivs(); renderReal();
+    ["cBench","cDist","cTarget","cMovers","cSect","cXray","cDivs","cReal"].forEach(function(id){ var el=$(id); el.hidden=!el.innerHTML||!!el.querySelector(".vac"); });
+    var algo=hayDatos(), falta=[]; $("cHist").hidden=!algo; if(!algo) $("cmpCard").hidden=true;
+    if(!state.tx.length) falta=["si le ganas al S&P 500","tus dividendos","lo ganado al vender"]; if($("cMovers").hidden) falta.push("tus mejores y peores posiciones");
+    $("cMore").hidden=!falta.length;
+    if(falta.length) $("cMore").innerHTML='<h2>'+(algo?"Ver más":"Aún no hay nada que analizar")+'</h2><p class="muted">'+(algo?"":"Añade lo que tienes en Cartera. ")+(state.tx.length?"Pon el precio medio de tus acciones y ETFs para ver ":"Importa tu extracto de inversiones de Revolut para ver ")+
+      esc(falta.slice(0,-1).join(", ")+(falta.length>1?" y ":"")+falta[falta.length-1])+'.</p><div class="cfoot">'+(state.tx.length?"":'<button type="button" class="btn" data-imp>Importar de Revolut</button>')+(algo?"":'<button type="button" class="btn" data-gocart>Ir a Cartera</button>')+'</div>';
+    document.querySelectorAll("#tab-analisis [data-gocart]").forEach(function(x){ x.addEventListener("click",function(){ document.querySelector('.tabbar button[data-tab="cartera"]').click(); }); });
     document.querySelectorAll("#tab-analisis [data-imp]").forEach(function(x){ x.addEventListener("click",function(){ $("revFile").click(); }); });
   }
 
