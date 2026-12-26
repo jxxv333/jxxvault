@@ -96,7 +96,7 @@
     if(themeOk(state.theme)) put(TH_LS,state.theme); else state.theme=themeKey();
     themeApply();
     state.priv=true; gMonth=ym();                 // siempre se abre en Mi mes, en el mes actual y con los importes ocultos
-    buildRows(); applyMOrder(); wireMCards(); showTab("gastos"); render(); renderAccount(); if(market) liveStatus(); load(); schedule(); tkCleanTmp(); notifSync();
+    buildRows(); applyMOrder(); wireMCards(); showTab("gastos"); render(); renderAccount(); if(market) liveStatus(); load(); schedule(); tkCleanTmp(); notifSync(); setTimeout(autoStart,700);
   }
   function acctMsg(t){ var i=$("acctInfo"); i.textContent=t||""; i.hidden=!t; }
   function renderAccount(){
@@ -184,7 +184,7 @@
   document.addEventListener("visibilitychange",function(){
     if(document.hidden){ hiddenAt=Date.now(); return; }
     var away=hiddenAt?Date.now()-hiddenAt:0, ext=extAt&&hiddenAt-extAt<120000&&away<10*60000; extAt=0;
-    if(started&&hiddenAt&&!ext&&away>=Math.max(state.lockAfter,1000)) location.reload();
+    if(started&&hiddenAt&&!ext&&away>=Math.max(state.lockAfter,1000)){ reloading=true; location.reload(); }
   });
   themeApply();
   lockUI();

@@ -84,12 +84,23 @@ const settings = (p) => p.evaluate(() => { const d = document.getElementById("se
 // la APK simulada: un window.Capacitor con los complementos que usa la app
 function nativeMock() {
   window.__shared = []; window.__fs = []; window.__ln = []; window.__cbs = {}; window.androidBridge = { postMessage() {} };
+  // Revolut automático: la cola de avisos, cerrada con la clave pública igual que lo hace Sobre.java
+  window.__cap = { key: null, queue: [], granted: true, file: null, action: null, opened: [] };
+  const b64 = (u) => btoa(String.fromCharCode(...new Uint8Array(u))), unb = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  window.__aviso = async (title, text, at) => {
+    const pub = await crypto.subtle.importKey("spki", unb(window.__cap.key), { name: "RSA-OAEP", hash: "SHA-256" }, false, ["encrypt"]);
+    const k = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const aes = await crypto.subtle.importKey("raw", k, "AES-GCM", false, ["encrypt"]);
+    const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, aes, new TextEncoder().encode(JSON.stringify({ at: at || Date.now(), title, text })));
+    window.__cap.queue.push({ k: b64(await crypto.subtle.encrypt({ name: "RSA-OAEP" }, pub, k)), iv: b64(iv), ct: b64(ct) });
+  };
   const M = (...n) => n.map((x) => ({ name: x, rtype: "promise" }));
   window.Capacitor = { PluginHeaders: [
     { name: "CapacitorHttp", methods: M("get", "request") }, { name: "Filesystem", methods: M("writeFile", "readdir", "deleteFile") },
     { name: "Share", methods: M("share") }, { name: "LocalNotifications", methods: M("schedule", "cancel", "requestPermissions", "checkPermissions") },
     { name: "App", methods: [...M("minimizeApp", "exitApp"), { name: "addListener", rtype: "callback" }, { name: "removeListener", rtype: "promise" }] },
-    { name: "NativeBiometric", methods: M("isAvailable", "setData", "getSecureData", "deleteData", "verifyIdentity") }, { name: "SystemBars", methods: M("setStyle") }],
+    { name: "NativeBiometric", methods: M("isAvailable", "setData", "getSecureData", "deleteData", "verifyIdentity") }, { name: "SystemBars", methods: M("setStyle") },
+    { name: "Captura", methods: [...M("estado", "activar", "desactivar", "leer", "quitar", "archivo", "accion", "abrirAcceso", "abrirFicha"), { name: "addListener", rtype: "callback" }, { name: "removeListener", rtype: "promise" }] }],
     nativePromise: (p, m, o) => window.__native(p, m, o),
     nativeCallback: (p, m, o, cb) => { window.__cbs[p + "." + (o && o.eventName)] = cb; return "cb1"; } };
   window.__native = async (p, m, o) => {
@@ -98,6 +109,17 @@ function nativeMock() {
     if (p === "Share") { window.__shared.push(o); return {}; }
     if (p === "LocalNotifications") { window.__ln.push([m, o]); if (m === "requestPermissions") return { display: window.__perm || "granted" }; return {}; }
     if (p === "App" || p === "SystemBars") return;
+    if (p === "Captura") {
+      const c = window.__cap;
+      if (m === "estado") return { permiso: c.granted, activo: !!c.key, ultimo: c.queue.length ? Date.now() : 0 };
+      if (m === "activar") { c.key = o.clave; return {}; }
+      if (m === "desactivar") { c.key = null; c.queue = []; return {}; }
+      if (m === "leer") return { avisos: c.queue.slice() };
+      if (m === "quitar") { c.queue.splice(0, o.n); return {}; }
+      if (m === "archivo") { const f = c.file; c.file = null; return f || {}; }
+      if (m === "accion") { const a = c.action; c.action = null; return a ? { accion: a } : {}; }
+      c.opened.push(m); return {};
+    }
     if (p === "NativeBiometric") { if (m === "isAvailable") return { isAvailable: false }; return; }
     throw new Error("sin simular: " + p + "." + m);
   };

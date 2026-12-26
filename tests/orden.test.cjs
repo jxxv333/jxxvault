@@ -4,7 +4,7 @@ const { ok, browser, page, login, tab, done } = require("./lib.cjs");
   const b = await browser(), p = await page(b);
   await login(p, { demo: true }); await tab(p, "gastos");
   await p.click("#gPrev"); await p.waitForTimeout(250);
-  const rows = () => p.$$eval("#gList .grow", (bs) => bs.map((b) => ({ d: +(b.querySelector(".sub").textContent.match(/(\d{1,2}) \S+ · /) || [])[1], v: parseFloat(b.querySelector(".v").textContent.replace(/\./g, "").replace(",", ".")) })));
+  const rows = () => p.$$eval("#gList .grow", (bs) => bs.map((b) => ({ d: +b.closest("li").dataset.d.slice(8), v: parseFloat(b.querySelector(".v").textContent.replace(/\./g, "").replace(",", ".")) })));
   const asc = (a) => a.every((x, i) => !i || a[i - 1] <= x), desc = (a) => a.every((x, i) => !i || a[i - 1] >= x);
   let r = await rows(); ok(r.length > 5 && desc(r.map((x) => x.v)), "por defecto, de mayor a menor importe");
   ok(await p.textContent('#gSort [data-s="date"]') === "Fecha ↓", "botón «Fecha ↓»");

@@ -11,7 +11,7 @@
     wireReorder(box,{sel:":scope>[data-m]",key:function(el){return el.dataset.m},
       handle:function(t,item){ if(!t.closest) return false;
         if(t.closest(".card-h")) return true;                                     // la cabecera, siempre
-        return !t.closest("button,a,input,select,textarea,label,summary,li,.gc"); },   // y el resto de la tarjeta, salvo botones y filas
+        return !t.closest("button,a,input,select,textarea,label,summary,li,.gc,.rit"); },   // y el resto de la tarjeta, salvo botones y filas
       onStart:function(){ box.classList.add("compact"); },
       onOrder:function(keys){ box.classList.remove("compact"); state.mOrder=keys; save(); }});
   }
@@ -106,7 +106,7 @@
   function linesTick(){ if(!lnRAF) lnRAF=requestAnimationFrame(linesFrame); }
   function linesFrame(ts){
     lnRAF=0; if(document.hidden) return;
-    var full=[].slice.call(document.querySelectorAll("dialog.thv[open],dialog.tkv[open]")).sort(function(a,b){ return (+a.dataset.seq||0)-(+b.dataset.seq||0); }).pop();   // una ventana a pantalla completa tapa el fondo: solo se dibuja lo que hay dentro
+    var full=[].slice.call(document.querySelectorAll("dialog.thv[open],dialog.tkv[open],dialog.story[open]")).sort(function(a,b){ return (+a.dataset.seq||0)-(+b.dataset.seq||0); }).pop();   // una ventana a pantalla completa tapa el fondo: solo se dibuja lo que hay dentro
     var cvs=[].slice.call(document.querySelectorAll('.aura[data-th="lines"] .cv')).filter(function(c){ return c.getClientRects().length&&(!full||full.contains(c)); });
     if(!cvs.length) return;
     var st=still();
@@ -147,6 +147,7 @@
     $("lockAfterVal").textContent=LOCK_OPTS.filter(function(o){ return o.v===state.lockAfter; })[0].n;
     $("movVal").textContent=MOV_N[movMode()];
     $("notifGrp").hidden=!LN; $("nBk").checked=state.nBk; $("nExt").checked=state.nExt;
+    $("autoGrp").hidden=!CAPT; autoSetVal(); $("shareHint").hidden=!CAPT;
     $("csvVal").textContent=state.gastos.length?String(state.gastos.length):"";
     $("limVal").textContent=state.gLim>0?money(conv(state.gLim,"EUR"),0):"Sin límite";
     var nb=Object.keys(state.gBud).filter(function(k){ return state.gBud[k]>0&&gHas(k); }).length;
@@ -179,7 +180,8 @@
       if(!ok){ box.checked=false; notifMsg("Permite las notificaciones de Jxxvault en los ajustes del móvil."); return; }
       notifMsg(""); state[k]=on; save(); notifSync(); }); }); });
 
-  function openSettings(){ renderSettings(); if(!setv.open){ setv.showModal(); setv.scrollTop=0; } }
+  function openSettings(){ renderSettings(); if(!setv.open){ setv.showModal(); setv.scrollTop=0; autoStatus(); } }
+  $("autoBtn").addEventListener("click",openAuto);
   $("setvX").addEventListener("click",function(){ setv.close(); });
   setv.addEventListener("close",linesTick);   // con Ajustes abierto el fondo de debajo no se dibuja: al cerrarlo, vuelve a moverse
   document.querySelectorAll("[data-settings]").forEach(function(b){ b.addEventListener("click",openSettings); });

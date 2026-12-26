@@ -7,7 +7,7 @@
     var pb=$("privBtn"); pb.setAttribute("aria-pressed",String(state.priv)); pb.setAttribute("aria-label",state.priv?"Mostrar importes":"Ocultar importes");
     pb.querySelector("use").setAttribute("href",state.priv?"#i-eyeoff":"#i-eye");
     snapshot();
-    renderCartera(); renderAnalisis(); renderGastos(); renderIngresos(); renderEvol(); renderSources(); foldAll(); tkBackupRow(); auraSet();
+    renderCartera(); renderAnalisis(); renderGastos(); renderAuto(); renderIngresos(); renderEvol(); renderSources(); foldAll(); tkBackupRow(); auraSet();
   }
   // entrada animada de una pestaña: sus bloques (y las tarjetas de Mi mes) llegan por capas desde el lado hacia el que vas
   function tabAnim(t,from){

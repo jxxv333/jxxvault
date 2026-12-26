@@ -8,6 +8,7 @@
     "web": "node scripts/build.mjs && node scripts/web.mjs",
     "sync": "node scripts/build.mjs && node scripts/web.mjs && cap sync android",
     "apk": "node scripts/build.mjs && node scripts/web.mjs && cap sync android && cd android && ./gradlew assembleRelease",
+    "apk:beta": "node scripts/build.mjs && node scripts/web.mjs && cap sync android && cd android && ./gradlew assembleBeta",
     "test": "node tests/run.mjs"
   },
   "dependencies": {
