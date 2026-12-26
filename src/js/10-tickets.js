@@ -211,22 +211,16 @@
   function gFixed(m){
     var ms=[0,1,2,3].map(function(i){return addMonths(m,-i)}), by={};
     state.gastos.forEach(function(g){ var mm=g.d.slice(0,7); if(ms.indexOf(mm)<0||g.k!=="out"||gInv(g)) return; var c=gCat(g); if(c==="excl") return;
-      var k=gKey(g.desc)||g.desc, o=by[k]||(by[k]={n:gDesc(g),c:c,m:{},amts:[]}); o.m[mm]=(o.m[mm]||0)+gVal(g); o.amts.push(gVal(g)); if(g.n) o.n=g.n; });
+      var k=gKey(g.desc)||g.desc, o=by[k]||(by[k]={n:gDesc(g),c:c,m:{},amts:[],days:[],paid:0}); o.m[mm]=(o.m[mm]||0)+gVal(g); o.amts.push(gVal(g)); if(g.n) o.n=g.n;
+      if(mm===m) o.paid=+g.d.slice(8); else o.days.push(+g.d.slice(8)); });
     var out=[];
     Object.keys(by).forEach(function(k){ var o=by[k], months=Object.keys(o.m), per=o.amts.length/months.length;
       if(months.length<3||per>2) return;
       var mn=Math.min.apply(null,o.amts), mx=Math.max.apply(null,o.amts); if(!(mn>0)||mx/mn>1.3) return;
       var v=months.map(function(x){return o.m[x]}).sort(function(a,z){return a-z}), med=v[Math.floor(v.length/2)];
-      out.push({n:o.n,c:o.c,v:med,last:o.m[m]>0}); });
+      var ds=o.days.sort(function(a,z){return a-z});
+      out.push({n:o.n,c:o.c,v:med,last:o.m[m]>0,day:ds.length?ds[Math.floor(ds.length/2)]:o.paid,paid:o.paid}); });
     return out.sort(function(a,z){return z.v-a.v});
-  }
-  function renderFixed(){
-    var fx=gFixed(gMonth), card=$("gFixCard"); card.hidden=!fx.length; if(!fx.length) return;
-    var tot=fx.reduce(function(s,x){return s+x.v},0);
-    $("gFixTot").textContent="≈ "+money(tot,0)+" al mes";
-    $("gFix").innerHTML=fx.slice(0,8).map(function(x){ var c=gcat(x.c);
-      return '<span class="k" style="display:flex;align-items:center;gap:8px">'+gChip(c,"sm")+'<span>'+esc(x.n)+(x.last?'':' <small>· aún no este mes</small>')+'</span></span><span class="num">'+esc(money(x.v,2))+'</span>'; }).join("");
-    $("gFixNote").textContent="Se repiten cada mes con un importe parecido.";
   }
   $("gPrev").addEventListener("click",function(){ gMonth=addMonths(gMonth,-1); gFilter=null; renderGastos(); foldAll(); });
   $("gNext").addEventListener("click",function(){ gMonth=addMonths(gMonth,1); gFilter=null; renderGastos(); foldAll(); });

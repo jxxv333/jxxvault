@@ -24,12 +24,12 @@ Si algo nuevo choca con estas reglas, se avisa antes de hacerlo.
 ## Cómo está montada la APK
 
 - `NATIVE` (al principio del script) dice si la app corre dentro de la APK; `plugin(nombre)` da el complemento nativo o `null` en la web.
-- `scripts/web.mjs` prepara `www/` (lo que va dentro de la APK): copia la app sin `sw.js`, añade `capacitor.js` y registra los complementos `App`, `Filesystem`, `Share`, `NativeBiometric` y `LocalNotifications`. El `index.html` del repo no se toca.
+- `scripts/web.mjs` prepara `www/` (lo que va dentro de la APK): copia la app sin `sw.js`, añade `capacitor.js` y registra los complementos `App`, `Filesystem`, `Share`, `NativeBiometric`, `LocalNotifications` y `Captura` (propio, ver «Revolut automático»). El `index.html` del repo no se toca.
 - **Datos de Yahoo en la APK:** `yahooEU()` (precios de los ETFs europeos, como `data/precios.json`), `yahooHist()` (S&P 500 y euro a 10 años y composición de los índices, como `data/historico.json`; se guarda un día en `localStorage` porque es público) y `yahooStock()` (histórico de cada posición, como la antigua rama `datos`). Todo pasa por `yahooGet()` con `CapacitorHttp` (HTTP nativo, sin CORS). Yahoo rechaza los user-agent de navegador completos: se usa `Mozilla/5.0`. La composición de los fondos necesita cookie y «crumb» (`yahooAuth()`).
 - **Acciones de EE. UU. en la APK sin clave de Finnhub:** `usSrc()` devuelve `"fh"` (Finnhub, si hay clave), `"yh"` (Yahoo, en la APK) o `""`. Con Yahoo: cotizaciones de todas las posiciones en una llamada (`yahooQuotes()`, `/v7/finance/quote`), buscador (`/v1/finance/search`) y nombre, tipo y sector (`quoteSummary` con `assetProfile`; `sectorOf()` entiende los sectores de Yahoo). La clave de Finnhub es opcional en la APK.
 - **En la web** se siguen usando `repoFetch()` (`data/*.json`) y la rama `datos`; ya no se actualizan, porque los robots de `.github/workflows` eran de GitHub Actions.
 - **Huella nativa:** se guarda un secreto en el almacén seguro de Android con `accessControl` biométrico; solo sale tras verificar la huella y con él se cifra una copia de la clave de datos (`REC.b`, modo `native`).
-- **Versión:** `android/app/build.gradle` usa `BITBUCKET_BUILD_NUMBER` como `versionCode` y `scripts/web.mjs` la escribe en `#appVer`. Al compilar a mano hay que pasar el siguiente número (mira el último `versionCode` en el historial: la versión 33, de diciembre de 2026, ordena gastos e ingresos por importe o por fecha y apunta el día de cada ingreso; la 32 deja cambiar el día de cualquier gasto (y pasar al mes siguiente lo de los últimos días); la 31 deja apuntar cada activo en euros y elegir el periodo de rentabilidad de cada uno (la 30: redondeos a bitcoin como inversión; la 29: descripción de cada gasto y una categoría por compra; la 28: buscador, CSV, avisos, bloqueo, fondo quieto y `src/`); del 14 se saltó al 20 a petición). Nunca repetir ni bajar el número.
+- **Versión:** `android/app/build.gradle` usa `BITBUCKET_BUILD_NUMBER` como `versionCode` y `scripts/web.mjs` la escribe en `#appVer`. Al compilar a mano hay que pasar el siguiente número (mira el último `versionCode` en el historial: la versión 34 (diciembre de 2026) trae «Revolut automático», el gráfico y el calendario del mes y el resumen en historias; la 33 ordena gastos e ingresos por importe o por fecha y apunta el día de cada ingreso; la 32 deja cambiar el día de cualquier gasto (y pasar al mes siguiente lo de los últimos días); la 31 deja apuntar cada activo en euros y elegir el periodo de rentabilidad de cada uno (la 30: redondeos a bitcoin como inversión; la 29: descripción de cada gasto y una categoría por compra; la 28: buscador, CSV, avisos, bloqueo, fondo quieto y `src/`); del 14 se saltó al 20 a petición). Nunca repetir ni bajar el número.
 - **Firma:** `firma/jxxvault.p12`, con la contraseña en la variable segura de Pipelines `JXX_KEYSTORE_PASSWORD`. Sin ella, el pipeline falla a propósito.
 
 ## Datos que guarda la app (todo en `state`, cifrado, y en la copia de seguridad)
@@ -54,6 +54,7 @@ Campos añadidos con el tiempo (las copias antiguas siguen funcionando porque to
 - En cada ingreso, `d`: el día en que entró (opcional). `month` sigue siendo el mes en que cuenta («Cuenta en»; sigue al día salvo que lo cambies), así lo que entra el día 30 puede contar en el mes siguiente.
 - `target`: reparto objetivo en % por tipo de activo (suma 100; sin la fianza).
 - `theme`: tema del fondo (ver «Temas»).
+- `auto`: Revolut automático `{on, pub, priv, hide}` (par RSA; `hide` = no ofrecer más la tarjeta). `inbox`: avisos «Por revisar» `{id, at, title, text}`. Los gastos apuntados por un aviso llevan `t: "NOTIF"` (id `n…`), `at` (ms) y `raw` (el texto del aviso).
 
 ## Cartera: cantidad en euros y rentabilidad por periodo
 
@@ -67,6 +68,18 @@ Campos añadidos con el tiempo (las copias antiguas siguen funcionando porque to
 - Las fotos se borran al borrar la foto, el gasto a mano o al cancelar un gasto nuevo. Al importar una copia se sustituyen todas (`tkImport()`).
 - En la APK, la cámara deja una copia sin cifrar en `Android/data/…/files/Pictures` (`JPEG_*.jpg`): `tkCleanTmp()` la borra tras cada foto y al entrar (y entonces también los `ticket-*.jpg` compartidos de la caché). Para que «Foto» abra la cámara en Android 11+ el manifiesto declara el intent `IMAGE_CAPTURE` en `<queries>`; no hace falta el permiso `CAMERA`.
 - **Copia de seguridad:** con la casilla «Incluir las fotos de los tickets», el archivo lleva `tickets: {id: {f, t}}` (JPEG en base64) junto a `data`. Las copias sin ese campo siguen valiendo: los gastos se quedan sin fotos.
+
+## Revolut automático (solo APK)
+
+Revolut no tiene una API personal para particulares, y las de bancos (PSD2) obligan a un servidor o a un intermediario: se apunta cada pago leyendo **los avisos de Revolut en el propio móvil**. Nada sale del dispositivo.
+
+- **Nativo** (`android/app/src/main/java/com/jxxv/jxxvault/`): `RevolutListenerService` (NotificationListenerService) solo mira el paquete `com.revolut.revolut`; `Avisos` guarda en `getNoBackupFilesDir()/avisos.jsonl` los que llevan un importe, **cerrados con la clave pública de la app** (`Sobre`: AES-GCM con la clave envuelta en RSA-OAEP SHA-256), así que con la app bloqueada no se pueden leer; máximo 500. `CapturaPlugin` («Captura»): `estado`, `activar({clave})`, `desactivar`, `leer`, `quitar({n})`, `abrirAcceso`, `abrirFicha`, `archivo`, `accion` y los eventos `avisos`, `archivo`, `accion`.
+- **JS** (`src/js/09b-automatico.js`): al entrar, al volver y con cada aviso, `autoSync()` abre la cola, `parseAviso()` la entiende y `addAviso()` apunta el gasto o la devolución (lo dudoso va a `state.inbox`; ingresos, rechazados, precios y códigos se ignoran); después se guarda y se borra de la cola. Compras de cripto, acciones u oro van como inversión (`g.inv`).
+- **Sin duplicados:** al importar el extracto, `matchAvisos()`/`mergeAvisos()` casan el movimiento del banco con el del aviso (mismo importe y moneda, ±3 días): se queda el del extracto con tu nombre, descripción, categoría, fotos y día.
+- **Activarlo:** Android pide acceso a notificaciones a mano; con la APK instalada fuera de Play (Android 13+) antes hay que «Permitir ajustes restringidos» en la ficha de la app. La hoja (`openAuto()`) lo explica en tres pasos y dice si ya tiene permiso.
+- **Textos de los avisos:** el español no está confirmado. Si un aviso real no se entiende, pedir una captura y añadirlo a `parseAviso()` (y a `tests/revolut.test.cjs`, con datos inventados).
+- **Compartir:** en Revolut se puede «Compartir» el extracto (CSV o Excel) con Jxxvault (filtros `SEND`/`VIEW` del manifiesto). Con la cabecera «Ticker» va a inversiones y si no, a la cuenta.
+- **Atajo** del icono «Apuntar gasto» (`MainActivity`).
 
 ## Temas
 
@@ -101,6 +114,10 @@ Grupos de filas `.setr` (icono · nombre · su valor `.sv` · flecha; los interr
 `start()` abre siempre **Mi mes** en el mes actual y con los **importes ocultos** (`state.priv=true`). Ocultarlos con el ojo no pide nada; para verlos, `revealAmounts()` pide la huella (nativa: `verifyIdentity`; web: WebAuthn) y, si no hay huella o falla, la contraseña (`checkPw()`).
 
 ## Pestaña «Mi mes» (id `tab-gastos`)
+
+Debajo de la cifra, la píldora «Resumen de <mes>» abre las historias (`12b-resumen.js`, diálogo `#story`, después de `#setv`): total frente al mes anterior, categorías, gasto más grande, comercio más repetido, días, lo que sigue siendo tuyo y cómo acabó el límite. Se pasan tocando, avanzan solas (con «reducir movimiento» no) y con los importes ocultos piden huella o contraseña.
+
+En la tarjeta Gastos (`10b-ritmo.js`): «Ritmo» (acumulado del mes frente al anterior, el límite y la previsión) o «Días» (calendario; tocar un día lista sus gastos), y tres cifras (cuánto puedes gastar al día, cómo acabarás y frente al mes anterior). La previsión (`gForecast()`) suma los fijos pendientes y el ritmo de lo variable (al principio del mes pesan los 3 meses anteriores). «Gastos fijos» dice el día en que suele cobrarse cada uno. Con la lista ordenada por fecha, los gastos van separados por días.
 
 Arriba, el escenario: con límite, «Te quedan» (o «Te has pasado») con la barra y el estado («Vas bien», «Vigila»…); sin límite, lo gastado. Lo gastado del mes va también a la derecha del título de la tarjeta Gastos (`#gTotal`). En «Todos los gastos», un buscador (`#gQ`, `gSearch()`: nombre, concepto o categoría, sin distinguir tildes) busca en **todos los meses** y ordena por fecha; los botones de importe (`#gAmt`: +20, +50, +100 €) filtran la lista. Sin textos de relleno: los recuadros solo llevan el importe y el % de los ingresos. La lista de gastos va de mayor a menor importe (el día va en cada fila). Tocar una categoría en «Por categoría» despliega sus gastos debajo de ella (`gOpenCat`), en un panel compacto con el color de la categoría, una línea por gasto y los 6 primeros con «Ver los N» (`gOpenAll`); la lista de abajo nunca se filtra por categoría (solo enseña, si se pide, lo que «no cuenta como gasto»). «Dónde más gastas» se quitó a petición. «Tu mes» (`renderMes()`): ingresos del mes (pestaña Ingresos) repartidos en **Gastado** (`--spend`, se va), **Invertido** (`--save`, sigue siendo tuyo: `monthFlows()`) y **Libre** (lo que queda; antes «Sin asignar», que no cabía en 360 px). Debajo, «Inversión y ahorro» (`renderFlows()`) y después los gastos. La barra del límite cambia de color con `limColor()`: verde, amarillo (60 %), naranja `--near` (85 %) y rojo (más del 100 %). Gasto e inversión no se mezclan nunca: los gastos de Revolut son gasto; lo que entra en Cartera es inversión o ahorro.
 
@@ -146,6 +163,9 @@ Se edita en `src/` y se ejecuta `npm run build`; `npm run web`, `sync` y `apk` l
 - `temas`: tema guardado para el acceso, fondo quieto o en movimiento.
 - `fecha`: cambiar el día de un gasto, «Al mes siguiente», la regla «siempre» y «Volver» al día del extracto.
 - `orden`: gastos e ingresos por importe, Fecha ↓ y Fecha ↑; el día de un ingreso y «Cuenta en».
+- `mimes`: gráfico del mes, calendario, gastos fijos, lista por días y las historias.
+- `revolut`: activar, avisos (gastos, inversión, ruido, «Por revisar», duplicados), extracto compartido sin duplicar y atajo.
+- `sobre`: lo que cifra `Sobre.java` se abre con WebCrypto (necesita JDK; si no, se salta).
 - `cartera`: cantidad en euros (bitcoin y posiciones) y periodo de rentabilidad por activo, con los precios de CoinGecko simulados (`page.route`).
 
 Cada cambio nuevo debería venir con su prueba (o con su línea en una de estas).
@@ -154,6 +174,8 @@ Cada cambio nuevo debería venir con su prueba (o con su línea en una de estas)
 
 - **En Bitbucket:** `bitbucket-pipelines.yml`. Se lanza solo al cambiar la app en `main` (no con cambios de documentación) y a mano con el pipeline personalizado `apk`. La APK queda en la pestaña *Artifacts* y, si existe `BB_DOWNLOADS_TOKEN`, en *Downloads*.
 - **En local (lo habitual):** Node 22+, JDK 21 y Android SDK 36 (`ANDROID_HOME`). `npm ci`, y luego `BITBUCKET_BUILD_NUMBER=<siguiente> JXX_KEYSTORE_PASSWORD=… npm run apk`. La contraseña de firma la guarda la persona; pídesela de forma segura, nunca en el chat. La APK sale en `android/app/build/outputs/apk/release/` y se manda por el chat como `jxxvault-N.apk`.
+- **Beta:** `npm run apk:beta` crea «Jxxvault Beta» (`com.jxxv.jxxvault.beta`, firma de pruebas de esa máquina, sin contraseña) que se instala al lado de la de verdad. Sirve para probar sin tocar la app ni su firma; no guardar nada solo en ella.
+- Si Maven Central responde 429, usar la copia de Google (`maven-central.storage-download.googleapis.com`) con un init script en `~/.gradle/init.d/` (no en el repo).
 - Tras cambiar `capacitor.config.json` o los complementos: `npm run sync`.
 - Iconos: los dibujos originales son `assets/icono.svg` (icono completo, rejilla de 108: el logo sobre tinta lisa) y `assets/logo.svg` (solo el logo, en blanco). De ellos salen los PNG `assets/icon-only.png`, `icon-foreground.png` (iguales, 512 px), `icon-background.png` (tinta lisa), `splash.png`/`splash-dark.png` (2732 px: fondo liso #0B0C10, logo y «Jxxvault» en DM Serif Display; sin degradados, que en PNG pesan muchísimo) y los de la web `icon-192.png`/`icon-512.png`. Después, `npx @capacitor/assets@4.0.0 generate --android --assetPath assets` crea los de Android en `android/app/src/main/res`.
 

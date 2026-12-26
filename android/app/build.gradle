@@ -39,6 +39,14 @@ android {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
+        // «Jxxvault Beta» (npm run apk:beta): para probar una versión nueva al lado de la de verdad, con otro nombre de paquete
+        // y firma de pruebas. No toca la app instalada ni su firma. Cambia de firma en cada máquina: no guardar nada solo en ella.
+        beta {
+            initWith release
+            applicationIdSuffix ".beta"
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ['release']
+        }
     }
 }
 

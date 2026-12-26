@@ -1,0 +1,65 @@
+  /* ---------- resumen del mes, en historias ----------
+     Se abre desde Mi mes. Unas pocas pantallas con lo más interesante del mes; se pasan tocando (a la izquierda, atrás),
+     avanzan solas y se paran mientras mantienes el dedo. */
+  var story=$("story"), stSlides=[], stI=0, stDown=0;
+  function stBar(label,v,max,c){ return '<div class="st-b '+c+'"><span>'+esc(label)+'</span><i style="width:'+Math.max(2,v/max*100).toFixed(1)+'%"></i><b>'+esc(money(v,0))+'</b></div>'; }
+  function storySlides(m){
+    var M=gMonthData(m), isCur=m===ym(), n=daysIn(m), last=isCur?new Date().getDate():n, pm=addMonths(m,-1), P=gMonthData(pm,isCur?last:0);
+    var name=MONTHS[+m.slice(5)-1], pname=MONTHS[+pm.slice(5)-1], C=cumul(M,m), out=[];
+    // 1 · el total
+    var diff=M.out-P.out;
+    out.push({c:"#E3BC4D",k:(isCur?"Tu "+name+", hasta hoy":"Tu "+name),big:M.out,h:'<p class="st-s">gastados</p>'+
+      (P.out>0?'<p class="st-l">'+(Math.abs(diff)<1?"Igual que en "+esc(pname):'<b class="'+(diff>0?"down":"up")+'">'+esc(money(Math.abs(diff),0))+(diff>0?" más":" menos")+'</b> que en '+esc(pname)+(isCur?" a estas alturas":""))+'</p>'+
+        '<div class="st-bars">'+stBar(pname.slice(0,3),P.out,Math.max(M.out,P.out),"prev")+stBar(name.slice(0,3),M.out,Math.max(M.out,P.out),"cur")+'</div>':'')});
+    // 2 · en qué
+    var cats=Object.keys(M.byC).map(function(k){ return {c:gcat(k),v:M.byC[k]}; }).filter(function(x){ return x.v>0.005; }).sort(function(a,b){ return b.v-a.v; }).slice(0,4);
+    if(cats.length) out.push({c:cats[0].c.c,k:"En qué se te va",h:'<ul class="st-cats">'+cats.map(function(x){ return '<li style="--c:'+x.c.c+'">'+gChip(x.c,"sm")+'<span class="n">'+esc(x.c.n)+'</span><b>'+esc(money(x.v,0))+'</b><i><u style="width:'+(x.v/cats[0].v*100).toFixed(1)+'%"></u></i><small>'+esc(num(x.v/Math.max(M.out,x.v)*100,0))+' %</small></li>'; }).join("")+'</ul>'});
+    // 3 · el más grande
+    var big=M.items.filter(function(x){ return x.v>0; }).sort(function(a,b){ return b.v-a.v; })[0];
+    if(big){ var bc=gcat(big.c); out.push({c:bc.c,k:"Tu gasto más grande",big:big.v,h:'<div class="st-who">'+gChip(bc,"lg")+'<p class="st-l">'+esc(gDesc(big.g))+'</p><p class="st-s">'+esc(dayName(big.g.d))+' · '+esc(bc.n)+'</p></div>'}); }
+    // 4 · donde más veces
+    var often=Object.keys(M.byM).map(function(k){ return M.byM[k]; }).filter(function(x){ return x.c>=2&&x.v>0; }).sort(function(a,b){ return b.c-a.c||b.v-a.v; })[0];
+    if(often) out.push({c:"#7C9BF2",k:"Donde más has ido",h:'<p class="st-huge">'+often.c+'<small>veces</small></p><p class="st-l">'+esc(often.n1)+'</p><p class="st-s">'+esc(money(often.v,2))+' en total · '+esc(money(often.v/often.c,2))+' cada vez</p>'});
+    // 5 · los días
+    var t=C.day, quiet=0, top=1, i; for(i=1;i<=last;i++){ if(t[i]<=0.005) quiet++; if(t[i]>t[top]) top=i; }
+    var first=(new Date(+m.slice(0,4),+m.slice(5)-1,1).getDay()+6)%7, dots="";
+    for(i=0;i<first;i++) dots+='<span></span>';
+    for(i=1;i<=n;i++) dots+='<span class="d'+(i>last?" fut":t[i]<=0.005?" q":i===top?" mx":"")+'" style="--a:'+(t[i]>0?Math.round(25+75*Math.sqrt(t[i]/Math.max(t[top],1))):0)+'%">'+i+'</span>';
+    out.push({c:"#3BC48C",k:"Los días",h:'<p class="st-huge">'+quiet+'<small>'+(quiet===1?"día sin gastar":"días sin gastar")+'</small></p><div class="st-days">'+dots+'</div>'+
+      (t[top]>0?'<p class="st-s">El día que más: '+esc(dayName(m+"-"+String(top).padStart(2,"0")).toLowerCase())+', '+esc(money(t[top],0))+'</p>':'')});
+    // 6 · tu dinero
+    var inc=monthIncome(m)||0, inv=monthFlows(m).reduce(function(s,x){ return s+x.v; },0), free=inc-M.out-inv;
+    if(inc>0){ var kept=Math.max(inv,0)+Math.max(free,0), base=Math.max(inc,M.out+Math.max(inv,0));
+      out.push({c:"#3CC7B4",k:"De lo que entró",h:'<p class="st-huge">'+num(Math.min(kept/inc*100,100),0)+' %<small>lo sigues teniendo</small></p>'+
+        '<div class="mbar"><i class="sp" style="width:'+(M.out/base*100).toFixed(1)+'%"></i><i class="iv" style="width:'+(Math.max(inv,0)/base*100).toFixed(1)+'%"></i></div>'+
+        '<ul class="st-dl"><li><i class="sp"></i>Gastado<b>'+esc(money(M.out,0))+'</b></li><li><i class="iv"></i>Invertido<b>'+esc(money(inv,0))+'</b></li><li><i class="fr"></i>Libre<b>'+esc(money(free,0))+'</b></li></ul>'}); }
+    // 7 · cómo acaba
+    var lim=gLimFor(m), left=lim-M.out;
+    out.push({c:lim&&left<0?"#FF6B78":"#E3BC4D",k:isCur?"Lo que queda":"Cómo acabó",h:(lim?
+      '<p class="st-huge">'+esc(money(Math.abs(left),0))+'<small>'+(left<0?"por encima del límite":isCur?"te quedan":"te sobraron")+'</small></p>'+(isCur&&left>0&&n>last?'<p class="st-s">'+esc(money(left/(n-last+1),0))+' al día hasta fin de mes</p>':''):
+      '<p class="st-l">'+pl(M.items.length,"gasto","gastos")+' en '+esc(name)+'</p><p class="st-s">Pon un límite en Mi mes para saber cómo vas.</p>')+
+      '<button type="button" class="btn primary" data-stx>Cerrar</button>'});
+    return out;
+  }
+  function stShow(i){
+    stI=Math.max(0,Math.min(stSlides.length-1,i));
+    var s=stSlides[stI], body=$("stBody");
+    story.style.setProperty("--sc",s.c);
+    body.innerHTML='<div class="st-slide"><p class="st-k">'+esc(s.k)+'</p>'+(s.big!=null?'<p class="st-big"></p>':'')+s.h+'</div>';
+    if(s.big!=null) bigMoney(body.querySelector(".st-big"),s.big);
+    var x=body.querySelector("[data-stx]"); if(x) x.addEventListener("click",function(){ story.close(); });
+    $("stProg").innerHTML=stSlides.map(function(_,k){ return '<i class="'+(k<stI?"done":k===stI?"on":"")+'"><b></b></i>'; }).join("");
+    var on=$("stProg").querySelector(".on b"); if(on&&!REDUCED&&stI<stSlides.length-1) on.addEventListener("animationend",function(){ stShow(stI+1); });
+  }
+  function openStory(){
+    if(state.priv){ revealAmounts(openStory); return; }
+    stSlides=storySlides(gMonth); story.classList.remove("hold"); stShow(0); if(!story.open) story.showModal(); linesTick();
+  }
+  $("storyBtn").addEventListener("click",openStory);
+  $("stX").addEventListener("click",function(){ story.close(); });
+  story.addEventListener("close",function(){ $("stBody").innerHTML=""; linesTick(); });
+  $("stBody").addEventListener("pointerdown",function(e){ if(e.target.closest("button")) return; stDown=Date.now(); story.classList.add("hold"); });
+  $("stBody").addEventListener("pointerup",function(e){ if(!stDown) return; var dt=Date.now()-stDown; stDown=0; story.classList.remove("hold");
+    if(dt<300) stShow(e.clientX<window.innerWidth/3?stI-1:stI+1); });
+  $("stBody").addEventListener("pointercancel",function(){ stDown=0; story.classList.remove("hold"); });
+  story.addEventListener("keydown",function(e){ if(e.key==="ArrowRight") stShow(stI+1); else if(e.key==="ArrowLeft") stShow(stI-1); });

@@ -1,0 +1,70 @@
+// Revolut automático en la APK simulada: activar, apuntar avisos (gastos, inversión, lo que no es gasto), «Por revisar»,
+// que el extracto no duplique lo apuntado y el extracto compartido desde Revolut.
+const { ok, browser, page, login, tab, settings, nativeMock, done } = require("./lib.cjs");
+(async () => {
+  const b = await browser(), p = await page(b, { viewport: { width: 360, height: 780 } });
+  await p.addInitScript(nativeMock);
+  await login(p, { native: true, demo: true }); await tab(p, "gastos");
+  const rows = (q) => p.locator("#gList .grow", { hasText: q });
+  ok(await p.isVisible(".au-promo"), "en la APK se ofrece Revolut automático");
+  await p.click(".au-promo [data-auto]"); await p.waitForTimeout(200);
+  await p.click("#au-on"); await p.waitForTimeout(1500);
+  ok(!!(await p.evaluate(() => __cap.key)), "al activar, el móvil recibe la clave pública");
+  ok(/Listo/.test(await p.textContent("#au-st")), "con permiso dice «Listo»");
+  await p.click("#au-acc"); ok((await p.evaluate(() => __cap.opened)).join() === "abrirAcceso", "abre los ajustes de notificaciones");
+  await p.click("#sheet [data-x]"); await p.waitForTimeout(200);
+  ok(!(await p.isVisible(".au-promo")), "ya activado, sin anuncio");
+  await settings(p); ok(await p.textContent("#autoVal") === "Activado" && await p.isVisible("#shareHint"), "Ajustes: «Activado» y la pista de Compartir");
+  await p.click("#setvX"); await p.waitForTimeout(150);
+  const n0 = await p.locator("#gList .grow").count();
+  await p.evaluate(async () => {
+    await __aviso("Mercadona Prueba", "Has pagado 23,45 € en Mercadona Prueba. Saldo: 512,10 €");
+    await __aviso("Revolut", "Has gastado 12,50 € en Bar Roma 🛒");
+    await __aviso("Revolut", "Has enviado 40 € a Luis Prueba");
+    await __aviso("Luis Prueba", "Te ha enviado 50 €");
+    await __aviso("Revolut", "Bitcoin ha subido un 5 % y cuesta 90.000 €");
+    await __aviso("Tienda Uno", "Pago rechazado de 8 €");
+    await __aviso("Revolut", "Has comprado 1,00 € de Bitcoin");
+    await __aviso("Revolut", "Movimiento de 9,99 € en tu cuenta");
+    await __cbs["Captura.avisos"]({});
+  });
+  await p.waitForFunction(() => __cap.queue.length === 0, null, { timeout: 8000 }); await p.waitForTimeout(500);
+  ok(await p.locator("#gList .grow").count() === n0 + 3, "tres gastos nuevos: " + (await p.locator("#gList .grow").count() - n0));
+  ok(await rows("Mercadona Prueba").count() === 1 && /automático/.test(await rows("Mercadona Prueba").textContent()), "el comercio, marcado como automático");
+  ok(await rows("Bar Roma").count() === 1, "«Has gastado … en Bar Roma» sin el emoji");
+  ok(await rows("Transferencia a Luis Prueba").count() === 1, "un envío es una transferencia a esa persona");
+  ok(/pagos? de Revolut apuntados?/.test(await p.textContent("#toast")), "lo dice abajo: " + await p.textContent("#toast"));
+  ok(await p.locator(".au-inbox li").count() === 1 && /9,99/.test(await p.textContent(".au-inbox")), "lo dudoso va a «Por revisar»");
+  await p.evaluate(() => { const d = document.querySelector(".au-inbox"); d.scrollIntoView(); });
+  await p.click(".au-inbox [data-inadd]"); await p.waitForTimeout(250);
+  ok(await p.inputValue("#n-amt") === "9,99", "la hoja viene rellena con el importe");
+  await p.fill("#n-name", "Kiosko"); await p.click("#sheet button[type=submit]"); await p.waitForTimeout(300);
+  ok(!(await p.locator(".au-inbox").count()) && await rows("Kiosko").count() === 1, "apuntado y fuera de «Por revisar»");
+  // una descripción en el de Mercadona: tiene que sobrevivir al extracto
+  await rows("Mercadona Prueba").click(); await p.waitForTimeout(250);
+  ok(/Aviso de Revolut/.test(await p.textContent("#sheet")) && await p.locator("#sheet [data-del]").count() === 1, "la ficha enseña el aviso y se puede borrar");
+  await p.fill("#g-note", "Cena del viernes"); await p.click("#sheet button[type=submit]"); await p.waitForTimeout(300);
+  // el mismo aviso otra vez no duplica
+  await p.evaluate(async () => { const at = Date.now() - 60000; await __aviso("Cafe Dos", "Has pagado 3 € en Cafe Dos", at); await __aviso("Cafe Dos", "Has pagado 3 € en Cafe Dos", at); await __cbs["Captura.avisos"]({}); });
+  await p.waitForTimeout(900);
+  ok(await rows("Cafe Dos").count() === 1, "el mismo aviso dos veces cuenta una");
+  // el extracto, compartido desde Revolut: trae el movimiento del banco y no lo duplica
+  const d = new Date(), pad = (x) => String(x).padStart(2, "0"), today = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  const csv = "Type,Product,Started Date,Completed Date,Description,Amount,Fee,Currency,State,Balance\n" +
+    [["MERCADONA PRUEBA 123", -23.45], ["Bar Roma", -12.5], ["Transfer to Luis Prueba", -40], ["Cafe Dos", -3], ["Panaderia Nueva", -4.2]]
+      .map(([n, a]) => `CARD_PAYMENT,Current,${today} 10:00:00,${today} 10:00:00,${n},${a},0,EUR,COMPLETED,100`).join("\n");
+  await p.evaluate((csv) => { __cap.file = { name: "extracto.csv", data: btoa(unescape(encodeURIComponent(csv))) }; __cbs["Captura.archivo"]({}); }, csv);
+  await p.waitForSelector("#sheet[open] .lead", { timeout: 8000 });
+  ok(/4 ya estaban apuntados/.test(await p.textContent("#sheet")), "el extracto compartido dice lo que ya estaba: " + (await p.textContent("#sheet")).match(/\d+ ya estaba[^.]*/)?.[0]);
+  await p.click("#sheet button[type=submit]"); await p.waitForTimeout(600);
+  await p.evaluate(() => { if (sheet.open) sheet.close(); }); await p.waitForTimeout(200);
+  ok(await rows(/mercadona/i).count() === 1 && /Cena del viernes/.test(await rows(/mercadona/i).textContent()), "una sola vez, con su descripción");
+  ok(!/automático/.test(await rows("Bar Roma").textContent()) && await rows("Panaderia Nueva").count() === 1, "manda el extracto y entra lo que faltaba");
+  // atajo del icono
+  await p.evaluate(() => { __cap.action = "gasto"; __cbs["Captura.accion"]({}); }); await p.waitForTimeout(900);
+  ok(await p.textContent("#sheetTitle") === "Apuntar un gasto", "el atajo del icono abre «Apuntar un gasto»");
+  await p.click("#sheet [data-x]");
+  // redondeo comprado: a Inversión y ahorro, no a gastos
+  ok(!(await rows("Bitcoin").count()) && /Bitcoin/i.test(await p.textContent("#iBody")), "comprar bitcoin es inversión");
+  await done(b, [p]);
+})();

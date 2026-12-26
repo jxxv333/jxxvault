@@ -126,8 +126,10 @@
       <p class="hl"><span id="mStK">Gastado</span><span class="gstate" id="gState" hidden></span></p>
       <div class="big" id="mStV">—</div>
       <div class="stsub" id="mStS"></div>
+      <button type="button" class="stpill" id="storyBtn" hidden><svg aria-hidden="true"><use href="#i-play"/></svg><span id="storyTxt">Resumen del mes</span></button>
       <div class="acts"><button type="button"  data-gadd><span class="o"><svg aria-hidden="true"><use href="#i-plus"/></svg></span>Gasto</button><button type="button"  data-gimp><span class="o"><svg aria-hidden="true"><use href="#i-download"/></svg></span>Extracto</button><button type="button" data-act="aport"><span class="o"><svg aria-hidden="true"><use href="#i-coins"/></svg></span>Aportación</button><button type="button" data-act="lim"><span class="o"><svg aria-hidden="true"><use href="#i-gauge"/></svg></span>Límite</button></div>
     </section>
+    <div id="auBox" class="au-box" hidden></div>
     <div id="mCards">
     <section class="card mes" id="mSum" data-m="mes" aria-live="polite"></section>
 
@@ -146,11 +148,13 @@
     </section>
     <div class="tab" id="gBody">
       <section class="card" id="gMain"><div class="card-h"><h2 class="sech spend" id="gSecH">Gastos</h2><span class="hv" id="gTotal">—</span></div>
+        <div class="rit" id="gRit"></div>
+        <div class="rstats" id="gStats"></div>
         <div class="kv" id="gCmp"></div>
       <section class="card gpend" id="gPend" hidden><p class="lead" id="gPendT"></p><div class="actions" style="justify-content:flex-start"><button type="button" class="btn primary" id="gPendBtn">Clasificar ahora</button></div></section>
       <section class="card" id="gCatCard"><div class="card-h"><h2>Por categoría</h2><span class="hv s" id="gCatN"></span></div><div class="gcats" id="gCats"></div>
         <div class="cfoot"><button type="button" class="btn" id="gBudBtn">Presupuestos</button><button type="button" class="btn" id="gEditCats">Categorías</button></div></section>
-      <section class="card" id="gFixCard" hidden><div class="card-h"><h2>Gastos fijos</h2><span class="hv s" id="gFixTot"></span></div><div class="kv" id="gFix"></div><p class="muted" id="gFixNote"></p></section>
+      <section class="card" id="gFixCard" hidden><div class="card-h"><h2>Gastos fijos</h2><span class="hv s" id="gFixTot"></span></div><ul class="fix" id="gFix"></ul><p class="muted" id="gFixNote"></p></section>
       <section class="card" id="gListBox"><div class="card-h"><h2 id="gListH">Todos los gastos</h2><span class="hv s" id="gListN"></span></div>
         <div class="gfind"><label class="field"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="gQ" placeholder="Buscar gastos" autocomplete="off" enterkeyhint="search" aria-label="Buscar gastos"></label>
           <div class="chips" id="gAmt" role="group" aria-label="Importe"><button type="button" data-a="0" aria-pressed="true">Todos</button><button type="button" data-a="20" aria-pressed="false">+20 €</button><button type="button" data-a="50" aria-pressed="false">+50 €</button><button type="button" data-a="100" aria-pressed="false">+100 €</button></div>
@@ -203,6 +207,8 @@
   </div>
 </nav>
 
+<div class="toast" id="toast" role="status" hidden></div>
+
 <dialog class="sheet" id="sheet" aria-labelledby="sheetTitle"></dialog>
 <dialog class="tkv" id="tkv" aria-labelledby="tkvT">
   <div class="tkv-top"><span class="t" id="tkvT"></span><button type="button" class="iconbtn" id="tkvX" aria-label="Cerrar"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
@@ -232,6 +238,9 @@
       <button type="button" class="setr" id="lockAfterBtn"><span class="si"><svg aria-hidden="true"><use href="#i-timer"/></svg></span><span class="sl">Bloqueo automático</span><span class="sv" id="lockAfterVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button type="button" class="setr" id="lockNow"><span class="si"><svg aria-hidden="true"><use href="#i-lock"/></svg></span><span class="sl">Bloquear ahora</span></button>
     </div><p class="snote" id="acctInfo" hidden></p><p class="snote" id="bioInfo" hidden></p></section>
+    <section class="sgrp" id="autoGrp" hidden><h3>Revolut</h3><div class="slist">
+      <button type="button" class="setr" id="autoBtn"><span class="si"><svg aria-hidden="true"><use href="#i-zap"/></svg></span><span class="sl">Pagos automáticos</span><span class="sv" id="autoVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div></section>
     <section class="sgrp" id="notifGrp" hidden><h3>Avisos</h3><div class="slist">
       <label class="setr sw"><span class="si"><svg aria-hidden="true"><use href="#i-bell"/></svg></span><span class="sl">Recordar la copia cada mes</span><input type="checkbox" id="nBk"></label>
       <label class="setr sw"><span class="si"><svg aria-hidden="true"><use href="#i-file"/></svg></span><span class="sl">Recordar el extracto el día 1</span><input type="checkbox" id="nExt"></label>
@@ -245,7 +254,7 @@
     <section class="sgrp"><h3>Extractos de Revolut</h3><div class="slist">
       <button type="button" class="setr" id="impBtn2"><span class="si"><svg aria-hidden="true"><use href="#i-candle"/></svg></span><span class="sl">Inversiones</span><span class="sv" id="impVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button type="button" class="setr" data-gimp><span class="si"><svg aria-hidden="true"><use href="#i-receipt"/></svg></span><span class="sl">Cuenta (gastos)</span><span class="sv" id="gImpVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
-    </div><details class="how"><summary>Dónde se descargan</summary><p class="muted">Inversiones: Revolut → Invertir → Más → Documentos → Acciones → Extracto de cuenta (Excel, desde el principio). Sustituye al anterior.</p><p class="muted">Cuenta: Revolut → tu cuenta en euros → ··· → Extracto → Excel o CSV. Solo se añade lo que falta.</p></details></section>
+    </div><p class="snote" id="shareHint" hidden>En Revolut puedes «Compartir» el extracto directamente con Jxxvault.</p><details class="how"><summary>Dónde se descargan</summary><p class="muted">Inversiones: Revolut → Invertir → Más → Documentos → Acciones → Extracto de cuenta (Excel, desde el principio). Sustituye al anterior.</p><p class="muted">Cuenta: Revolut → tu cuenta en euros → ··· → Extracto → Excel o CSV. Solo se añade lo que falta.</p></details></section>
     <section class="sgrp"><h3>Mi mes</h3><div class="slist">
       <button type="button" class="setr" data-act="lim"><span class="si"><svg aria-hidden="true"><use href="#i-gauge"/></svg></span><span class="sl">Límite de gasto</span><span class="sv" id="limVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button type="button" class="setr" data-sbud><span class="si"><svg aria-hidden="true"><use href="#i-piggy"/></svg></span><span class="sl">Presupuestos</span><span class="sv" id="budVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
@@ -256,6 +265,10 @@
     </div><details class="how"><summary>De dónde salen los precios</summary><div class="kv" id="srcInfo"></div></details></section>
     <p class="snote ver" id="appVer">Jxxvault · versión web</p>
   </div>
+</dialog>
+<dialog class="story" id="story" aria-label="Resumen del mes">
+  <div class="st-top"><div class="st-prog" id="stProg" aria-hidden="true"></div><button type="button" class="iconbtn" id="stX" aria-label="Cerrar"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="st-body" id="stBody" aria-live="polite"></div>
 </dialog>
 <script>
 (function(){
@@ -269,9 +282,12 @@
 /* @include js/07-analisis.js */
 /* @include js/08-revolut.js */
 /* @include js/09-gastos.js */
+/* @include js/09b-automatico.js */
 /* @include js/10-tickets.js */
+/* @include js/10b-ritmo.js */
 /* @include js/11-ingresos-evolucion.js */
 /* @include js/12-interfaz.js */
+/* @include js/12b-resumen.js */
 /* @include js/13-pintar-y-precios.js */
 /* @include js/14-copia.js */
 /* @include js/15-controles-y-acceso.js */
