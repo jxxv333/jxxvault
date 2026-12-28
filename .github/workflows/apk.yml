@@ -1,0 +1,51 @@
+name: APK
+# Compila la app de verdad al subir una rama de versión (v35, v36…): el número de la rama es el de la versión.
+# La firma con el secreto JXX_KEYSTORE_PASSWORD (Settings → Secrets and variables → Actions), que nadie puede leer, y la deja
+# en un borrador de «Releases», que solo ve quien puede escribir en el repositorio. Sin el secreto, compila y avisa.
+# Solo el paso de firmar recibe la contraseña: ni npm ni Gradle la ven.
+on:
+  push:
+    branches: ["v[0-9]+"]
+permissions:
+  contents: write
+concurrency: apk-${{ github.ref_name }}
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Compilar sin firmar
+        env:
+          JXX_AVISOS: "no"   # sin leer notificaciones: con ese permiso, Android puede no dejar instalarla a mano
+        run: |
+          export BITBUCKET_BUILD_NUMBER="${GITHUB_REF_NAME#v}"
+          npm ci
+          npm run apk
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk sin-firmar.apk
+      - name: Firmar
+        id: firmar
+        env:
+          JXX_KEYSTORE_PASSWORD: ${{ secrets.JXX_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$JXX_KEYSTORE_PASSWORD" ]; then echo "::notice::Compila bien. Falta el secreto JXX_KEYSTORE_PASSWORD para firmarla."; exit 0; fi
+          bash scripts/firmar.sh sin-firmar.apk "jxxvault-${GITHUB_REF_NAME#v}.apk"
+          echo "lista=si" >> "$GITHUB_OUTPUT"
+      - name: Dejarla en un borrador de Releases
+        if: steps.firmar.outputs.lista == 'si'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          N="${GITHUB_REF_NAME#v}"
+          gh release create "apk-$N" "jxxvault-$N.apk" --draft --title "Jxxvault $N" --notes "APK firmada" --target "$GITHUB_SHA"
