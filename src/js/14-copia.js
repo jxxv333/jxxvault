@@ -93,7 +93,7 @@
       antes=null; return idbReq("readwrite",function(st){ return st.delete("antes"); }).then(tkLimpia); }).catch(function(){ antes=null; });
   }
   function ponDatos(d,tickets){
-    var priv=state.priv, auto=state.auto, inbox=state.inbox;
+    var priv=state.priv||!hayDatos(), auto=state.auto, inbox=state.inbox;
     state.q={spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}; state.fiatCur="EUR"; state.aOrder=[]; state.days={}; state.pos=[]; state.tx=[]; state.cost={}; state.met=[]; state.imp=null; state.gastos=[]; state.gRules={}; state.gInvR={}; state.gNext={}; state.gImp=null; state.gCats=[]; state.banks=[]; state.gBud={}; state.target={}; state.gLim=0; state.gLimM={}; state.flows=[]; state.fold={};
     stocks={}; metaTried={}; applySaved(d); state.priv=priv; if(auto.on){ state.auto=auto; state.inbox=inbox; }
     if(themeOk(state.theme)) put(TH_LS,state.theme); themeApply(); save(); lastVals={}; render(); loadStocks(); loadEU();
@@ -123,7 +123,7 @@
   });
   function askBackupPw(j){
     var f=openSheet({title:"Importar copia",saveLabel:"Importar",
-      body:'<p class="muted" style="margin:0">Está cifrada. Escribe la contraseña que tenías al hacerla. Sustituirá los datos de este móvil; podrás deshacerlo.</p>'+
+      body:'<p class="muted">Está cifrada. Escribe la contraseña que tenías al hacerla. Sustituirá los datos de este móvil; podrás deshacerlo.</p>'+
         '<div class="field"><input type="password" id="bk-pw" autocomplete="current-password" aria-label="Contraseña" placeholder="Contraseña"></div>',
       onSaveAsync:function(fm){ return backupOpen(j,fm.querySelector("#bk-pw").value).then(function(o){
         if(!o||!o.data) return "Ese archivo no es una copia de Jxxvault."; applyBackup(o.data,o.tickets); return null; },

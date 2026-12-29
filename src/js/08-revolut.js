@@ -124,28 +124,37 @@
     }).catch(function(e){ openSheet({title:"No se pudo importar",body:'<p class="lead">'+esc(e&&e.msg||"No se pudo leer el archivo. Descarga el extracto otra vez en formato Excel o CSV.")+'</p>'}); });
   }
   function pl(n,a,b){ return n+" "+(n===1?a:b); }
+  /* Un extracto parcial (solo este año, por ejemplo) se suma a lo que ya había: en las fechas que cubre manda el archivo y
+     fuera de ellas se conserva lo guardado. Uno completo lo sustituye todo. */
+  function juntaTx(viejas,nuevas){
+    var from=nuevas[0].d, to=nuevas[nuevas.length-1].d;
+    return viejas.filter(function(t){ return t.d<from; }).concat(nuevas,viejas.filter(function(t){ return t.d>to; }));
+  }
   function showImport(r,fname){
-    var f=fifo(r.tx), have={}, inFile={}; state.pos.forEach(function(p){have[p.sym]=p}); f.pos.forEach(function(p){inFile[p.sym]=1});
+    var tx=juntaTx(state.tx,r.tx), guard=tx.length-r.tx.length, f=fifo(tx), have={}, inFile={}; state.pos.forEach(function(p){have[p.sym]=p}); f.pos.forEach(function(p){inFile[p.sym]=1});
     var gone=state.pos.filter(function(p){return !inFile[p.sym]}), from=r.tx[0].d, to=r.tx[r.tx.length-1].d;
     var nB=r.tx.filter(function(t){return t.k==="B"}).length, nS=r.tx.filter(function(t){return t.k==="S"}).length, nD=r.tx.filter(function(t){return t.k==="D"}).length;
     var rows=f.pos.sort(function(a,b){return a.sym<b.sym?-1:1}).map(function(p){
-      var h=have[p.sym], st=!h?'<span class="pill up">Nueva</span>':Math.abs(h.q-p.q)<1e-4?'<span class="pill flat">Igual</span>':'<span class="pill warn">En la app: '+esc(num(h.q,6))+'</span>';
-      return '<span><b>'+esc(p.sym)+'</b></span><span class="r">'+esc(num(p.q,6))+'</span><span class="r">'+(p.avg?esc(num(p.avg,2))+(p.ccy==="EUR"?" €":" $"):"—")+'</span><span class="r">'+st+'</span>'; }).join("");
-    var body='<p class="lead">'+esc(fname)+'<br><span class="muted">Del '+esc(dLabel(from))+' al '+esc(dLabel(to))+': '+pl(nB,"compra","compras")+', '+pl(nS,"venta","ventas")+' y '+pl(nD,"dividendo","dividendos")+'.</span></p>'+
-      '<div class="ytable" style="grid-template-columns:auto minmax(0,1fr) auto auto"><span class="h">Símbolo</span><span class="h r">Tienes</span><span class="h r">Precio medio</span><span class="h r"></span>'+rows+'</div>'+
-      (gone.length?'<label class="inline" style="font-size:var(--fs-base);gap:8px;align-items:flex-start"><input type="checkbox" id="i-gone" checked style="width:18px;height:18px;margin-top:2px"> <span>Quitar de la app '+esc(gone.map(function(p){return p.sym}).join(", "))+', que no '+(gone.length===1?"está":"están")+' en el extracto</span></label>':'')+
-      (f.warn.length?'<p class="muted">Hay ventas sin compras anteriores ('+esc(f.warn.filter(function(s,i,a){return a.indexOf(s)===i}).join(", "))+'). Si el extracto no empieza en tu primera compra, descárgalo desde el principio.</p>':'')+
-      (r.skipped?'<p class="muted">'+r.skipped+' ingresos, retiradas o comisiones no se importan.</p>':'')+
-      '<p class="muted">Se guardan cantidades, precio medio e historial. El archivo no sale del móvil.</p>';
-    openSheet({title:"Importar de Revolut",body:body,saveLabel:"Usar estos datos",onSave:function(fm){
+      var h=have[p.sym], st=!h?"Nueva":Math.abs(h.q-p.q)<1e-4?"":"Antes "+num(h.q,4);
+      return '<li><div class="frow"><span class="info"><span class="n">'+esc(p.sym)+'</span><span class="s">'+(p.avg?"A "+esc(num(p.avg,2))+(p.ccy==="EUR"?" €":" $")+" de media":"Sin precio de compra")+'</span></span><span class="a">'+esc(num(p.q,4))+(st?'<small>'+esc(st)+'</small>':'')+'</span></div></li>'; }).join("");
+    var nada=function(n,a,b){ return n?pl(n,a,b):""; }, cu=[nada(nB,"compra","compras"),nada(nS,"venta","ventas"),nada(nD,"dividendo","dividendos")].filter(Boolean), cuTx=cu.length>1?cu.slice(0,-1).join(", ")+" y "+cu[cu.length-1]:cu[0]||"";
+    var vs=f.warn.filter(function(s,i,a){return a.indexOf(s)===i});
+    var body='<p class="lead">'+esc((cuTx?cuTx+", ":"Movimientos ")+deA(from,to))+'.</p>'+
+      (guard?'<p class="muted">Se suman a las '+guard+' operaciones que ya tenías de otras fechas.</p>':'')+
+      (vs.length?'<p class="warnp">Hay ventas de '+esc(vs.join(", "))+' sin su compra. Descarga el extracto desde tu primera compra para que las cuentas cuadren.</p>':'')+
+      (rows?'<h3 class="sh3">Te quedan</h3><ul class="flist">'+rows+'</ul>':'')+
+      (gone.length?'<label class="inline gremember"><input type="checkbox" id="i-gone" checked> <span>Quitar '+esc(gone.map(function(p){return p.sym}).join(", "))+'<small>No '+(gone.length===1?"está":"están")+' en el extracto</small></span></label>':'');
+    openSheet({title:"Extracto de acciones",body:body,saveLabel:"Importar",onSave:function(fm){
+      var antes={pos:state.pos,tx:state.tx,imp:state.imp,flows:state.flows};
       var drop=fm.querySelector("#i-gone"), keep={}; state.pos.forEach(function(p){keep[p.sym]=p});
-      var next=f.pos.map(function(x){ var o=keep[x.sym]||{id:uid(),sym:x.sym,name:EU_CAT[x.sym]?EU_CAT[x.sym].n:"",kind:guessKind(x.sym)};
+      var next=f.pos.map(function(x){ var o=Object.assign({},keep[x.sym]||{id:uid(),sym:x.sym,name:EU_CAT[x.sym]?EU_CAT[x.sym].n:"",kind:guessKind(x.sym)});
         o.q=x.q; o.ccy=x.ccy; if(x.avg) o.avg=Math.round(x.avg*1e4)/1e4; else delete o.avg; if(x.cEur) o.cEur=x.cEur; else delete o.cEur; return o; });
       if(drop&&!drop.checked) gone.forEach(function(p){ next.push(p); });
-      state.pos=next; state.tx=r.tx; state.imp={at:Date.now(),file:fname.slice(0,80),from:from,to:to,n:r.tx.length};
+      state.pos=next; state.tx=tx; state.imp={at:Date.now(),file:fname.slice(0,80),from:tx[0].d,to:tx[tx.length-1].d,n:tx.length};
       state.flows=state.flows.filter(function(x){ return !(x.src==="cartera"&&x.s&&x.d>=from&&x.d<=to); });   // esas compras ya vienen en el extracto
       save(); loadStocks(); if(openKey!=="spx") togglePanel();
+      toast("Extracto importado",function(){ Object.keys(antes).forEach(function(k){ state[k]=antes[k]; }); save(); loadStocks(); render(); toast("Todo como antes"); });
     }});
   }
-  $("revFile").addEventListener("change",function(){ var file=this.files&&this.files[0]; this.value=""; if(file) importRevolut(file); });
+  $("revFile").addEventListener("change",function(){ var file=this.files&&this.files[0]; this.value=""; if(file) abreExtracto(file,importRevolut); });
 

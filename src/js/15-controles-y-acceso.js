@@ -22,10 +22,10 @@
   }
   function askPwReveal(ok,hasBio,msg,after){
     var f=openSheet({title:"Ver los importes",saveLabel:"Mostrar",
-      body:(msg?'<p class="err" style="margin:0">'+esc(msg)+'</p>':'')+
-        '<p class="muted" style="margin:0">'+(hasBio?"Escribe tu contraseña o vuelve a probar con la huella.":"Escribe tu contraseña para ver los importes.")+'</p>'+
+      body:(msg?'<p class="err">'+esc(msg)+'</p>':'')+
+        '<p class="muted">'+(hasBio?"Escribe tu contraseña o vuelve a probar con la huella.":"Escribe tu contraseña para ver los importes.")+'</p>'+
         '<div class="field"><input type="password" id="rv-pw" autocomplete="current-password" aria-label="Contraseña" placeholder="Contraseña"></div>'+
-        (hasBio?'<button type="button" class="tlink" id="rv-bio" style="text-align:left;font-size:var(--fs-base)">Usar la huella</button>':''),
+        (hasBio?'<button type="button" class="tlink" id="rv-bio">Usar la huella</button>':''),
       onSaveAsync:function(fm){ return checkPw(fm.querySelector("#rv-pw").value).then(function(good){ if(!good) return "Contraseña incorrecta."; ok(); return null; }); }});
     var rb=f.querySelector("#rv-bio"); if(rb) rb.addEventListener("click",function(){ sheet.close(); setTimeout(function(){ revealAmounts(after); },200); });
     setTimeout(function(){ var i=f.querySelector("#rv-pw"); if(i) i.focus(); },80);
@@ -33,14 +33,13 @@
   $("ranges").querySelectorAll("button").forEach(function(b){ b.addEventListener("click",function(){ state.range=b.dataset.r; save(); renderHero(); }); });
   $("impBtn2").addEventListener("click",function(){ $("revFile").click(); });
   $("keyBtn").addEventListener("click",function(){ openKeySheet(); });
-  $("addInc").addEventListener("click",function(){openIncome(null)});
-  document.querySelectorAll("[data-incadd]").forEach(function(b){ b.addEventListener("click",function(){ openIncome(null); }); });
+  document.querySelectorAll("[data-incadd]").forEach(function(b){ b.addEventListener("click",function(){ openApuntar("inc"); }); });
   $("incPrev").addEventListener("click",function(){incMonth=addMonths(incMonth,-1);renderIngresos()});
   $("incNext").addEventListener("click",function(){incMonth=addMonths(incMonth,1);renderIngresos()});
   $("selA").addEventListener("change",function(){ if(isDay(this.value)){ selA=this.value; quick=null; } renderEvol(); });
   $("selB").addEventListener("change",function(){ if(isDay(this.value)){ selB=this.value; quick=null; } renderEvol(); });
   $("cmpQuick").querySelectorAll("button").forEach(function(b){ b.addEventListener("click",function(){ setQuick(b.dataset.days); renderEvol(); }); });
-  document.querySelectorAll(".tabbar button").forEach(function(b){b.addEventListener("click",function(){showTab(b.dataset.tab)})});
+  document.querySelectorAll(".tabbar [data-tab]").forEach(function(b){b.addEventListener("click",function(){showTab(b.dataset.tab)})});
   document.addEventListener("focusin",function(e){ if(e.target.matches("input,select")&&!sheet.contains(e.target)) document.body.classList.add("typing") });
   document.addEventListener("focusout",function(){ setTimeout(function(){ if(!document.activeElement||!document.activeElement.matches("input,select")) document.body.classList.remove("typing") },50) });
   document.addEventListener("visibilitychange",function(){ if(!document.hidden&&started){ load(); schedule(); } });
@@ -50,26 +49,32 @@
   /* ingresos: hoja para añadir o editar */
   function openIncome(e){
     var isNew=!e; e=e||{concept:"",amount:null,cur:state.cur,month:incMonth,d:incMonth===ym()?dayKey(Date.now()):""};
-    var f=openSheet(isNew?"Nuevo ingreso":"Editar ingreso",
-      '<label class="fl">Concepto<div class="field"><input type="text" id="s-con" maxlength="40" autocomplete="off" placeholder="Ej. Nómina, alquiler, intereses"></div></label>'+
-      '<div class="fl"><label for="s-amt">Importe y moneda</label><div class="inline"><div class="field"><input id="s-amt" inputmode="decimal" autocomplete="off" placeholder="1.800"></div>'+curSeg(e.cur)+'</div></div>'+
+    var f=openSheet({title:"Ingreso",head:isNew?apHead("inc"):null,saveLabel:isNew?"Añadir":"Guardar",body:
+      '<div class="fl"><label for="s-amt">Importe</label><div class="inline"><div class="field big1"><input id="s-amt" inputmode="decimal" autocomplete="off" placeholder="0"></div>'+curSeg(e.cur)+'</div></div>'+
+      '<label class="fl">Concepto<div class="field"><input type="text" id="s-con" maxlength="40" autocomplete="off" placeholder="Nómina, alquiler, intereses…"></div></label>'+
+      '<div class="chips hab" id="s-hab" role="group" aria-label="Los de otros meses" hidden></div>'+
       '<div class="two"><label class="fl">Día<div class="field"><input type="date" id="s-day"></div></label><label class="fl">Cuenta en<div class="field"><input type="month" id="s-mon"></div></label></div>',
-      function(f){
+      onSave:function(f){
         var con=f.querySelector("#s-con").value.trim()||"Ingreso", amt=parseNum(f.querySelector("#s-amt").value), mon=f.querySelector("#s-mon").value;
         if(amt===null||!isFinite(amt)||amt<0) return "Escribe el importe, por ejemplo 1.800 o 250,75.";
         if(!isYM(mon)) return "Elige el mes del ingreso.";
         var day=f.querySelector("#s-day").value;
-        var rec={id:e.id||uid(),month:mon,concept:con.slice(0,40),amount:Math.round(amt*100)/100,cur:f.querySelector(".seg").dataset.cur};
+        var rec={id:e.id||uid(),month:mon,concept:con.slice(0,40),amount:Math.round(amt*100)/100,cur:f.querySelector(".seg[data-cur]").dataset.cur};
         if(isDay(day)) rec.d=day;
         if(isNew) state.income.push(rec); else state.income=state.income.map(function(x){return x.id===e.id?rec:x});
-        incMonth=mon; save();
+        incMonth=mon; save(); if(isNew) apuntado("Ingreso apuntado","income",rec);
       },
-      isNew?null:function(){ state.income=state.income.filter(function(x){return x.id!==e.id}); save(); });
+      onDelete:isNew?null:function(){ state.income=state.income.filter(function(x){return x.id!==e.id}); save(); }});
     f.querySelector("#s-con").value=e.concept; f.querySelector("#s-amt").value=fmtIn(e.amount); f.querySelector("#s-mon").value=e.month; f.querySelector("#s-day").value=e.d||"";
     var mi=f.querySelector("#s-mon"), di=f.querySelector("#s-day"), monTouched=!isNew;
     mi.addEventListener("input",function(){ monTouched=true; });
     di.addEventListener("input",function(){ if(!monTouched&&isDay(di.value)) mi.value=di.value.slice(0,7); });   // el mes sigue al día, salvo que lo hayas cambiado tú
-    if(isNew) setTimeout(function(){f.querySelector("#s-con").focus()},50);
+    if(isNew){   // los conceptos de los últimos meses, con su último importe
+      var seen={}, hb=f.querySelector("#s-hab"); state.income.slice().sort(function(a,b){ return a.month<b.month?1:-1; }).forEach(function(x){ var k=gNorm(x.concept); if(seen[k]||Object.keys(seen).length>=5) return; seen[k]=1;
+        var b=document.createElement("button"); b.type="button"; b.textContent=x.concept; b.addEventListener("click",function(){ f.querySelector("#s-con").value=x.concept; if(!f.querySelector("#s-amt").value) f.querySelector("#s-amt").value=fmtIn(x.amount,2); }); hb.appendChild(b); });
+      hb.hidden=!hb.children.length;
+      setTimeout(function(){f.querySelector("#s-amt").focus()},50); }
+    return f;
   }
   /* ---------- pantalla de acceso ---------- */
   var lockMode=get(ENC)?"unlock":"setup", hiddenAt=0;
@@ -85,17 +90,15 @@
   }
   function start(){
     $("pw1").value=""; $("pw2").value="";
-    var lk=$("lock");   // al entrar: la pantalla de acceso se desvanece y la app entra por debajo
+    var lk=$("lock");   // al entrar, la pantalla de acceso se desvanece
     if(REDUCED) lk.hidden=true;
-    else{ lk.classList.add("out"); document.body.classList.add("opening");
-      setTimeout(function(){ lk.hidden=true; lk.classList.remove("out"); },430);
-      setTimeout(function(){ document.body.classList.remove("opening"); },900); }
+    else{ lk.classList.add("out"); setTimeout(function(){ lk.hidden=true; lk.classList.remove("out"); },320); }
     document.body.classList.remove("locked");
     sysBars();
     if(started) return; started=true;
     if(themeOk(state.theme)) put(TH_LS,state.theme); else state.theme=themeKey();
     themeApply();
-    state.priv=true; gMonth=ym();                 // siempre se abre en Mi mes, en el mes actual y con los importes ocultos
+    state.priv=hayDatos(); gMonth=ym();            // siempre se abre en Mi mes, en el mes actual y con los importes ocultos (recién creada no hay nada que ocultar)
     buildRows(); applyMOrder(); wireMCards(); showTab("gastos"); render(); renderAccount(); if(market) liveStatus(); load(); schedule(); tkCleanTmp(); notifSync(); pideAntes(); setTimeout(autoStart,700); setTimeout(copiaAuto,6000);
   }
   function acctMsg(t){ var i=$("acctInfo"); i.textContent=t||""; i.hidden=!t; }
@@ -162,21 +165,28 @@
     bioEnable().then(function(){ renderBio("Huella activada. La próxima vez podrás entrar con ella."); })
       .catch(function(e){ if(e&&e.cancel) e.msg="No se ha activado la huella."; delete REC.b; renderBio(e&&e.msg?e.msg:(e&&e.name==="NotAllowedError"?"Cancelado o el navegador no lo permite.":"No se pudo activar la huella.")+(e&&e.name?" ["+e.name+"]":"")); });
   });
-  $("chgPw").addEventListener("click",function(){
-    var f=openSheet("Cambiar usuario y contraseña",
+  function conHuella(txt){   // sí o no: ¿has puesto el dedo? (sin huella activada, no)
+    var b=REC&&REC.b, nb=nbio(), si=function(){ return true; }, no=function(){ return false; };
+    if(b&&b.mode==="native"&&nb) return nb.verifyIdentity(Object.assign({},nbioTxt(),{subtitle:txt})).then(si,no);
+    if(b&&b.id&&(b.mode==="prf"||b.mode==="gate")&&window.PublicKeyCredential) return bioAssert(unb64(b.id),null).then(si,no);
+    return Promise.resolve(false);
+  }
+  $("chgPw").addEventListener("click",function(){ (sessionAdmin?Promise.resolve(true):conHuella("Para cambiar tu contraseña")).then(cambiaPw); });
+  function cambiaPw(sabe){   // sabe: ya ha demostrado quién es (huella o administrador); si no, se pide la contraseña de ahora
+    var f=openSheet({title:"Usuario y contraseña",body:
+      (sabe?"":'<label class="fl">Contraseña actual<div class="field"><input type="password" id="c-pw0" autocomplete="current-password"></div></label>')+
       '<label class="fl">Usuario<div class="field"><input type="text" id="c-usr" autocomplete="username" autocapitalize="none" spellcheck="false"></div></label>'+
       '<label class="fl">Contraseña nueva<div class="field"><input type="password" id="c-pw1" autocomplete="new-password"></div></label>'+
       '<label class="fl">Repite la contraseña<div class="field"><input type="password" id="c-pw2" autocomplete="new-password"></div></label>',
-      function(f){
-        var user=normUser(f.querySelector("#c-usr").value), pw=f.querySelector("#c-pw1").value, m=checkNew(user,pw,f.querySelector("#c-pw2").value);
-        if(m) return m;
-        acctMsg("Guardando…");
-        userWrap(user,pw,DEK).then(function(u){ REC.u=u; return save(); }).then(function(){
-          renderAccount(); acctMsg("Contraseña cambiada.");
-        }).catch(function(){ renderAccount(); acctMsg("No se pudo cambiar. Inténtalo otra vez."); });
-      });
+      onSaveAsync:function(f){
+        var user=normUser(f.querySelector("#c-usr").value), pw=f.querySelector("#c-pw1").value, m=checkNew(user,pw,f.querySelector("#c-pw2").value), p0=f.querySelector("#c-pw0");
+        if(p0&&!p0.value) m="Escribe tu contraseña actual.";
+        if(m) return Promise.resolve(m);
+        return (p0?checkPw(p0.value):Promise.resolve(true)).then(function(ok){ if(!ok) return "Esa no es tu contraseña actual.";
+          return userWrap(user,pw,DEK).then(function(u){ REC.u=u; return save(); }).then(function(){ renderAccount(); toast("Contraseña cambiada."); }); });
+      }});
     f.querySelector("#c-usr").value=REC&&REC.u?REC.u.user:"";
-  });
+  }
   $("lockNow").addEventListener("click",function(){ save().then(function(){ location.reload(); }); });
   // bloqueo automático: al volver a la app, si ha pasado el tiempo elegido en Ajustes, vuelve a pedir la contraseña.
   // No cuenta si lo que tapó la app fue algo que abrió ella misma (archivo, cámara, Compartir, huella) y se vuelve en menos de 10 min.
@@ -201,12 +211,12 @@
     document.addEventListener("click",function(e){
       var a=e.target&&e.target.closest&&e.target.closest('a[target="_blank"]'); if(!a||!/^https?:/i.test(a.href)) return;
       e.preventDefault(); location.href=a.href; });
-    // botón «atrás» de Android: cierra la hoja o diálogo abierto, luego vuelve a Cartera y, desde ahí, sale al escritorio
+    // botón «atrás» de Android: cierra la hoja o diálogo abierto, luego vuelve a Mi mes (donde se abre la app) y, desde ahí, sale al escritorio
     var AP=plugin("App");
     if(AP) AP.addListener("backButton",function(){
       var dl=[].slice.call(document.querySelectorAll("dialog[open]")).sort(function(a,b){ return (+a.dataset.seq||0)-(+b.dataset.seq||0); }).pop();
       if(dl){ dl.close(); return; }
-      if(started&&state.tab!=="cartera"){ showTab("cartera"); return; }
+      if(started&&state.tab!=="gastos"){ showTab("gastos"); return; }
       AP.minimizeApp();
     });
   }

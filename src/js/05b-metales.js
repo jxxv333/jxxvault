@@ -63,7 +63,7 @@
   function metSpot(k){ var s=market&&market.spot, c=market&&market.by[ASSET[k].id]; if(!s||!(s[k]>0)||market.at-s.at>6*3600000) return null;
     return c&&c.price>0&&Math.abs(s[k]/c.price-1)>0.1?null:{v:s[k],at:s.at}; }
   function metPrice(k){ var pu=coinUSD(k); return pu==null?null:conv(pu,"USD"); }   // un gramo fino
-  function metAmt(p){ return (p.t==="g"?"":qty(p.u,0)+(p.u===1&&!state.priv?" unidad · ":" unidades · "))+qty(p.g*p.u,2)+" g"; }
+  function metAmt(p){ return (p.t==="g"?"":qty(p.u,0)+(p.u===1&&!state.priv?" unidad, ":" unidades, "))+qty(p.g*p.u,2)+" g"; }
   // la marca redonda (moneda) o cuadrada (lingote) lleva el tamaño: 1/4, 10 g, ½ £…
   function metBadge(p){ var s=document.createElement("span"), z=p.t==="g"?"g":p.z||"";
     if(p.t==="coin"){ var c=MET_COINS[p.k].filter(function(x){ return x.m===p.m; })[0], sz=c&&c.s.filter(function(x){ return x.z===p.z; })[0]; if(sz&&sz.b) z=sz.b; }
@@ -74,7 +74,7 @@
     var open=!metOpen[k]; metOpen[k]=open; $("f-"+k).hidden=!open; $("a-"+k).querySelector(".row").setAttribute("aria-expanded",String(open));
     if(open){ $("f-"+k).dataset.v=""; renderMet(k,book()); }
   }
-  function metChart(k){ mountChart($("f-"+k).querySelector(".bchart"),function(r){ return coinSeries(k,r); },{key:k,color:ASSET[k].c,title:"Evolución del precio de "+ASSET[k].name,fmt:function(v){ return money(v,2)+" /g"; }});
+  function metChart(k){ mountChart($("f-"+k).querySelector(".bchart"),function(r){ return coinSeries(k,r); },{key:k,color:ASSET[k].c,title:"Evolución del precio de "+ASSET[k].name,fmt:function(v){ return money(v,2)+"/g"; }});
   }
   function renderMet(k,b){
     var box=$("f-"+k), vw=state.cur+state.priv; if(box.dataset.v!==vw){ box.dataset.v=vw; metChart(k); }   // al abrir y al cambiar de moneda
@@ -85,11 +85,11 @@
     if(!l.length){ var e0=document.createElement("li"); e0.className="empty"; e0.textContent="Añade tus monedas y lingotes y aquí verás qué tienes."; ul.appendChild(e0); }
     l.slice().sort(function(x,y){ return (x.t==="g")-(y.t==="g")||y.g*y.u-x.g*x.u; }).forEach(function(p){
       var li=document.createElement("li"), v=u==null?null:u*p.g*p.u, c=p.c>0?conv(p.c,p.cur):null, gp=v!=null&&c>0?(v/c-1)*100:null;
-      li.innerHTML='<button type="button" class="srow"><span class="lg"></span><span class="info"><span class="name"></span><span class="sub"><span></span><span class="src"></span></span></span><span class="val"><span class="v"></span><span class="pill flat"></span></span></button>';
+      li.innerHTML='<button type="button" class="srow"><span class="lg"></span><span class="info"><span class="name"></span><span class="sub"><span></span></span></span><span class="val"><span class="v"></span><span class="pill flat"></span></span></button>';
       li.querySelector(".lg").replaceWith(metBadge(p));
       li.querySelector(".name").textContent=metName(p);
       li.querySelector(".sub span").textContent=metAmt(p);
-      li.querySelector(".src").textContent=p.nt||"";
+      if(p.nt){ var nt=document.createElement("span"); nt.textContent=p.nt; li.querySelector(".sub").appendChild(nt); }
       li.querySelector(".v").textContent=v==null?"—":money(v,2);
       var pill=li.querySelector(".pill"); if(gp==null) pill.hidden=true; else { pill.className=pillCls(gp); pill.textContent=pct(gp,1); }
       li.querySelector(".srow").addEventListener("click",function(){ openMet(k,p); });
@@ -97,7 +97,7 @@
     });
     var ft=box.querySelector(".pfoot"), sp=metSpot(k), c0=market&&market.by[a.id], n=[]; ft.textContent="";
     if(l.length) n.push("Cuenta el metal fino a precio spot, sin la prima de la moneda."+(noC&&noC<l.length?" La ganancia es solo de lo que tiene precio de compra.":""));
-    if(sp) n.push("Spot de CoinGecko · "+hm(sp.at)); else if(c0) n.push("Precio de "+COIN_SRC[k]+" (CoinGecko) · "+hm(c0.t||market.at));
+    if(sp) n.push("Spot de CoinGecko, "+hm(sp.at)+"."); else if(c0) n.push("Precio de "+COIN_SRC[k]+" (CoinGecko), "+hm(c0.t||market.at)+".");
     n.forEach(function(t){ var p=document.createElement("p"); p.textContent=t; ft.appendChild(p); });
   }
 
@@ -169,7 +169,7 @@
     function prev(){
       var r=read(), pr=q("#m-prev"), u=metPrice(k); pr.textContent=""; if(r.err||tp==="g"){ pr.hidden=true; if(q("#m-lw")) q("#m-lw").hidden=true; return; }
       pr.hidden=false; var b=document.createElement("b"), s=document.createElement("span"), g=r.p.g*r.p.u;
-      b.textContent=u==null?num(g,2)+" g":new Intl.NumberFormat("es-ES",{style:"currency",currency:state.cur}).format(g*u); s.textContent=(u==null?"":"a precio spot · "+num(g,2)+" g de "+fino); pr.appendChild(b); pr.appendChild(s);
+      b.textContent=u==null?num(g,2)+" g":new Intl.NumberFormat("es-ES",{style:"currency",currency:state.cur}).format(g*u); s.textContent=(u==null?"":"a precio spot, "+num(g,2)+" g de "+fino); pr.appendChild(b); pr.appendChild(s);
       if(q("#m-lw")){ q("#m-lw").hidden=false; if(!lt) q("#m-l").checked=g<=loose.u*1.005; }
     }
     function paint(){

@@ -1,13 +1,14 @@
 // Mi mes: el gráfico del mes (con su límite), el calendario de días, los gastos fijos con su día, la lista por días y el
 // resumen en historias (que con los importes ocultos pide la contraseña antes).
-const { ok, PW, browser, page, login, reveal, tab, done } = require("./lib.cjs");
+const fs = require("fs"), path = require("path");
+const { ok, PW, browser, page, login, reveal, tab, demo, tmp, ymOff, done } = require("./lib.cjs");
 (async () => {
   const b = await browser(), p = await page(b, { viewport: { width: 360, height: 780 } });
   await login(p, { demo: true }); await tab(p, "gastos"); await reveal(p);
   await p.click('#tab-gastos [data-act="lim"]'); await p.waitForTimeout(200); await p.fill("#l-amt", "1000"); await p.click("#sheet button[type=submit]"); await p.waitForTimeout(300);
   ok(await p.locator(".rit-svg path.cur").count() === 1 && await p.locator(".rit-svg path.prev").count() === 1, "gráfico: este mes y el anterior");
-  ok(await p.locator("#gStats .rst").count() === 3, "tres cifras debajo");
-  const lim = await p.evaluate(() => document.querySelector(".rit-svg .limt")?.textContent || "");
+  ok(await p.locator("#gStats .rst").count() === 2, "dos cifras debajo: cómo acabarás y frente al mes pasado");
+  const lim = await p.evaluate(() => document.querySelector(".rit-svg .lim") ? document.querySelector(".rit-leg").textContent : "");
   ok(/Límite/.test(lim), "con límite, la línea de límite: " + lim);
   await p.locator(".rit-svg").scrollIntoViewIfNeeded(); await p.waitForTimeout(200);
   const box = await p.locator(".rit-svg").boundingBox();
@@ -42,5 +43,10 @@ const { ok, PW, browser, page, login, reveal, tab, done } = require("./lib.cjs")
   ok(over[0] <= 360 && over[1] <= 360, "nada se sale por los lados: " + over);
   await p.click("#stX"); await p.waitForTimeout(200);
   ok(!(await p.evaluate(() => story.open)), "se cierra");
-  await done(b, [p]);
+  // gastos fijos: solo lo que se repite de verdad (importe y día parecidos); un bar al que vas cada mes no lo es
+  const q = await page(b), d = demo(); [[-3, 10, 3], [-2, 22, 12], [-1, 35, 20]].forEach(([m, amt, dia], i) => d.data.gastos.push({ id: "bar" + i, d: ymOff(m) + "-" + String(dia).padStart(2, "0"), desc: "Bar Variable", amt, k: "out", ccy: "EUR", t: "CARD_PAYMENT" }));
+  const f = path.join(tmp, "fijos.json"); fs.writeFileSync(f, JSON.stringify(d));
+  await login(q); await q.setInputFiles("#importFile", f); await q.waitForFunction(() => /importada/.test(document.getElementById("backupMsg").textContent)); await tab(q, "gastos"); await q.click("#gPrev"); await q.waitForTimeout(300);
+  const fijos = await q.textContent("#gFix"); ok(/Telefonía Ejemplo/.test(fijos) && !/Bar Variable/.test(fijos), "gastos fijos: la telefonía sí, el bar de cada mes no");
+  await done(b, [p, q]);
 })();

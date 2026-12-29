@@ -1,5 +1,6 @@
 // Ordenar por importe o por fecha: la lista de gastos y la de ingresos (con el día en que entró).
-const { reveal, ok, browser, page, login, tab, done } = require("./lib.cjs");
+const fs = require("fs"), path = require("path");
+const { reveal, ok, browser, page, login, tab, demo, tmp, done } = require("./lib.cjs");
 (async () => {
   const b = await browser(), p = await page(b);
   await login(p, { demo: true }); await reveal(p); await tab(p, "gastos");
@@ -37,5 +38,12 @@ const { reveal, ok, browser, page, login, tab, done } = require("./lib.cjs");
   await p.click("[data-incadd]"); await p.waitForTimeout(250);
   await p.fill("#s-day", mon + "-02"); ok(await p.inputValue("#s-mon") === mon, "el mes sigue al día");
   await p.click("#sheet [data-x]"); await p.waitForTimeout(200);
-  await done(b, [p]);
+  // un mes con muchos gastos enseña los 15 primeros y «Ver los N»; al buscar, 40
+  const q = await page(b, { viewport: { width: 360, height: 780 } }), d = demo(), base = d.data.gastos.filter((g) => g.desc === "Cine Central").pop();
+  for (let i = 0; i < 40; i++) d.data.gastos.push({ ...base, id: "y" + i, desc: "Quiosco " + i, amt: 1 + i / 100 });
+  const f = path.join(tmp, "largo.json"); fs.writeFileSync(f, JSON.stringify(d));
+  await login(q); await q.setInputFiles("#importFile", f); await q.waitForFunction(() => /importada/.test(document.getElementById("backupMsg").textContent)); await tab(q, "gastos"); await q.waitForTimeout(300);
+  ok(await q.locator("#gList .grow").count() === 15 && /Ver los \d+/.test(await q.textContent("#gList .gmas")), "lista larga: 15 y «" + await q.textContent("#gList .gmas") + "»");
+  await q.click("#gList .gmas"); await q.waitForTimeout(200); ok(await q.locator("#gList .grow").count() > 45, "y al pedirlo, todos");
+  await done(b, [p, q]);
 })();

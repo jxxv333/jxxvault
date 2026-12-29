@@ -80,7 +80,7 @@
     var ids=o.ids(); if(!ids.length) return;
     i=Math.max(0,Math.min(i,ids.length-1));
     tkvAt={o:o,i:i,redraw:redraw};
-    $("tkvT").innerHTML=esc(o.title())+'<small>'+(ids.length>1?"Ticket "+(i+1)+" de "+ids.length+" · ":"")+esc(dLabel(o.day,true))+'</small>';
+    $("tkvT").innerHTML=esc(o.title())+'<small>'+(ids.length>1?"Ticket "+(i+1)+" de "+ids.length+", ":"")+esc(dLabel(o.day,true))+'</small>';
     $("tkvP").hidden=$("tkvN").hidden=ids.length<2; $("tkvP").disabled=i===0; $("tkvN").disabled=i===ids.length-1;
     $("tkvBox").classList.remove("zoom"); var img=$("tkvImg"); img.removeAttribute("src"); img.alt="Foto del ticket";
     var at=tkvAt;
@@ -127,67 +127,51 @@
     return tkStore("readonly",function(st){ return st.getAllKeys(); }).then(function(ks){ return tkDel((ks||[]).filter(function(k){ return !use[k]; })); }).catch(function(){}); }
 
   // color de la barra del límite: verde → amarillo → naranja → rojo según te acercas
-  function limColor(r){ return r>1?"var(--down)":r>=0.85?"var(--near)":r>=0.6?"var(--chart)":"var(--up)"; }
-  // «Tu mes»: lo que entra y a dónde va (gastado, invertido y ahorrado, sin asignar)
+  function limColor(r){ return r>1?"var(--down)":r>=0.85?"var(--near)":r>=0.6?"var(--warn)":"var(--up)"; }
+  // «Tu mes»: lo que ha entrado y a dónde ha ido (gastado, invertido y libre)
   function renderMes(M){
-    var m=gMonth, inc=monthIncome(m)||0, sp=M.out||0, fl=monthFlows(m), inv=fl.reduce(function(s,x){return s+x.v},0), free=inc-sp-inv, el=$("mSum");
-    function pc(v){ return inc>0&&v>0?num(v/inc*100,0)+" %":""; }
-    var h='<div class="card-h"><h2 class="sech inc">Tu mes</h2><span class="hv'+(inc>0?'':' dim')+'">'+(inc>0?esc(money(inc,0)):"—")+'</span></div>';
-    if(inc>0){ var base=Math.max(inc,sp+Math.max(inv,0));
-      h+='<p class="mcap">Así repartes tus ingresos de '+esc(MONTHS[+m.slice(5)-1])+'</p>'+
-        '<div class="mbar" role="img" aria-label="Gastado '+esc(money(sp,0))+', invertido y ahorrado '+esc(money(Math.max(inv,0),0))+'"><i class="sp" style="width:'+(sp/base*100).toFixed(1)+'%"></i><i class="iv" style="width:'+(Math.max(inv,0)/base*100).toFixed(1)+'%"></i></div>'; }
-    else h+='<p class="muted" style="margin:0">Apunta tus ingresos de '+esc(ymLabel(m))+' para ver qué parte gastas e inviertes.</p>';
-    h+='<div class="mtiles">'+
-      '<button type="button" class="mt sp" data-go="gMain"><span class="l"><i></i>Gastado</span><b>'+esc(money(sp,0))+'</b><small>'+pc(sp)+'</small></button>'+
-      '<button type="button" class="mt iv" data-go="iSec"><span class="l"><i></i>Invertido</span><b>'+esc(money(inv,0))+'</b><small>'+esc(fDest(fl,2).replace(/^en /,""))+(fl.length&&pc(inv)?" · ":"")+pc(inv)+'</small></button>'+
-      '<button type="button" class="mt fr" data-go="mSum"><span class="l"><i></i>Libre</span><b class="'+(inc>0&&free<0?"neg":"")+'">'+(inc>0?esc(money(free,0)):"—")+'</b><small>'+pc(free)+'</small></button></div>';
-    if(inc>0&&free<-0.5) h+='<p class="muted" style="margin:0">Has usado <b class="down">'+esc(money(-free,0))+'</b> más de lo que has ingresado: ha salido de tus ahorros.</p>';
-    h+='<div class="cfoot"><button type="button" class="btn" id="mInc"><svg aria-hidden="true"><use href="#'+(inc>0?"i-coins":"i-plus")+'"/></svg>'+(inc>0?"Ver ingresos":"Ingreso")+'</button></div>';
+    var m=gMonth, inc=monthIncome(m)||0, sp=M.out||0, fl=monthFlows(m), inv=fl.reduce(function(s,x){return s+x.v},0), free=inc-sp-inv, el=$("mSum"), base=Math.max(inc,sp+Math.max(inv,0));
+    function row(c,l,go,v,neg){ return '<button type="button" class="mt '+c+'" data-go="'+go+'"><i></i><span class="l">'+l+'</span><small>'+(inc>0&&v>0&&c!=="en"?num(v/inc*100,0)+" %":"")+'</small><b'+(neg?' class="neg"':'')+'>'+esc(money(v,0))+'</b></button>'; }
+    var h='<div class="card-h"><h2>Tu mes</h2><span class="fsum">'+(inc>0?esc(money(inc,0)):"")+'</span></div>';
+    if(inc>0) h+='<div class="mrows">'+row("en","Ha entrado","ingresos",inc)+'</div>'+
+      '<div class="mbar" role="img" aria-label="Gastado '+esc(money(sp,0))+', invertido y ahorrado '+esc(money(Math.max(inv,0),0))+'"><i class="sp" style="width:'+(sp/base*100).toFixed(1)+'%"></i><i class="iv" style="width:'+(Math.max(inv,0)/base*100).toFixed(1)+'%"></i></div>';
+    h+='<div class="mrows">'+row("sp","Gastado","gMain",sp)+row("iv","Invertido","iSec",inv)+(inc>0?row("fr","Libre","ingresos",free,free<0):"")+'</div>';
+    if(inc>0&&free<-0.5) h+='<p class="muted">Has usado '+esc(money(-free,0))+' más de lo que ha entrado: ha salido de tus ahorros.</p>';
+    if(!(inc>0)) h+='<p class="muted">Apunta lo que ha entrado en '+MONTHS[+m.slice(5)-1]+' para ver qué parte gastas e inviertes.</p><div class="cfoot"><button type="button" class="btn" id="mInc"><svg aria-hidden="true"><use href="#i-plus"/></svg>Ingreso</button></div>';
     el.innerHTML=h;
-    $("mInc").addEventListener("click",function(){ incMonth=m; if(inc>0) showTab("ingresos"); else openIncome(null); });
-    el.querySelectorAll("[data-go]").forEach(function(b){ b.addEventListener("click",function(){ var t=$(b.dataset.go); if(t&&t.closest("[hidden]")) t=$("gEmpty"); if(t) t.scrollIntoView({behavior:"smooth",block:"start"}); }); });
+    if($("mInc")) $("mInc").addEventListener("click",function(){ incMonth=m; openApuntar("inc"); });
+    el.querySelectorAll("[data-go]").forEach(function(b){ b.addEventListener("click",function(){
+      if(b.dataset.go==="ingresos"){ incMonth=m; showTab("ingresos"); return; }
+      var t=$(b.dataset.go); if(t&&t.closest("[hidden]")) t=$("gEmpty"); if(t) t.scrollIntoView({behavior:REDUCED?"auto":"smooth",block:"start"}); }); });
     renderFlows(fl,inv,inc);
   }
-  var FSRC={revolut:"extracto de Revolut",cartera:"desde Cartera",manual:"a mano",cuenta:"de tu cuenta"};
-  // «en ETFs», «en oro y bitcoin», «en acciones, ETFs y plata»: a dónde ha ido el dinero (o de dónde ha salido)
-  function fDest(fl,max){
-    var by={}; fl.forEach(function(x){ by[x.c]=(by[x.c]||0)+x.v; });
-    var tot=Object.keys(by).reduce(function(s,k){return s+by[k]},0), sign=tot<0?-1:1;
-    var ks=Object.keys(by).filter(function(k){return by[k]*sign>0}).sort(function(a,z){return Math.abs(by[z])-Math.abs(by[a])});
-    var names=ks.map(function(k){ var n=FCL[k].name; return k==="etf"?n:n.charAt(0).toLowerCase()+n.slice(1); });
-    if(max&&names.length>max) names=names.slice(0,max).concat(["más"]);
-    var txt=names.length<2?names.join(""):names.slice(0,-1).join(", ")+" y "+names[names.length-1];
-    return txt?(sign<0?"sacado de ":"en ")+txt:"";
-  }
-  function renderFlows(fl,inv,inc){
-    var box=$("iBody"), by={};
+  // Inversión y ahorro: cada aportación, y arriba una barra con el reparto si va a más de un sitio
+  var fAll="";   // mes con la lista desplegada entera
+  function renderFlows(fl,inv){
+    var box=$("iBody"), by={}, tv=$("iTot"), N=6;
     fl.forEach(function(x){ by[x.c]=(by[x.c]||0)+x.v; });
-    var h='', tv=$("iTot");
-    tv.textContent=fl.length?signed(inv,0):money(0,0); tv.className="hv"+(!fl.length?" dim":inv<0?" neg":" up");
-    if(!fl.length){ box.innerHTML='<p class="muted" style="margin:0">Aún nada este mes.</p>'; return; }
-    var ks=FCLS.filter(function(c){return by[c.k]}), mx=Math.max.apply(null,ks.map(function(c){return Math.abs(by[c.k])}).concat([1]));
-    var ex=inc>0&&inv>0?num(inv/inc*100,0)+" % de lo que ingresas":inv<0?"has sacado más de lo que has metido":"";
-    h+='<p class="mcap">'+esc(fDest(fl).replace(/^./,function(c){ return c.toUpperCase(); }))+(ex?' · '+esc(ex):'')+'</p>'+
-      (ks.length<2?'':'<div class="hbars">'+ks.map(function(c){ var v=by[c.k];
-        return '<div class="hb"><span class="n" style="display:flex;align-items:center;gap:8px">'+fChip(c.k,"sm")+esc(c.name)+'</span><span class="p '+(v<0?"down":"")+'">'+esc(signed(v,0))+'</span>'+
-          '<span class="trk"><i style="width:'+(Math.abs(v)/mx*100).toFixed(1)+'%;background:var('+c.c+')"></i></span></div>'; }).join("")+'</div>')+
-      '<ul class="flist">'+fl.slice(0,40).map(function(x,i){ return '<li><button type="button" class="frow" data-i="'+i+'">'+fChip(x.c)+'<span class="info"><span class="n"></span><span class="s">'+esc(dLabel(x.d).replace(/ de \d{4}$/,""))+' · '+esc(FSRC[x.src]||"")+'</span></span><span class="a '+(x.v<0?"down":"up")+'">'+esc(signed(x.v,2))+'</span></button></li>'; }).join("")+'</ul>';
-    box.innerHTML=h;
-    box.querySelectorAll(".frow").forEach(function(b){ var x=fl[+b.dataset.i]; b.querySelector(".n").textContent=x.n||FCL[x.c].name; b.addEventListener("click",function(){ openFlow(x); }); });
+    tv.textContent=fl.length?signed(inv,0):money(0,0); tv.className="hv"+(!fl.length?" dim":inv<0?" neg":"");
+    if(!fl.length){ box.innerHTML='<p class="muted">Aún nada este mes.</p>'; return; }
+    var ks=FCLS.filter(function(c){ return by[c.k]>0; }), all=fAll===gMonth||fl.length<=N+1, list=fl.slice(0,all?200:N);
+    box.innerHTML=(ks.length>1?'<div class="alloc inv" aria-hidden="true">'+ks.map(function(c){ return '<span style="flex-grow:'+by[c.k].toFixed(2)+';background:var('+c.c+')"></span>'; }).join("")+'</div>':'')+
+      '<ul class="flist">'+list.map(function(x,i){ return '<li><button type="button" class="frow" data-i="'+i+'">'+fChip(x.c)+'<span class="info"><span class="n"></span><span class="s"></span></span><span class="a'+(x.v<0?" down":"")+'">'+esc(money(x.v,2))+'</span></button></li>'; }).join("")+
+      (all?'':'<li><button type="button" class="tlink fmore">Ver las '+fl.length+'</button></li>')+'</ul>';
+    box.querySelectorAll(".frow").forEach(function(b){ var x=fl[+b.dataset.i], nm=x.n||FCL[x.c].name; b.querySelector(".n").textContent=nm;
+      b.querySelector(".s").textContent=[dShort(x.d),nm===FCL[x.c].name?"":FCL[x.c].name].filter(Boolean).join(", "); b.addEventListener("click",function(){ openFlow(x); }); });
+    var mb=box.querySelector(".fmore"); if(mb) mb.addEventListener("click",function(){ fAll=gMonth; renderFlows(fl,inv); });
   }
   // límite de gasto mensual: para todos los meses o solo para uno
   function openLimit(){
     var m=gMonth, ml=ymLabel(m), own=state.gLimM[m]!=null, cur=own?state.gLimM[m]:state.gLim, avg=0;
     [1,2,3].forEach(function(i){ avg+=gMonthData(addMonths(ym(),-i)).out/3; });
     var f=openSheet({title:"Límite de gasto mensual",saveLabel:"Guardar",
-      body:'<p class="muted" style="margin:0">Lo máximo que quieres gastar en un mes.</p>'+
-        '<div class="fl"><label for="l-amt">Límite</label><div class="field"><input id="l-amt" inputmode="decimal" autocomplete="off" placeholder="1.200"><span class="unit">€</span></div>'+
-        (avg>0?'<span class="hintline" style="margin:0">Has gastado de media '+esc(money(avg,0))+' al mes en los últimos 3 meses.</span>':'')+'</div>'+
+      body:'<div class="fl"><label for="l-amt">Lo máximo que quieres gastar en un mes</label><div class="field"><input id="l-amt" inputmode="decimal" autocomplete="off" placeholder="1200"><span class="unit">€</span></div>'+
+        (avg>0?'<span class="hint2">En los 3 últimos meses has gastado '+esc(money(avg,0))+' de media.</span>':'')+'</div>'+
         '<div class="fl"><span>Se aplica a</span><div class="seg" data-k="'+(own?"one":"all")+'" role="group" aria-label="Se aplica a"><button type="button" data-v="all" aria-pressed="'+(!own)+'">Todos los meses</button><button type="button" data-v="one" aria-pressed="'+own+'">Solo '+esc(ml)+'</button></div></div>'+
-        (state.gLim>0||own?'<button type="button" class="tlink" id="l-del" style="font-size:var(--fs-base);text-align:left">Quitar el límite'+(own?" de "+esc(ml):"")+'</button>':''),
+        (state.gLim>0||own?'<button type="button" class="tlink" id="l-del">Quitar el límite'+(own?" de "+esc(ml):"")+'</button>':''),
       onSave:function(fm){
         var v=parseNum(fm.querySelector("#l-amt").value), scope=fm.querySelector(".seg[data-k]").dataset.k;
-        if(v===null||!isFinite(v)||v<=0) return "Escribe el límite, por ejemplo 1.200.";
+        if(v===null||!isFinite(v)||v<=0) return "Escribe el límite, por ejemplo 1200.";
         v=Math.round(v*100)/100;
         if(scope==="one") state.gLimM[m]=v; else { state.gLim=v; delete state.gLimM[m]; }
         save();
@@ -202,9 +186,8 @@
     var cats=gCats(), avg={}, ms=[1,2,3].map(function(i){return addMonths(ym(),-i)});
     ms.forEach(function(m){ var D=gMonthData(m); Object.keys(D.byC).forEach(function(c){ avg[c]=(avg[c]||0)+D.byC[c]/3; }); });
     var f=openSheet({title:"Presupuestos",saveLabel:"Guardar",
-      body:'<p class="muted" style="margin:0">Máximo al mes por categoría. Vacío, sin límite.</p><div class="gbud">'+
-        cats.map(function(c){ return '<label class="gb"><span class="n">'+gChip(c,"sm")+esc(c.n)+'</span><span class="field"><input inputmode="decimal" data-k="'+c.k+'" placeholder="Sin límite" autocomplete="off" aria-label="Presupuesto de '+esc(c.n)+'"><span class="unit">€</span></span>'+
-          (avg[c.k]>0?'<span class="x">Media de los últimos 3 meses: '+esc(money(avg[c.k],0))+'</span>':'')+'</label>'; }).join("")+'</div>',
+      body:'<p class="muted">Lo máximo al mes en cada categoría.</p><div class="gbud">'+
+        cats.map(function(c){ return '<label class="gb">'+gChip(c)+'<span class="n">'+esc(c.n)+'</span><span class="x">'+(avg[c.k]>0?'Sueles gastar '+esc(money(avg[c.k],0)):'')+'</span><span class="field"><input inputmode="decimal" data-k="'+c.k+'" placeholder="—" autocomplete="off" aria-label="Presupuesto de '+esc(c.n)+'"><span class="unit">€</span></span></label>'; }).join("")+'</div>',
       onSave:function(fm){
         var out={}, bad=null;
         fm.querySelectorAll(".gbud input").forEach(function(inp){ var v=parseNum(inp.value); if(v===null) return; if(!isFinite(v)||v<0){ bad=inp; return; } if(v>0) out[inp.dataset.k]=Math.round(v*100)/100; });
@@ -213,19 +196,22 @@
       }});
     f.querySelectorAll(".gbud input").forEach(function(inp){ var v=state.gBud[inp.dataset.k]; if(v>0) inp.value=fmtIn(v,v%1?2:0); });
   }
-  // gastos fijos: comercios que se repiten casi todos los meses con un importe parecido (suscripciones, alquiler, facturas…)
+  /* Gastos fijos: lo que se cobra casi todos los meses, una vez, con un importe parecido y por las mismas fechas (alquiler, seguro,
+     suscripciones). En suscripciones y facturas basta con que se repita: la fecha y el importe bailan más. Así el cine de cada mes no cuenta. */
+  var GFIJA={subs:1,hogar:1};
   function gFixed(m){
     var ms=[0,1,2,3].map(function(i){return addMonths(m,-i)}), by={};
     state.gastos.forEach(function(g){ var mm=g.d.slice(0,7); if(ms.indexOf(mm)<0||g.k!=="out"||gInv(g)) return; var c=gCat(g); if(c==="excl") return;
       var k=gKey(g.desc)||g.desc, o=by[k]||(by[k]={n:gDesc(g),c:c,m:{},amts:[],days:[],paid:0}); o.m[mm]=(o.m[mm]||0)+gVal(g); o.amts.push(gVal(g)); if(g.n) o.n=g.n;
       if(mm===m) o.paid=+g.d.slice(8); else o.days.push(+g.d.slice(8)); });
     var out=[];
-    Object.keys(by).forEach(function(k){ var o=by[k], months=Object.keys(o.m), per=o.amts.length/months.length;
-      if(months.length<3||per>2) return;
-      var mn=Math.min.apply(null,o.amts), mx=Math.max.apply(null,o.amts); if(!(mn>0)||mx/mn>1.3) return;
+    Object.keys(by).forEach(function(k){ var o=by[k], months=Object.keys(o.m), fija=GFIJA[o.c];
+      if(months.length<3||o.amts.length/months.length>(fija?2:1.34)) return;
+      var mn=Math.min.apply(null,o.amts), mx=Math.max.apply(null,o.amts); if(!(mn>0)||mx/mn>(fija?1.8:1.3)) return;
       var v=months.map(function(x){return o.m[x]}).sort(function(a,z){return a-z}), med=v[Math.floor(v.length/2)];
-      var ds=o.days.sort(function(a,z){return a-z});
-      out.push({n:o.n,c:o.c,v:med,last:o.m[m]>0,day:ds.length?ds[Math.floor(ds.length/2)]:o.paid,paid:o.paid}); });
+      var ds=o.days.sort(function(a,z){return a-z}), day=ds.length?ds[Math.floor(ds.length/2)]:o.paid;
+      if(!fija&&ds.concat(o.paid||[]).some(function(d){ var x=Math.abs(d-day); return Math.min(x,31-x)>4; })) return;
+      out.push({n:o.n,c:o.c,v:med,last:o.m[m]>0,day:day,paid:o.paid}); });
     return out.sort(function(a,z){return z.v-a.v});
   }
   $("gPrev").addEventListener("click",function(){ gMonth=addMonths(gMonth,-1); gFilter=null; renderGastos(); foldAll(); });
@@ -235,6 +221,5 @@
   $("gPendBtn").addEventListener("click",openWizard);
   $("gEditCats").addEventListener("click",openCatManager);
   $("gBudBtn").addEventListener("click",openBudgets);
-  $("fAdd").addEventListener("click",function(){ openFlow(null); });
-  document.querySelectorAll("[data-gadd]").forEach(function(b){ b.addEventListener("click",openNewGasto); });
+  document.querySelectorAll("[data-gadd]").forEach(function(b){ b.addEventListener("click",function(){ openApuntar("gas"); }); });
   document.querySelectorAll("[data-gimp]").forEach(function(b){ b.addEventListener("click",function(){ $("gasFile").click(); }); });

@@ -23,7 +23,7 @@ const fs = require("fs"), path = require("path");
 
   await login(p, { demo: true }); await reveal(p); await tab(p, "cartera"); await p.waitForTimeout(700);
   // lo que ya estaba en gramos (10 g) sigue contando, ahora a precio spot
-  ok(/643,01\s€/.test(await txt("#a-gold .v")) && /10 g/.test(await txt("#a-gold .q")), "10 g de antes, a spot: " + await txt("#a-gold .v"));
+  ok(/643,01\s€/.test(await txt("#a-gold .v")) && /10 g/.test(await txt("#a-gold .sub")), "10 g de antes, a spot: " + await txt("#a-gold .v"));
   await p.click("#a-gold .row"); await p.waitForTimeout(500);
   ok(await p.isVisible("#f-gold .subs") && /Sin detallar/.test(await txt("#f-gold .subs")), "salen en la lista como «Sin detallar»");
   ok(/2\.?000,00\s€/.test(await txt("#f-gold .stats")), "la onza, a precio spot");
@@ -38,18 +38,18 @@ const fs = require("fs"), path = require("path");
   await p.fill("#m-c", "900"); await p.fill("#m-nt", "Año 2024"); await guardar();
   ok(await pregunta(true) === "900,00", "pregunta si es dinero nuevo, con lo que pagaste");
   const kr = p.locator("#f-gold .srow", { hasText: "Krugerrand 1/4 oz" });
-  ok(await kr.count() === 1 && /2 unidades · 15,55 g/.test(await kr.textContent()) && /1\.?000,00\s€/.test(await kr.textContent()) && /\+11,1 %/.test(await kr.textContent()) && /Año 2024/.test(await kr.textContent()), "la moneda en la lista: " + await kr.textContent());
-  ok(/25,55 g/.test(await txt("#a-gold .q")) && /1\.?643,01\s€/.test(await txt("#a-gold .v")), "el total del oro: " + await txt("#a-gold .v"));
+  ok(await kr.count() === 1 && /2 unidades, 15,55 g/.test(await kr.textContent()) && /1\.?000,00\s€/.test(await kr.textContent()) && /\+11,1 %/.test(await kr.textContent()) && /Año 2024/.test(await kr.textContent()), "la moneda en la lista: " + await kr.textContent());
+  ok(/25,55 g/.test(await txt("#a-gold .sub")) && /1\.?643,01\s€/.test(await txt("#a-gold .v")), "el total del oro: " + await txt("#a-gold .v"));
   ok(/\+100,00\s€/.test(await txt("#f-gold .stats")), "la ganancia, solo de lo que tiene precio de compra");
   // un lingote que ya estaba en los gramos: el total no cambia y no pregunta
   await p.click("#f-gold [data-addmet]"); await p.click('.mtp [data-v="bar"]'); await chip("#m-sizes", "5 g");
   ok(await p.isChecked("#m-l"), "5 g sí caben en los 10 g sin detallar"); await guardar();
-  ok(!(await p.isVisible("#sheet")) && /25,55 g/.test(await txt("#a-gold .q")), "se resta de los gramos: el total no cambia ni pregunta");
+  ok(!(await p.isVisible("#sheet")) && /25,55 g/.test(await txt("#a-gold .sub")), "se resta de los gramos: el total no cambia ni pregunta");
   ok(/Lingote de 5 g/.test(await txt("#f-gold .subs")) && /Sin detallar\s*5 g/.test(await txt("#f-gold .subs")), "queda el lingote y 5 g sin detallar");
   // cambiar las unidades
   await kr.click(); await p.waitForSelector("#m-u"); ok(await p.inputValue("#m-u") === "2" && !(await p.isVisible(".mtp")), "la ficha trae lo que había");
   await p.fill("#m-u", "3"); await guardar(); await pregunta(false);
-  ok(/3 unidades · 23,33 g/.test(await kr.textContent()), "3 unidades: " + await kr.textContent());
+  ok(/3 unidades, 23,33 g/.test(await kr.textContent()), "3 unidades: " + await kr.textContent());
   // plata: otra moneda, con su nombre y en onzas
   await p.click("#a-gold .row"); await p.click("#a-silver .row"); await p.waitForTimeout(400);
   await p.click("#f-silver [data-addmet]"); await chip("#m-coins", "Otra"); await p.fill("#m-n", "Moneda inventada"); await p.click('#m-gu [data-v="oz"]'); await p.fill("#m-g", "2");
@@ -68,10 +68,10 @@ const fs = require("fs"), path = require("path");
   await q.fill("#sheet input[type=password]", PW); await q.click("#sheet button[type=submit]");
   await q.waitForFunction(() => /importada/.test(document.getElementById("backupMsg").textContent)); await reveal(q); await tab(q, "cartera"); await q.waitForTimeout(700); await q.click("#a-gold .row");
   const lista = await q.textContent("#f-gold .subs");
-  ok(/Krugerrand 1\/4 oz/.test(lista) && /Lingote de 5 g/.test(lista) && /33,33 g/.test(await q.textContent("#a-gold .q")), "la copia conserva monedas y lingotes");
+  ok(/Krugerrand 1\/4 oz/.test(lista) && /Lingote de 5 g/.test(lista) && /33,33 g/.test(await q.textContent("#a-gold .sub")), "la copia conserva monedas y lingotes");
   // quitar una moneda
   await q.locator("#f-gold .srow", { hasText: "Krugerrand" }).click(); await q.click("#sheet [data-del]"); await q.waitForTimeout(500); await q.click("#sheet [data-x]"); await q.waitForTimeout(300);
-  ok(/^10 g/.test(await q.textContent("#a-gold .q")), "al quitarla, baja el total: " + await q.textContent("#a-gold .q"));
+  ok(/^10 g/.test(await q.textContent("#a-gold .sub")), "al quitarla, baja el total: " + await q.textContent("#a-gold .sub"));
   // una copia antigua con lo que se pagó: se conserva; y sin spot, vale el precio del token
   spot = false; const r = await page(b); await net(r); const d = demo(); d.data.q.gold = 31.1; d.data.cost = { gold: { v: 1500, cur: "EUR" } }; const g = path.join(tmp, "antigua.json"); fs.writeFileSync(g, JSON.stringify(d));
   await login(r); await r.setInputFiles("#importFile", g); await r.waitForFunction(() => /importada/.test(document.getElementById("backupMsg").textContent)); await reveal(r); await tab(r, "cartera"); await r.waitForTimeout(700);

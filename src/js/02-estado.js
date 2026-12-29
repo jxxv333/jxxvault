@@ -136,6 +136,7 @@
     return new Intl.NumberFormat("es-ES",{style:"currency",currency:cur||state.cur,minimumFractionDigits:dec,maximumFractionDigits:dec}).format(v);
   }
   function num(v,max){return new Intl.NumberFormat("es-ES",{maximumFractionDigits:max}).format(v)}
+  function peso(v){ return num(v,Math.abs(v)<9.95?1:0)+"\u00a0%"; }   // cuánto pesa algo: «36 %», «8,5 %»
   function qty(v,max){return state.priv?"•••":num(v,max)}
   function pct(p,dec){ if(p==null||!isFinite(p)) return "—"; dec=dec==null?2:dec; return (p>0.0005?"+":p<-0.0005?"−":"")+new Intl.NumberFormat("es-ES",{minimumFractionDigits:dec,maximumFractionDigits:dec}).format(Math.abs(p))+" %"}
   function signed(v,dec){return v==null?"—":(v>0?"+":v<0?"−":"")+money(Math.abs(v),dec==null?2:dec)}
@@ -147,12 +148,19 @@
     return d.toLocaleDateString("es-ES",{weekday:"short",day:"numeric",month:"short"})+" "+t; }
   var COIN_SRC={gold:"XAUT, 1 onza por token", silver:"KAG, 1 onza por token", btc:"media de los exchanges"};
   function pillCls(p){return "pill "+(p==null?"flat":p>0.005?"up":p<-0.005?"down":"flat")}
-  function clock(t){return new Date(t).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}
+  function clock(t){return new Date(t).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}
   function dayClock(t){var d=new Date(t);return d.toDateString()===new Date().toDateString()?clock(t):d.toLocaleString("es-ES",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
   function when(ms){ var d=new Date(ms), hm=d.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
     return d.toDateString()===new Date().toDateString()?"hoy a las "+hm:d.toLocaleDateString("es-ES",{weekday:"short",day:"numeric",month:"short"})+", "+hm; }
   var DF_S=new Intl.DateTimeFormat("es-ES",{day:"numeric",month:"short",year:"2-digit"}), DF_L=new Intl.DateTimeFormat("es-ES",{day:"numeric",month:"long",year:"numeric"});
   function dLabel(d,short){ var p=d.split("-"); return (short?DF_S:DF_L).format(new Date(+p[0],+p[1]-1,+p[2])); }
+  function deA(a,z){   // «del 3 al 29 de noviembre», «del 4 de marzo de 2025 al 10 de febrero de 2026» o «del 10 de noviembre»
+    var Y=String(new Date().getFullYear()), y=a.slice(0,4)===z.slice(0,4), con=!(y&&a.slice(0,4)===Y);
+    var f=function(d,m,yr){ return dDate(d).toLocaleDateString("es-ES",{day:"numeric",month:m?"long":undefined,year:yr?"numeric":undefined}); };
+    return "del "+(a===z?f(a,1,con):f(a,a.slice(0,7)!==z.slice(0,7),con&&!y)+" al "+f(z,1,con)); }
+  function dDate(d){ var p=d.split("-"); return new Date(+p[0],+p[1]-1,+p[2]); }
+  function dShort(d){ return dDate(d).toLocaleDateString("es-ES",{day:"numeric",month:"short"}); }                                          // «30 nov»
+  function dayLong(d){ var s=dDate(d).toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long",year:d.slice(0,4)===String(new Date().getFullYear())?undefined:"numeric"}); return s.charAt(0).toUpperCase()+s.slice(1); }   // «Viernes, 12 de diciembre»
   function parseNum(raw){
     raw=String(raw==null?"":raw).trim().replace(/\s/g,"").replace(/[€$%]/g,"");
     if(!raw) return null;
