@@ -70,11 +70,12 @@
     var t0=Math.min.apply(null,all.map(function(p){return p.t})), t1=Math.max.apply(null,all.map(function(p){return p.t}));
     var mn=Math.min(0,Math.min.apply(null,all.map(function(p){return p.y}))), mx=Math.max(0,Math.max.apply(null,all.map(function(p){return p.y}))), pad=(mx-mn)*.12||1; mn-=pad; mx+=pad;
     function X(t){return 4+(t-t0)/Math.max(t1-t0,1)*(W-60)} function Y(v){return H-14-(v-mn)/(mx-mn)*(H-24)}
-    var svg='<svg class="chart" viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><line x1="4" x2="'+(W-56)+'" y1="'+Y(0).toFixed(1)+'" y2="'+Y(0).toFixed(1)+'" stroke="var(--line)" stroke-dasharray="3 4"/>';
+    var fin=series.map(function(s){ return s.length?Y(s[s.length-1].y)+4:0; }); if(fin.length>1&&Math.abs(fin[0]-fin[1])<14){ var md=(fin[0]+fin[1])/2, up=fin[0]<=fin[1]?0:1; fin[up]=md-7; fin[1-up]=md+7; }   // que las dos cifras no se pisen
+    var svg='<svg class="chart" viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><line x1="4" x2="'+(W-56)+'" y1="'+Y(0).toFixed(1)+'" y2="'+Y(0).toFixed(1)+'" stroke="var(--line)"/>';
     series.forEach(function(s,i){ if(s.length<2) return; var l=s[s.length-1];
-      svg+='<path d="'+s.map(function(p,j){return (j?"L":"M")+X(p.t).toFixed(1)+" "+Y(p.y).toFixed(1)}).join(" ")+'" fill="none" stroke="'+colors[i]+'" stroke-width="'+(i?1.8:2.6)+'" stroke-linejoin="round" stroke-linecap="round"/>'+
-        '<circle cx="'+X(l.t).toFixed(1)+'" cy="'+Y(l.y).toFixed(1)+'" r="'+(i?3:4)+'" fill="'+colors[i]+'"/>'+
-        '<text x="'+(X(l.t)+8).toFixed(1)+'" y="'+(Y(l.y)+4).toFixed(1)+'" style="fill:'+colors[i]+';font-weight:600">'+esc(fmt(l.y))+'</text>'; });
+      svg+='<path d="'+s.map(function(p,j){return (j?"L":"M")+X(p.t).toFixed(1)+" "+Y(p.y).toFixed(1)}).join(" ")+'" fill="none" stroke="'+colors[i]+'" stroke-width="'+(i?1.6:2)+'" stroke-linejoin="round" stroke-linecap="round"/>'+
+        '<circle cx="'+X(l.t).toFixed(1)+'" cy="'+Y(l.y).toFixed(1)+'" r="3" fill="'+colors[i]+'"/>'+
+        '<text x="'+(X(l.t)+8).toFixed(1)+'" y="'+fin[i].toFixed(1)+'" style="fill:'+colors[i]+';font-weight:600">'+esc(fmt(l.y))+'</text>'; });
     return svg+'</svg>';
   }
   function renderBench(b){
@@ -83,27 +84,26 @@
       var diff=bn.actual-bn.spx, mx=Math.max(bn.actual,bn.spx,bn.net,1);
       h+='<p class="verdict">'+(Math.abs(diff)<0.5?"Vas igual que el S&amp;P 500":'Vas <span class="'+cls(diff)+'">'+esc(money(Math.abs(diff),0))+'</span> '+(diff>0?"por delante":"por detrás")+" del S&amp;P 500")+'</p>'+
         '<div class="vs">'+
-        '<div class="vsr"><span>Tus acciones y ETFs</span><b class="num">'+esc(money(bn.actual,0))+'</b><span class="trk"><i style="width:'+(bn.actual/mx*100).toFixed(1)+'%;background:var(--brass-fill)"></i></span></div>'+
+        '<div class="vsr"><span>Tus acciones y ETFs</span><b class="num">'+esc(money(bn.actual,0))+'</b><span class="trk"><i style="width:'+(bn.actual/mx*100).toFixed(1)+'%;background:var(--ink)"></i></span></div>'+
         '<div class="vsr"><span>El mismo dinero en el S&amp;P 500</span><b class="num">'+esc(money(bn.spx,0))+'</b><span class="trk"><i style="width:'+(bn.spx/mx*100).toFixed(1)+'%;background:var(--muted)"></i></span></div>'+
-        '<div class="vsr"><span>Dinero neto que has metido</span><b class="num">'+esc(money(bn.net,0))+'</b><span class="trk"><i style="width:'+(Math.max(bn.net,0)/mx*100).toFixed(1)+'%;background:var(--line)"></i></span></div></div>'+
-        '<p class="muted">Desde tu primera compra ('+esc(dLabel(bn.first))+'): mismas compras y ventas, el mismo día, en el S&amp;P 500. Sin dividendos.</p>';
+        '<div class="vsr"><span>Lo que has metido</span><b class="num">'+esc(money(bn.net,0))+'</b><span class="trk"><i style="width:'+(Math.max(bn.net,0)/mx*100).toFixed(1)+'%;background:var(--on)"></i></span></div></div>'+
+        '<p class="muted">Las mismas compras y ventas, los mismos días, desde el '+esc(dLabel(bn.first))+'. Sin dividendos.</p>';
       var ir=irrs(bn);
       if(ir&&!ir.early&&ir.me!=null) h+='<div class="stats">'+statCell("Tu rentabilidad al año",'<span class="'+cls(ir.me)+'">'+esc(pct(ir.me*100,1))+'</span>')+
           statCell("S&P 500, mismo dinero",ir.spx!=null?'<span class="'+cls(ir.spx)+'">'+esc(pct(ir.spx*100,1))+'</span>':"—")+'</div>'+
-        '<p class="muted">TIR: tiene en cuenta cuándo metiste o sacaste cada euro. La tuya incluye dividendos.</p>';
+        '<p class="muted">Tiene en cuenta cuándo metiste cada euro (TIR). La tuya incluye dividendos.</p>';
     }
     if(tw&&tw.length>2){
-      var l=tw[tw.length-1];
-      h+=(bn?'<div class="sep"></div>':'')+'<h3>Rentabilidad desde el '+esc(dLabel(tw[0].d))+'</h3>'+
-        '<div class="keyrow"><span><i style="background:var(--chart)"></i>Tu cartera '+esc(pct(l.me,1))+'</span><span><i style="background:var(--muted)"></i>S&amp;P 500 '+esc(pct(l.sp,1))+'</span></div>'+
+      h+='<h3>Rentabilidad desde el '+esc(dLabel(tw[0].d))+'</h3>'+
+        '<div class="keyrow"><span><i class="ln" style="background:var(--chart)"></i>Tu cartera</span><span><i class="ln" style="background:var(--muted)"></i>S&amp;P 500</span></div>'+
         lineChart([tw.map(function(p){return {t:dayMs(p.d),y:p.me}}),tw.map(function(p){return {t:dayMs(p.d),y:p.sp}})],["var(--chart)","var(--muted)"],function(v){return pct(v,1)})+
-        '<p class="muted">Con las fotos diarias, sin contar el dinero que añades o retiras.</p>';
+        '<p class="muted">Sin contar el dinero que añades o retiras.</p>';
     }
     if(!bn&&!(tw&&tw.length>2)){
       h+='<p class="lead">¿Lo estás haciendo mejor que si lo hubieras metido todo en el índice?</p>'+
         (state.tx.length?'<p class="muted">'+(HIST.SPY?"Falta el precio de alguna de tus posiciones. Vuelve en un momento.":NATIVE?"Cargando el histórico del S&amp;P 500 de Yahoo…":"Sin histórico del S&amp;P 500 en la web.")+'</p>':
           '<p class="muted vac">Importa tu extracto de Revolut para compararte con el S&amp;P 500.</p>'+
-          '<div class="actions" style="justify-content:flex-start"><button type="button" class="btn primary" data-imp>Importar de Revolut</button></div>');
+          '<div class="actions"><button type="button" class="btn primary" data-imp>Importar de Revolut</button></div>');
     }
     el.innerHTML=h;
   }
@@ -126,12 +126,12 @@
       var by={}; b.items.forEach(function(it){ if(it.val>0) by[it.cls]=(by[it.cls]||0)+it.val; });
       CLASSES.forEach(function(c){ if(by[c.k]>0) parts.push({n:c.name,v:by[c.k],c:c.c}); });
     }
-    var h='<div class="card-h"><h2>Distribución</h2></div><div class="seg" role="group" aria-label="Agrupar por" style="align-self:flex-start"><button type="button" data-d="cls" aria-pressed="'+(state.dview==="cls")+'">Tipo</button><button type="button" data-d="pos" aria-pressed="'+(state.dview==="pos")+'">Posición</button></div>';
+    var h='<div class="card-h"><h2>Distribución</h2></div><div class="seg fit" role="group" aria-label="Agrupar por"><button type="button" data-d="cls" aria-pressed="'+(state.dview==="cls")+'">Tipo</button><button type="button" data-d="pos" aria-pressed="'+(state.dview==="pos")+'">Posición</button></div>';
     if(!(b.tot>0)){ el.innerHTML=h+'<p class="muted vac">Cuando añadas lo que tienes verás aquí cómo se reparte.</p>'; }
     else{
       var big=state.priv?"••••":(b.tot>=1e6?num(b.tot/1e6,2)+" M":b.tot>=1e4?num(b.tot/1000,1)+" mil":num(Math.round(b.tot),0));
       h+='<div class="donut">'+donut(parts,b.tot,big)+'<ul class="dleg">'+parts.map(function(p){
-        return '<li><i class="sw" style="background:var('+p.c+')"></i><span class="n">'+esc(p.n)+'</span><span class="p">'+esc(num(p.v/b.tot*100,1))+' %</span></li>'; }).join("")+'</ul></div>';
+        return '<li><i class="sw" style="background:var('+p.c+')"></i><span class="n">'+esc(p.n)+'</span><span class="p">'+esc(peso(p.v/b.tot*100))+'</span></li>'; }).join("")+'</ul></div>';
       el.innerHTML=h;
     }
     el.querySelectorAll("[data-d]").forEach(function(x){ x.addEventListener("click",function(){ state.dview=x.dataset.d; save(); renderAnalisis(); }); });
@@ -168,10 +168,10 @@
     setTimeout(function(){
       var f=openSheet({title:add?"¿Es dinero que has invertido?":"¿Has sacado este dinero?",saveLabel:"Sí, contarlo",
         body:'<p class="lead">'+(add?"Has añadido ":"Has quitado ")+'<b>'+esc(o.what)+'</b>.</p>'+
-          '<p class="muted" style="margin:0">'+(add?"Si es dinero nuevo de "+esc(ml)+", cuenta como inversión. Si ya lo tenías, elige «No».":
+          '<p class="muted">'+(add?"Si es dinero nuevo de "+esc(ml)+", cuenta como inversión. Si ya lo tenías, elige «No».":
             "Si lo has vendido o sacado en "+esc(ml)+", cuenta como retirada. Si solo corriges la cantidad, elige «No».")+'</p>'+
           '<div class="fl"><label for="af-v">'+(add?"Dinero que has metido":"Dinero que has sacado")+'</label><div class="field"><input id="af-v" inputmode="decimal" autocomplete="off" placeholder="500"><span class="unit">€</span></div>'+
-          (o.est!=null?'<span class="hintline" style="margin:0">'+(o.paid?"Lo que has puesto que pagaste.":"Calculado con el precio de ahora. Cámbialo si fue otra cantidad.")+'</span>':'')+'</div>',
+          (o.est!=null?'<span class="hint2">'+(o.paid?"Lo que has puesto que pagaste.":"Calculado con el precio de ahora. Cámbialo si fue otra cantidad.")+'</span>':'')+'</div>',
         onSave:function(fm){ var v=parseNum(fm.querySelector("#af-v").value);
           if(v===null||!isFinite(v)||v<=0) return "Escribe el importe, por ejemplo 500.";
           var rec={d:dayKey(Date.now()),c:o.c,v:(add?1:-1)*Math.round(v*100)/100,n:o.what.slice(0,60),src:"cartera"}; if(o.s) rec.s=o.s;
@@ -184,32 +184,34 @@
   // apuntar o cambiar una aportación a mano
   function openFlow(fl){
     if(fl&&fl.src==="cuenta"){ var gs=fl.gs.slice().sort(function(a,b){ return a.d<b.d?1:-1; }), key=gKey(gs[0].desc);
-      var f0=openSheet({title:fl.n.replace(/ \(\d+\)$/,""),body:'<p class="lead">'+esc(FCL[fl.c].name)+' · <b>'+esc(signed(fl.v,2))+'</b> · '+esc(pl(gs.length,"movimiento","movimientos"))+'</p>'+
-        '<ul class="flist">'+gs.slice(0,60).map(function(g){ return '<li><div class="frow"><span class="info"><span class="n">'+esc(dLabel(g.d,true))+'</span></span><span class="a">'+esc(money(conv(gInvAmt(g),g.ccy==="USD"?"USD":"EUR"),2))+'</span></div></li>'; }).join("")+'</ul>'+
-        '<button type="button" class="tlink" id="fl-noinv" style="font-size:var(--fs-base);text-align:left">No es una inversión</button>'});
+      var f0=openSheet({title:fl.n.replace(/ \(\d+\)$/,""),body:'<p class="lead">'+'<b>'+esc(money(fl.v,2))+'</b> en '+esc(pl(gs.length,"movimiento","movimientos"))+'</p>'+
+        '<ul class="flist">'+gs.slice(0,60).map(function(g){ return '<li><div class="frow"><span class="info"><span class="n">'+esc(dShort(g.d))+'</span></span><span class="a">'+esc(money(conv(gInvAmt(g),g.ccy==="USD"?"USD":"EUR"),2))+'</span></div></li>'; }).join("")+'</ul>'+
+        '<button type="button" class="tlink" id="fl-noinv">No es una inversión</button>'});
       f0.querySelector("#fl-noinv").addEventListener("click",function(){ state.gInvR[key]="no"; gs.forEach(function(g){ delete g.inv; }); save(); sheet.close(); render(); });
       return; }
-    if(fl&&fl.src==="revolut"){ openSheet({title:fl.n,body:'<p class="lead">'+esc(dLabel(fl.d))+' · <b>'+esc(money(Math.abs(fl.v),2))+'</b></p><p class="muted">Viene de tu extracto de Revolut. Para cambiarla, impórtalo de nuevo.</p>'}); return; }
+    if(fl&&fl.src==="revolut"){ openSheet({title:fl.n,body:'<p class="lead">'+'<b>'+esc(money(Math.abs(fl.v),2))+'</b>, el '+esc(dLabel(fl.d))+'</p><p class="muted">Viene de tu extracto de Revolut. Para cambiarla, impórtalo de nuevo.</p>'}); return; }
     var rec=fl&&fl.f, isNew=!rec, sel=rec?rec.c:null, out=rec?rec.v<0:false;
-    var f=openSheet({title:isNew?"Apuntar inversión o ahorro":"Inversión o ahorro",saveLabel:isNew?"Añadir":"Guardar",
-      body:'<div class="seg" data-k="'+(out?"out":"in")+'" role="group" aria-label="Tipo" style="align-self:flex-start"><button type="button" data-v="in" aria-pressed="'+(!out)+'">Meto dinero</button><button type="button" data-v="out" aria-pressed="'+out+'">Saco dinero</button></div>'+
-        '<div class="fl"><span>Dónde</span><div class="gpick" role="radiogroup" aria-label="Dónde">'+FCLS.map(function(c){ return '<button type="button" role="radio" data-fc="'+c.k+'" aria-checked="'+(c.k===sel)+'">'+fChip(c.k,"sm")+'<span>'+esc(c.name)+'</span></button>'; }).join("")+'</div></div>'+
-        '<div class="two"><div class="fl"><label for="fl-v">Importe</label><div class="field"><input id="fl-v" inputmode="decimal" autocomplete="off" placeholder="500"><span class="unit">€</span></div></div>'+
+    var f=openSheet({title:"Inversión o ahorro",head:isNew?apHead("inv"):null,saveLabel:isNew?"Añadir":"Guardar",
+      body:'<div class="two"><div class="fl"><label for="fl-v">Importe</label><div class="field big1"><input id="fl-v" inputmode="decimal" autocomplete="off" placeholder="0"><span class="unit">€</span></div></div>'+
         '<label class="fl">Día<div class="field"><input type="date" id="fl-d"></div></label></div>'+
-        '<label class="fl">Nota (opcional)<div class="field"><input type="text" id="fl-n" maxlength="60" autocomplete="off" placeholder="Ej. Compra de oro"></div></label>',
+        '<div class="seg fit" data-k="'+(out?"out":"in")+'" role="group" aria-label="Tipo"><button type="button" data-v="in" aria-pressed="'+(!out)+'">Meto dinero</button><button type="button" data-v="out" aria-pressed="'+out+'">Saco dinero</button></div>'+
+        '<div class="fl"><span>Dónde</span><div class="gpick" role="radiogroup" aria-label="Dónde">'+FCLS.map(function(c){ return '<button type="button" role="radio" data-fc="'+c.k+'" aria-checked="'+(c.k===sel)+'">'+fChip(c.k,"sm")+'<span>'+esc(c.name)+'</span></button>'; }).join("")+'</div></div>'+
+        '<label class="fl">Nota (opcional)<div class="field"><input type="text" id="fl-n" maxlength="60" autocomplete="off" placeholder="Compra de oro…"></div></label>',
       onSave:function(fm){
         var v=parseNum(fm.querySelector("#fl-v").value), d=fm.querySelector("#fl-d").value, n=fm.querySelector("#fl-n").value.trim().slice(0,60), o=fm.querySelector(".seg[data-k]").dataset.k==="out";
         if(!sel) return "Elige dónde lo has metido o de dónde lo has sacado.";
         if(v===null||!isFinite(v)||v<=0) return "Escribe el importe, por ejemplo 500.";
         if(!isDay(d)) return "Elige el día.";
         var r=rec||{}; r.d=d; r.c=sel; r.v=(o?-1:1)*Math.round(v*100)/100; r.n=n||FCL[sel].name; if(isNew){ r.src="manual"; addFlow(r); }
-        gMonth=d.slice(0,7); save();
+        gMonth=d.slice(0,7); save(); if(isNew) apuntado(o?"Retirada apuntada":"Inversión apuntada","flows",r);
       },
       onDelete:isNew?null:function(){ state.flows=state.flows.filter(function(x){return x!==rec}); save(); }});
     f.querySelectorAll("[data-fc]").forEach(function(b){ b.addEventListener("click",function(){ sel=b.dataset.fc; f.querySelectorAll("[data-fc]").forEach(function(x){ x.setAttribute("aria-checked",String(x===b)); }); }); });
     var today=dayKey(Date.now()); f.querySelector("#fl-d").max=today;
     f.querySelector("#fl-d").value=rec?rec.d:(gMonth===ym()?today:addDays(addMonths(gMonth,1)+"-01",-1));
     if(rec){ f.querySelector("#fl-v").value=fmtIn(Math.abs(rec.v),2); f.querySelector("#fl-n").value=rec.n||""; }
+    else setTimeout(function(){ f.querySelector("#fl-v").focus(); },60);
+    return f;
   }
 
   /* ---------- reparto objetivo y dinero nuevo ----------
@@ -229,37 +231,35 @@
     var h='<div class="card-h"><h2>Reparto objetivo</h2></div>';
     if(!(H.tot>0)){ el.innerHTML=h+'<p class="muted vac">Cuando añadas lo que tienes podrás fijar cómo quieres repartirlo.</p>'; return; }
     if(!has){
-      el.innerHTML=h+'<p class="lead">Fija cómo quieres repartir tu dinero, por ejemplo 60 % ETFs y 40 % efectivo.</p>'+
-        '<p class="muted">Verás cuánto te desvías y dónde meter el dinero nuevo.</p>'+
-        '<div class="actions" style="justify-content:flex-start"><button type="button" class="btn primary" data-tedit>Fijar mi reparto</button></div>';
+      el.innerHTML=h+'<p class="lead">Di cómo quieres repartir tu dinero (por ejemplo, 60 % ETFs y 40 % efectivo) y verás dónde meter el dinero nuevo.</p>'+
+        '<div class="actions"><button type="button" class="btn primary" data-tedit>Fijar mi reparto</button></div>';
       el.querySelector("[data-tedit]").addEventListener("click",openTarget); return;
     }
     var keys=TCLS.filter(function(c){ return tg[c.k]||H.by[c.k]>0; }), worst=0;
     h+='<div class="tgs">'+keys.map(function(c){ var cur=H.by[c.k]||0, cp=cur/H.tot*100, tp=tg[c.k]||0, diff=tp/100*H.tot-cur; worst=Math.max(worst,Math.abs(cp-tp));
-      return '<div class="tg"><span class="n"><i class="sw" style="background:var('+c.c+')"></i>'+esc(c.name)+'</span><span class="p"><b>'+esc(num(cp,1))+' %</b> · objetivo '+esc(num(tp,1))+' %</span>'+
+      return '<div class="tg"><span class="n"><i class="sw" style="background:var('+c.c+')"></i>'+esc(c.name)+'</span><span class="p"><b>'+esc(peso(cp))+'</b> de '+esc(peso(tp))+'</span>'+
         '<span class="trk"><i style="width:'+Math.min(cp,100).toFixed(1)+'%;background:var('+c.c+')"></i>'+(tp>0?'<em style="left:'+Math.min(tp,100).toFixed(1)+'%"></em>':'')+'</span>'+
         '<span class="x">'+(Math.abs(cp-tp)<1?"En su sitio":diff>0?"Faltan "+esc(money(diff,0)):"Sobran "+esc(money(-diff,0)))+'</span></div>'; }).join("")+'</div>'+
-      '<p class="muted">'+(worst<2?"Tu cartera está muy cerca de tu objetivo.":worst<5?"Te desvías un poco de tu objetivo.":"Te has desviado bastante de tu objetivo.")+' La raya es el objetivo. Sin la fianza.</p>'+
+      '<p class="muted">'+(worst<2?"Estás en tu objetivo.":"La raya es tu objetivo.")+' No cuenta la fianza.</p>'+
       '<div class="tplan"><h3>¿Dónde meto el dinero nuevo?</h3><div class="inline"><div class="field"><input id="tNew" inputmode="decimal" autocomplete="off" placeholder="500" aria-label="Dinero nuevo"><span class="unit">'+(state.cur==="EUR"?"€":"$")+'</span></div></div><div class="kv" id="tPlan"></div></div>'+
       '<div class="cfoot"><button type="button" class="btn" data-tedit>Cambiar el objetivo</button></div>';
     el.innerHTML=h;
     el.querySelector("[data-tedit]").addEventListener("click",openTarget);
     var inp=el.querySelector("#tNew");
     function plan(){ var X=parseNum(inp.value), box=el.querySelector("#tPlan"); newMoney=inp.value;
-      if(X===null||!isFinite(X)||X<=0){ box.innerHTML='<span class="k" style="grid-column:1/-1;font-size:var(--fs-sm)">Escribe cuánto vas a meter y te digo cómo repartirlo.</span>'; return; }
+      if(X===null||!isFinite(X)||X<=0){ box.innerHTML='<span class="k nota">Escribe cuánto vas a meter y te digo cómo repartirlo.</span>'; return; }
       var pl2=tgPlan(H,X), ks=Object.keys(pl2).filter(function(k){return pl2[k]>=0.5}).sort(function(a,z){return pl2[z]-pl2[a]});
-      box.innerHTML=ks.map(function(k){ var c=TCLS.filter(function(x){return x.k===k})[0]; return '<span class="k"><i class="sw" style="background:var('+c.c+');margin-right:7px"></i>'+esc(c.name)+'</span><span class="num">'+esc(money(pl2[k],0))+'</span>'; }).join(""); }
+      box.innerHTML=ks.map(function(k){ var c=TCLS.filter(function(x){return x.k===k})[0]; return '<span class="k"><i class="sw" style="background:var('+c.c+');"></i>'+esc(c.name)+'</span><span class="num">'+esc(money(pl2[k],0))+'</span>'; }).join(""); }
     if(newMoney) inp.value=newMoney;
     inp.addEventListener("input",plan); plan();
   }
   function openTarget(){
     var H=tgHoldings(book()), tg=state.target;
     var f=openSheet({title:"Reparto objetivo",saveLabel:"Guardar",
-      body:'<p class="muted" style="margin:0">El porcentaje que quieres de cada cosa. Deben sumar 100 %.</p><div class="gbud">'+
+      body:'<p class="muted">El porcentaje que quieres de cada cosa.</p><div class="gbud">'+
         TCLS.map(function(c){ var cp=H.tot>0?(H.by[c.k]||0)/H.tot*100:0;
-          return '<label class="gb"><span class="n"><i class="sw" style="background:var('+c.c+')"></i>'+esc(c.name)+'</span><span class="field"><input inputmode="decimal" data-k="'+c.k+'" placeholder="0" autocomplete="off" aria-label="Objetivo de '+esc(c.name)+'"><span class="unit">%</span></span>'+
-            '<span class="x">Ahora: '+esc(num(cp,1))+' %</span></label>'; }).join("")+'</div><p class="tsum" id="tSum"></p>'+
-        (Object.keys(tg).length?'<button type="button" class="tlink" id="tDel" style="font-size:var(--fs-base);text-align:left">Quitar el objetivo</button>':''),
+          return '<label class="gb"><i class="sw" style="background:var('+c.c+')"></i><span class="n">'+esc(c.name)+'</span><span class="x">Ahora, '+esc(peso(cp))+'</span><span class="field"><input inputmode="decimal" data-k="'+c.k+'" placeholder="0" autocomplete="off" aria-label="Objetivo de '+esc(c.name)+'"><span class="unit">%</span></span></label>'; }).join("")+'</div><p class="tsum" id="tSum"></p>'+
+        (Object.keys(tg).length?'<button type="button" class="tlink" id="tDel">Quitar el objetivo</button>':''),
       onSave:function(fm){
         var out={}, t=0, bad=false;
         fm.querySelectorAll(".gbud input").forEach(function(inp){ var v=parseNum(inp.value); if(v===null) return; if(!isFinite(v)||v<0||v>100){ bad=true; return; } if(v>0){ out[inp.dataset.k]=Math.round(v*10)/10; t+=out[inp.dataset.k]; } });
@@ -268,7 +268,7 @@
         state.target=out; save();
       }});
     var ins=f.querySelectorAll(".gbud input");
-    function sum(){ var t=0; ins.forEach(function(i){ var v=parseNum(i.value); if(v>0) t+=v; }); var e=f.querySelector("#tSum"); e.textContent="Suma: "+num(t,1)+" %"+(Math.abs(t-100)<0.6?" ✓":""); e.className="tsum"+(Math.abs(t-100)<0.6?"":" bad"); }
+    function sum(){ var t=0; ins.forEach(function(i){ var v=parseNum(i.value); if(v>0) t+=v; }); var e=f.querySelector("#tSum"); e.textContent=Math.abs(t-100)<0.6?"Suma 100 %":t<100?"Falta un "+num(100-t,1)+" % por repartir":"Te pasas un "+num(t-100,1)+" %"; e.className="tsum"+(Math.abs(t-100)<0.6?"":" bad"); }
     ins.forEach(function(i){ var v=tg[i.dataset.k]; if(v>0) i.value=fmtIn(v,v%1?1:0); i.addEventListener("input",sum); }); sum();
     var del=f.querySelector("#tDel"); if(del) del.addEventListener("click",function(){ state.target={}; save(); sheet.close(); render(); });
   }
@@ -300,7 +300,7 @@
     var h='<div class="card-h"><h2>Mejores y peores</h2></div>';
     if(!its.length){ el.innerHTML=h+'<p class="muted vac">Pon el precio medio de tus posiciones o importa el extracto.</p>'; return; }
     var list=its.length<=6?its:its.slice(0,3).concat(its.slice(-3));
-    h+='<div class="movers">'+list.map(function(it,i){ return '<button type="button" class="mv" data-i="'+i+'"><span class="lg"></span><span class="n">'+esc(it.name)+'<small>'+esc(it.p.sym)+' · '+esc(money(it.val,0))+'</small></span>'+
+    h+='<div class="movers">'+list.map(function(it,i){ return '<button type="button" class="mv" data-i="'+i+'"><span class="lg"></span><span class="n">'+esc(it.name)+'<small>'+esc(money(it.val,0))+'</small></span>'+
       '<span class="g '+cls(it.gp)+'">'+esc(pct(it.gp,1))+'<small>'+esc(signed(it.gain,0))+'</small></span></button>'+(its.length>6&&i===2?'<div class="sep"></div>':''); }).join("")+'</div>';
     el.innerHTML=h;
     el.querySelectorAll(".mv").forEach(function(x){ var it=list[+x.dataset.i]; x.querySelector(".lg").replaceWith(logoNode(it.p)); x.addEventListener("click",function(){ openPos(it.p); }); });
@@ -319,8 +319,8 @@
     if(!(eq>0)){ el.innerHTML=h+'<p class="muted vac">Aparecen cuando tengas acciones o ETFs con precio.</p>'; return; }
     var name={other:"Otros",etf_nd:"ETFs sin desglose",pending:"Cargando sector…"}, rows=Object.keys(by).sort(function(a,z){return by[z]-by[a]});
     h+='<div class="hbars">'+rows.map(function(k){ var p=by[k]/eq*100;
-      return '<div class="hb"><span class="n">'+esc(SECT_ES[k]||name[k]||k)+'</span><span class="p">'+esc(num(p,1))+' %</span><span class="trk"><i class="a" style="width:'+p.toFixed(1)+'%"></i></span></div>'; }).join("")+'</div>'+
-      '<p class="muted">Sobre tus acciones y ETFs ('+esc(money(eq,0))+').'+(nodata?" "+pl(nodata,"ETF aún sin desglose","ETFs aún sin desglose")+".":"")+'</p>';
+      return '<div class="hb"><span class="n">'+esc(SECT_ES[k]||name[k]||k)+'</span><span class="p">'+esc(peso(p))+'</span><span class="trk"><i class="a" style="width:'+p.toFixed(1)+'%"></i></span></div>'; }).join("")+'</div>'+
+      (nodata?'<p class="muted">'+pl(nodata,"ETF aún sin desglose","ETFs aún sin desglose")+'.</p>':'');
     el.innerHTML=h;
   }
   var XKEY={"BRK-B":"BRK.B","BRK/B":"BRK.B","GOOG":"GOOGL","FB":"META"};
@@ -336,13 +336,13 @@
     if(!Object.keys(FONDOS).length){ el.innerHTML=h+'<p class="muted">Tus ETFs también tienen acciones dentro. Para verlo hace falta la composición de los índices'+(NATIVE?', que se está cargando de Yahoo.':'. En la web ya no se actualiza: en la app de Android llega sola.')+'</p>'; return; }
     state.pos.forEach(function(p){ if(names[XKEY[p.sym]||p.sym]&&p.name) names[XKEY[p.sym]||p.sym]=p.name; });
     var rows=Object.keys(ex).map(function(k){return {k:k,d:ex[k].d,e:ex[k].e,t:ex[k].d+ex[k].e}}).sort(function(a,z){return z.t-a.t}).slice(0,10), mx=rows.length?rows[0].t:1;
-    h+='<p class="lead">Empresas que más pesan, contando también las que hay dentro de tus ETFs.</p>'+
-      '<div class="keyrow"><span><i style="background:var(--brass-fill)"></i>Directo</span><span><i style="background:color-mix(in srgb,var(--brass-fill) 40%,transparent)"></i>Dentro de tus ETFs</span></div>'+
+    h+='<p class="muted">Las empresas que más pesan, contando las que hay dentro de tus ETFs.</p>'+
+      '<div class="keyrow"><span><i style="background:var(--bar)"></i>Directo</span><span><i style="background:color-mix(in srgb,var(--bar) 45%,transparent)"></i>Dentro de tus ETFs</span></div>'+
       '<div class="hbars">'+rows.map(function(r){
-        return '<div class="hb"><span class="n">'+esc(names[r.k]||r.k)+'</span><span class="p">'+esc(num(r.t/eq*100,1))+' %</span>'+
+        return '<div class="hb"><span class="n">'+esc(names[r.k]||r.k)+'</span><span class="p">'+esc(peso(r.t/eq*100))+'</span>'+
           '<span class="trk"><i class="a" style="width:'+(r.d/mx*100).toFixed(1)+'%"></i><i class="b" style="width:'+(r.e/mx*100).toFixed(1)+'%"></i></span>'+
-          '<span class="x">'+(r.d>0?"Directo "+esc(money(r.d,0)):"")+(r.d>0&&r.e>0?" · ":"")+(r.e>0?"en ETFs "+esc(money(r.e,0)):"")+'</span></div>'; }).join("")+'</div>'+
-      '<p class="muted">De cada ETF se cuentan sus 10 mayores empresas; el resto ('+esc(num(Math.max(0,(etfV-covered)/etfV*100),0))+' % de tus ETFs) está repartido en cientos de empresas.'+(missing.length?" Sin composición todavía: "+esc(missing.join(", "))+".":"")+'</p>';
+          '<span class="x">'+(r.d>0?esc(money(r.d,0))+" directo":"")+(r.d>0&&r.e>0?" y ":"")+(r.e>0?esc(money(r.e,0))+" en ETFs":"")+'</span></div>'; }).join("")+'</div>'+
+      '<p class="muted">Solo se conocen las 10 mayores de cada ETF: el otro '+esc(num(Math.max(0,(etfV-covered)/etfV*100),0))+'\u00a0% está en cientos de empresas.'+(missing.length?" Sin composición todavía: "+esc(missing.join(", "))+".":"")+'</p>';
     el.innerHTML=h;
   }
 
@@ -374,8 +374,8 @@
       else if(x.procN!=null&&x.costN!=null){ g=conv(x.procN-x.costN,x.ccy==="EUR"?"EUR":"USD"); o.proc+=conv(x.procN,x.ccy==="EUR"?"EUR":"USD")||0; }
       if(g==null) o.ok=false; else o.g+=g; });
     h+='<div class="ytable"><span class="h">Año</span><span class="h r">Ventas</span><span class="h r">Resultado</span>'+Object.keys(by).sort().reverse().map(function(yr){ var o=by[yr];
-      return '<span>'+yr+'</span><span class="r muted" style="font-size:var(--fs-base)">'+o.n+(o.n===1?" venta":" ventas")+' · '+esc(money(o.proc,0))+'</span><span class="r num '+(o.ok?cls(o.g):"")+'"><b>'+(o.ok?esc(signed(o.g,2)):"—")+'</b></span>'; }).join("")+'</div>'+
-      '<p class="muted">Orientativo (FIFO, sin comisiones). Para la renta, usa el informe de Revolut.'+(r.warn.length?" Hay ventas de "+esc(r.warn.filter(function(s,i,a){return a.indexOf(s)===i}).join(", "))+" sin compras anteriores en el extracto: descarga el extracto desde el principio.":"")+'</p>';
+      return '<span>'+yr+'</span><span class="r muted">'+o.n+' por '+esc(money(o.proc,0))+'</span><span class="r num '+(o.ok?cls(o.g):"")+'"><b>'+(o.ok?esc(signed(o.g,2)):"—")+'</b></span>'; }).join("")+'</div>'+
+      '<p class="muted">Orientativo y sin comisiones. Para la renta, usa el informe de Revolut.'+(r.warn.length?" Hay ventas de "+esc(r.warn.filter(function(s,i,a){return a.indexOf(s)===i}).join(", "))+" sin compras anteriores en el extracto: descarga el extracto desde el principio.":"")+'</p>';
     el.innerHTML=h;
   }
 
@@ -388,9 +388,9 @@
     var algo=hayDatos(), falta=[]; $("cHist").hidden=!algo; if(!algo) $("cmpCard").hidden=true;
     if(!state.tx.length) falta=["si le ganas al S&P 500","tus dividendos","lo ganado al vender"]; if($("cMovers").hidden) falta.push("tus mejores y peores posiciones");
     $("cMore").hidden=!falta.length;
-    if(falta.length) $("cMore").innerHTML='<h2>'+(algo?"Ver más":"Aún no hay nada que analizar")+'</h2><p class="muted">'+(algo?"":"Añade lo que tienes en Cartera. ")+(state.tx.length?"Pon el precio medio de tus acciones y ETFs para ver ":"Importa tu extracto de inversiones de Revolut para ver ")+
+    if(falta.length) $("cMore").innerHTML='<h3>'+(algo?"Ver más":"Aún no hay nada que analizar")+'</h3><p class="muted">'+(algo?"":"Añade lo que tienes en Cartera. ")+(state.tx.length?"Pon el precio medio de tus acciones y ETFs para ver ":"Importa tu extracto de inversiones de Revolut para ver ")+
       esc(falta.slice(0,-1).join(", ")+(falta.length>1?" y ":"")+falta[falta.length-1])+'.</p><div class="cfoot">'+(state.tx.length?"":'<button type="button" class="btn" data-imp>Importar de Revolut</button>')+(algo?"":'<button type="button" class="btn" data-gocart>Ir a Cartera</button>')+'</div>';
-    document.querySelectorAll("#tab-analisis [data-gocart]").forEach(function(x){ x.addEventListener("click",function(){ document.querySelector('.tabbar button[data-tab="cartera"]').click(); }); });
+    document.querySelectorAll("#tab-analisis [data-gocart]").forEach(function(x){ x.addEventListener("click",function(){ showTab("cartera"); }); });
     document.querySelectorAll("#tab-analisis [data-imp]").forEach(function(x){ x.addEventListener("click",function(){ $("revFile").click(); }); });
   }
 

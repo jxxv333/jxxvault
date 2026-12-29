@@ -36,10 +36,12 @@
   function auraSet(){
     var k=state.tab==="cartera"?auraKey.cartera:state.tab==="gastos"?auraKey.gastos:state.tab, c=AURAS[k]||AURAS.calm, el=$("aura");
     el.style.setProperty("--a1",c[0]); el.style.setProperty("--a2",c[1]); el.style.setProperty("--a3",c[2]);
-    var st=$("tab-"+state.tab)&&$("tab-"+state.tab).querySelector(".stage");   // el aura acaba un poco por debajo del escenario
-    if(st&&st.offsetHeight) el.style.height=Math.round(st.getBoundingClientRect().bottom+window.scrollY+24)+"px";
+    var st=$("tab-"+state.tab)&&$("tab-"+state.tab).querySelector(".stage");   // el fondo acaba donde acaba la cifra
+    if(st&&st.offsetHeight) el.style.height=(lnTop=Math.round(st.getBoundingClientRect().bottom+window.scrollY))+"px";
   }
   window.addEventListener("resize",function(){ if(started) auraSet(); });
+  // «+» de la barra de abajo: apunta lo que toca según la pestaña
+  $("addBtn").addEventListener("click",function(){ openApuntar(state.tab==="ingresos"?"inc":state.tab==="cartera"?"inv":"gas"); });
   // la cabecera es transparente sobre el aura y se vuelve opaca al desplazar; en la APK, los iconos de la barra de estado van a juego
   var scrolled=null, darkMQ=window.matchMedia?matchMedia("(prefers-color-scheme: dark)"):null;
   function onScroll(){
@@ -49,18 +51,18 @@
     var light=bajo&&!!scrolled&&!(darkMQ&&darkMQ.matches)&&!document.body.classList.contains("locked")&&!document.body.classList.contains("wall");
     try{ sb.setStyle({style:light?"LIGHT":"DARK"}).catch(function(){}); }catch(e){} }
   window.addEventListener("scroll",onScroll,{passive:true});
+  window.addEventListener("scroll",function(){ if(window.scrollY<=lnTop) linesTick(); },{passive:true});
   if(darkMQ&&darkMQ.addEventListener) darkMQ.addEventListener("change",sysBars);
   document.querySelectorAll("[data-act]").forEach(function(b){ b.addEventListener("click",function(){
     var a=b.dataset.act;
-    if(a==="add") openAdd(); else if(a==="imp") $("revFile").click(); else if(a==="refresh") $("refresh").click();
-    else if(a==="ana") showTab("analisis"); else if(a==="lim") openLimit(); else if(a==="aport") $("fAdd").click(); else if(a==="mes") showTab("gastos");
+    if(a==="add") openAdd(); else if(a==="imp") $("revFile").click(); else if(a==="lim") openLimit();
   }); });
 
   /* ---------- temas: el fondo del aura ----------
      El tema elegido va en state.theme (copia de seguridad) y en localStorage (la pantalla de acceso lo usa antes de abrir los datos;
      no es un dato personal). «Líneas» se dibuja en un canvas; el resto es CSS (.aura[data-th]). */
-  var THEMES=[{k:"lines",n:"Líneas",g:0},{k:"aura",n:"Dinámico",d:"Cambia con tus datos",g:0},{k:"glow",n:"Brillo",g:0},{k:"min",n:"Mínimo",g:0},
-    {k:"gold",n:"Oro",g:1},{k:"silk",n:"Seda",g:1},{k:"carbon",n:"Carbono",g:1}], TH_LS="jxxvault.tema";
+  var THEMES=[{k:"lines",n:"Líneas"},{k:"aura",n:"Dinámico",d:"Cambia con tus datos"},{k:"glow",n:"Brillo"},{k:"min",n:"Mínimo"},
+    {k:"gold",n:"Oro"},{k:"silk",n:"Seda"},{k:"carbon",n:"Carbono"}], TH_LS="jxxvault.tema";
   var REDUCED=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
   /* Fondo animado: «auto» (se para con poca batería y sin cargar), «on» o «off». Va en localStorage como el tema: la pantalla
      de acceso lo usa antes de abrir los datos y no es un dato personal. Quieto, Líneas se dibuja una vez y las auras no se mueven. */
@@ -82,8 +84,9 @@
     var t=THEMES.filter(function(x){ return x.k===k; })[0]; if($("thName")) $("thName").textContent=t.n;
     linesTick();
   }
-  // «Líneas»: curvas de nivel que se deforman despacio (dos familias, azul y verde)
-  var lnRAF=0, lnLast=0, lnBusy=0;
+  /* «Líneas»: un mapa de curvas de nivel. El relieve es una suma de ondas que cambia despacio; cada curva se saca con «marching
+     squares» sobre una rejilla, y una de cada cinco va más marcada, como en los mapas de papel. */
+  var lnRAF=0, lnLast=0, lnBusy=0, lnTop=400;
   // mientras tocas, desplazas o arrastras, el fondo se queda quieto: así el dedo va fluido (en un móvil, redibujarlo compite con el desplazamiento)
   function lnPaused(){ return document.body.classList.contains("drag-now")||touching||performance.now()<lnBusy; }
   var touching=false;
@@ -93,16 +96,23 @@
   document.addEventListener("touchcancel",function(){ touching=false; lnHold(); },{passive:true,capture:true});
   window.addEventListener("scroll",lnHold,{passive:true});
   function linesDraw(c,t){
-    var dpr=Math.min(window.devicePixelRatio||1,c.closest(".mini")?2:1.5), w=Math.round(c.clientWidth*dpr), h=Math.round(c.clientHeight*dpr); if(!w||!h) return;
+    var mini=!!c.closest(".mini"), dpr=Math.min(window.devicePixelRatio||1,2), w=Math.round(c.clientWidth*dpr), h=Math.round(c.clientHeight*dpr); if(!w||!h) return;
     if(c.width!==w||c.height!==h){ c.width=w; c.height=h; }
-    var x=c.getContext("2d"), S=Math.max(w,h*0.8); x.clearRect(0,0,w,h); x.lineWidth=1.25*dpr; x.lineJoin="round";
-    [[0.24,0.28,"rgba(76,98,255,.58)",0],[0.76,0.74,"rgba(58,204,104,.52)",2.1]].forEach(function(f){
-      var cx=w*f[0], cy=h*f[1]; x.strokeStyle=f[2];
-      for(var k=0;k<10;k++){ var r0=S*(0.045+k*0.06), ph=t*0.32+f[3]; x.beginPath();
-        for(var i=0;i<=72;i++){ var a=i/72*Math.PI*2,
-          r=r0*(1+0.24*Math.sin(3*a+ph+k*0.42)+0.13*Math.sin(5*a-ph*1.25+k*0.31)+0.08*Math.cos(2*a+ph*0.7-k*0.22));
-          var px=cx+r*Math.cos(a)*1.35, py=cy+r*Math.sin(a)*0.8; if(i) x.lineTo(px,py); else x.moveTo(px,py); }
-        x.closePath(); x.stroke(); } });
+    var x=c.getContext("2d"), cell=(mini?6:10)*dpr, nx=Math.ceil(w/cell)+1, ny=Math.ceil(h/cell)+1, u=(mini?74:170)*dpr, ph=t*0.09+4.2, st=0.3, F=new Float32Array(nx*ny), i, j;
+    for(j=0;j<ny;j++) for(i=0;i<nx;i++){ var X=i*cell/u, Y=j*cell/u;
+      F[j*nx+i]=Math.sin(X*1.1+ph)+Math.sin(Y*1.4-ph*0.8+X*0.6)+0.6*Math.sin((X+Y)*1.7+ph*0.5)+0.4*Math.sin(X*2.6-Y*1.9-ph*0.7); }
+    var fina=new Path2D(), marcada=new Path2D();
+    for(j=0;j<ny-1;j++) for(i=0;i<nx-1;i++){
+      var a=F[j*nx+i], b=F[j*nx+i+1], d=F[(j+1)*nx+i+1], e=F[(j+1)*nx+i], lo=Math.min(a,b,d,e), hi=Math.max(a,b,d,e), x0=i*cell, y0=j*cell;
+      for(var k=Math.ceil(lo/st);k*st<=hi;k++){ var v=k*st, p=[];
+        if((a<v)!==(b<v)) p.push(x0+(v-a)/(b-a)*cell,y0);
+        if((b<v)!==(d<v)) p.push(x0+cell,y0+(v-b)/(d-b)*cell);
+        if((e<v)!==(d<v)) p.push(x0+(v-e)/(d-e)*cell,y0+cell);
+        if((a<v)!==(e<v)) p.push(x0,y0+(v-a)/(e-a)*cell);
+        var P=k%5?fina:marcada; for(var q=0;q+3<p.length;q+=4){ P.moveTo(p[q],p[q+1]); P.lineTo(p[q+2],p[q+3]); } } }
+    x.clearRect(0,0,w,h); x.lineCap="round";
+    x.strokeStyle="rgba(132,150,214,.24)"; x.lineWidth=dpr; x.stroke(fina);
+    x.strokeStyle="rgba(150,168,232,.5)"; x.lineWidth=1.4*dpr; x.stroke(marcada);
   }
   function linesTick(){ if(!lnRAF) lnRAF=requestAnimationFrame(linesFrame); }
   function linesFrame(ts){
@@ -111,7 +121,8 @@
     var cvs=[].slice.call(document.querySelectorAll('.aura[data-th="lines"] .cv')).filter(function(c){ return c.getClientRects().length&&(!full||full.contains(c)); });
     if(!cvs.length) return;
     var st=still();
-    if((st||ts-lnLast>=33)&&(!lnPaused()||!lnLast||st)){ lnLast=ts; cvs.forEach(function(c){ linesDraw(c,st?0:ts/1000); }); }
+    if(!st&&!full&&!document.body.classList.contains("locked")&&window.scrollY>lnTop){ lnRAF=0; return; }   // al bajar deja de verse: onScroll() lo despierta al volver
+    if((st||ts-lnLast>=50)&&(!lnPaused()||!lnLast||st)){ lnLast=ts; cvs.forEach(function(c){ linesDraw(c,st?0:ts/1000); }); }
     if(!st) lnRAF=requestAnimationFrame(linesFrame);
   }
   document.addEventListener("visibilitychange",function(){ if(!document.hidden) linesTick(); });
@@ -119,10 +130,9 @@
   // la galería: vistas previas con el fondo de verdad y un esqueleto de la pantalla
   var thv=$("thv");
   function openThemes(){
-    var cur=themeKey(), sk='<span class="sk"><i class="c1"></i><i class="pl"></i><i class="c2"></i><i class="bg"></i><i class="a1"></i><i class="a2"></i><i class="a3"></i><i class="a4"></i><i class="cd"></i></span>';
-    function row(g){ return '<div class="throw">'+THEMES.filter(function(t){ return t.g===g; }).map(function(t){
-      return '<button type="button" class="thc" data-k="'+t.k+'" aria-pressed="'+(t.k===cur)+'"><span class="thp"><span class="aura mini" data-th="'+t.k+'"><i class="b1"></i><i class="b2"></i><i class="b3"></i></span>'+sk+'</span><span class="thn">'+esc(t.n)+'</span>'+(t.d?'<span class="thd">'+esc(t.d)+'</span>':'')+'</button>'; }).join("")+'</div>'; }
-    $("thvBody").innerHTML='<h3>Principales</h3>'+row(0)+'<h3>Especiales</h3>'+row(1);
+    var cur=themeKey(), sk='<span class="sk"><i class="c1"></i><i class="bg"></i><i class="a1"></i><i class="a2"></i><i class="a3"></i></span>';
+    $("thvBody").innerHTML='<div class="throw">'+THEMES.map(function(t){
+      return '<button type="button" class="thc" data-k="'+t.k+'" aria-pressed="'+(t.k===cur)+'"><span class="thp"><span class="aura mini" data-th="'+t.k+'"><i class="b1"></i><i class="b2"></i><i class="b3"></i></span>'+sk+'</span><span class="thn">'+esc(t.n)+'</span>'+(t.d?'<span class="thd">'+esc(t.d)+'</span>':'')+'</button>'; }).join("")+'</div>';
     $("thvBody").querySelectorAll(".aura.mini").forEach(themeMount);
     $("thvBody").querySelectorAll(".thc").forEach(function(b){ b.addEventListener("click",function(){
       var k=b.dataset.k; state.theme=k; put(TH_LS,k); save(); themeApply();
@@ -139,13 +149,13 @@
     return d.toDateString()===n.toDateString()?"Hoy":d.toLocaleDateString("es-ES",d.getFullYear()===n.getFullYear()?{day:"numeric",month:"short"}:{day:"numeric",month:"short",year:"numeric"}); }
   // la copia está pendiente si nunca se ha hecho o tiene más de 30 días (y ya hay algo que guardar)
   function bkOld(){ return !state.bkAt||Date.now()-state.bkAt>30*864e5; }
-  function bkDue(){ return bkOld()&&!!(state.gastos.length||state.pos.length||state.income.length||state.banks.length); }
+  function bkDue(){ return bkOld()&&hayDatos(); }
   function renderSettings(){
     renderSources(); renderAccount(); tkBackupRow();
     var old=bkOld();
     $("bkLast").textContent=state.bkAt?shortDay(state.bkAt):"Nunca"; $("exportBtn").classList.toggle("warn",old);
     $("cAutoRow").hidden=!NATIVE; $("cAuto").checked=state.cAuto;
-    $("cAutoS").textContent=!state.cAuto?"Desactivada":copiaErr?"Este móvil no deja guardar en Documentos":(state.cAt?shortDay(state.cAt)+" · ":"Cada día · ")+"Documentos/Jxxvault, sin fotos";
+    $("cAutoS").textContent=!state.cAuto?"Desactivada":copiaErr?"Este móvil no deja guardar en Documentos":(state.cAt?shortDay(state.cAt)+", en ":"Cada día, en ")+"Documentos/Jxxvault, sin fotos";
     $("undoImp").hidden=!antes; $("undoVal").textContent=antes?shortDay(antes.at):"";
     $("gImpVal").textContent=state.gImp?shortDay(state.gImp.at):"Sin importar";
     $("lockAfterVal").textContent=LOCK_OPTS.filter(function(o){ return o.v===state.lockAfter; })[0].n;
@@ -160,8 +170,8 @@
   }
   // elegir una opción en una hoja (bloqueo, fondo animado)
   function openChoice(title,opts,cur,pick){
-    openSheet({title:title,saveLabel:"Guardar",body:'<div class="choice">'+opts.map(function(o,i){ return '<label class="inline"><input type="radio" name="ch" value="'+i+'"'+(o.v===cur?' checked':'')+'> <span>'+esc(o.n)+(o.d?'<small>'+esc(o.d)+'</small>':'')+'</span></label>'; }).join("")+'</div>',
-      onSave:function(f){ var c=f.querySelector('input[name=ch]:checked'); if(c) pick(opts[+c.value].v); }});
+    var f=openSheet({title:title,body:'<div class="choice" role="radiogroup" aria-labelledby="sheetTitle">'+opts.map(function(o,i){ return '<button type="button" role="radio" data-ch="'+i+'" aria-checked="'+(o.v===cur)+'"><span>'+esc(o.n)+(o.d?'<small>'+esc(o.d)+'</small>':'')+'</span><svg aria-hidden="true"><use href="#i-check"/></svg></button>'; }).join("")+'</div>'});
+    f.querySelectorAll("[data-ch]").forEach(function(b){ b.addEventListener("click",function(){ pick(opts[+b.dataset.ch].v); sheet.close(); render(); }); });   // tocar una la elige y cierra
   }
   $("lockAfterBtn").addEventListener("click",function(){ openChoice("Bloqueo automático",LOCK_OPTS,state.lockAfter,function(v){ state.lockAfter=v; save(); }); });
   $("movBtn").addEventListener("click",function(){ openChoice("Fondo animado",[{v:"auto",n:MOV_N.auto,d:"Se queda quieto con poca batería"},{v:"on",n:MOV_N.on},{v:"off",n:MOV_N.off,d:"Gasta menos batería"}],movMode(),function(v){ movSet(v); }); });
@@ -187,7 +197,7 @@
   function openSettings(){ renderSettings(); if(!setv.open){ setv.showModal(); setv.scrollTop=0; autoStatus(); } }
   $("autoBtn").addEventListener("click",openAuto);
   $("setvX").addEventListener("click",function(){ setv.close(); });
-  setv.addEventListener("close",linesTick);   // con Ajustes abierto el fondo de debajo no se dibuja: al cerrarlo, vuelve a moverse
+  setv.addEventListener("close",function(){ $("backupMsg").hidden=true; linesTick(); });   // con Ajustes abierto el fondo de debajo no se dibuja: al cerrarlo, vuelve a moverse
   document.querySelectorAll("[data-settings]").forEach(function(b){ b.addEventListener("click",openSettings); });
   document.querySelectorAll("[data-sbud]").forEach(function(b){ b.addEventListener("click",function(){ openBudgets(); }); });
   document.querySelectorAll("[data-scats]").forEach(function(b){ b.addEventListener("click",function(){ openCatManager(); }); });

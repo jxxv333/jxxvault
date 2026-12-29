@@ -18,12 +18,12 @@ const { ok, browser, page, login, tab, done } = require("./lib.cjs");
   ok((await ana()).length === 0, "ya no cuenta en ese mes");
   await go(1);
   let t = await ana();
-  ok(t.length === 2 && t.some((x) => / · del \d+ \S+/.test(x)), "cuenta en el siguiente, con el día del extracto: " + t.join(" | "));
+  ok(t.length === 2 && t.some((x) => /, del \d+ \S+/.test(x)), "cuenta en el siguiente, con el día del extracto: " + t.join(" | "));
   // la regla: lo de esa persona de los últimos días, al mes siguiente
   await p.locator("#gList .grow", { hasText: "del " }).filter({ hasText: "Ana Prueba" }).click(); await p.waitForTimeout(250);
   ok(/En el extracto/.test(await p.textContent("#sheet")), "la ficha dice el día del extracto");
   await p.check("#g-nr"); await p.click("#sheet button[type=submit]"); await p.waitForTimeout(300);
-  t = await ana(); ok(t.length === 1 && / · del /.test(t[0]), "con «siempre», el de este mes pasa al siguiente");
+  t = await ana(); ok(t.length === 1 && /, del /.test(t[0]), "con «siempre», el de este mes pasa al siguiente");
   await go(-2); t = await ana(); ok(t.length === 0, "y el de hace tres meses también");
   // volver al día del extracto (el de hace tres meses, que movió la regla)
   await go(1); await p.locator("#gList .grow", { hasText: "Ana Prueba" }).click(); await p.waitForTimeout(250);
@@ -31,7 +31,7 @@ const { ok, browser, page, login, tab, done } = require("./lib.cjs");
   ok(moved.endsWith("-01") && back < moved && !back.endsWith("-01"), `«Volver» pone el día del extracto: ${moved} → ${back}`);
   await p.uncheck("#g-nr"); await p.click("#sheet button[type=submit]"); await p.waitForTimeout(300);
   ok((await ana()).length === 0, "deja de contar en este mes");
-  await go(-1); t = await ana(); ok(t.length === 1 && !/ · del /.test(t[0]), "vuelve a su mes");
+  await go(-1); t = await ana(); ok(t.length === 1 && !/, del /.test(t[0]), "vuelve a su mes");
   await go(3); ok((await ana()).length === 0, "quitar la regla devuelve el de este mes al anterior");
   await go(-1); ok((await ana()).length === 2, "y el que moviste a mano se queda donde lo pusiste");
   await done(b, [p]);

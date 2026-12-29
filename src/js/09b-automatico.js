@@ -106,7 +106,7 @@
           .then(function(){ sortGastos(); return save(); })
           .then(function(){ return CAPT.quitar({n:items.length}); })
           .then(function(){
-            if(n||q){ render(); toast(n?pl(n,"pago de Revolut apuntado","pagos de Revolut apuntados")+(q?" · "+q+" por revisar":""):pl(q,"aviso de Revolut por revisar","avisos de Revolut por revisar")); }
+            if(n||q){ render(); toast(n?pl(n,"pago de Revolut apuntado","pagos de Revolut apuntados")+(q?", "+q+" por revisar":""):pl(q,"aviso de Revolut por revisar","avisos de Revolut por revisar")); }
             return n; });
       });
     }).catch(function(){ return 0; }).then(function(n){ syncing=false; renderAuto(); return n; });
@@ -130,8 +130,8 @@
     var box=$("auBox"); if(!box) return;
     var h="", inbox=state.inbox;
     if(AVIS&&state.auto.on&&autoPerm===false) h+='<section class="card au-warn"><p class="lead">Revolut automático está parado: falta el acceso a notificaciones.</p><div class="actions"><button type="button" class="btn primary" data-auto>Arreglar</button></div></section>';
-    if(AVIS&&!state.auto.on&&!state.auto.hide) h+='<section class="card au-promo"><span class="au-ic"><svg aria-hidden="true"><use href="#i-zap"/></svg></span><div><h2>Revolut automático</h2><p class="muted">Tus pagos se apuntan solos, sin subir extractos.</p></div><div class="actions"><button type="button" class="btn primary" data-auto>Activar</button><button type="button" class="btn" data-auhide>Ahora no</button></div></section>';
-    if(inbox.length) h+='<section class="card au-inbox"><div class="card-h"><h2 class="sech spend">Por revisar</h2><span class="hv s">'+pl(inbox.length,"aviso","avisos")+'</span></div><ul>'+
+    if(AVIS&&!state.auto.on&&!state.auto.hide) h+='<section class="card au-promo"><h2>Revolut automático</h2><p class="lead">Tus pagos se apuntan solos, sin subir extractos.</p><div class="actions"><button type="button" class="btn primary" data-auto>Activar</button><button type="button" class="btn" data-auhide>Ahora no</button></div></section>';
+    if(inbox.length) h+='<section class="card au-inbox"><div class="card-h"><h2>Por revisar</h2><span class="hv s">'+pl(inbox.length,"aviso","avisos")+'</span></div><ul>'+
       inbox.map(function(x,i){ return '<li><span class="t">'+esc(x.title||"Revolut")+' <small>'+esc(hm(x.at))+'</small></span><span class="x">'+esc(x.text)+'</span><span class="b"><button type="button" class="btn" data-inadd="'+i+'">Es un gasto</button><button type="button" class="tlink" data-indrop="'+i+'">Descartar</button></span></li>'; }).join("")+'</ul></section>';
     box.innerHTML=h; box.hidden=!h;
     box.querySelectorAll("[data-auto]").forEach(function(b){ b.addEventListener("click",openAuto); });
@@ -146,28 +146,25 @@
     CAPT.estado().then(function(st){ autoPerm=!!st.permiso; autoLast=+st.ultimo||0; renderAuto(); autoSheetPaint(); autoSetVal(); }).catch(function(){});
   }
   function autoSetVal(){ var v=$("autoVal"); if(v) v.textContent=!state.auto.on?"Desactivado":autoPerm===false?"Falta el permiso":"Activado"; }
+  var autoWas=null;
   function autoSheetPaint(){
     var el=$("au-st"); if(!el) return;
-    el.className="au-st"+(autoPerm?" ok":"");
+    el.className="au-st"+(autoPerm?" ok":""); if(autoPerm!==autoWas){ $("au-how").open=!autoPerm; autoWas=autoPerm; }
     el.innerHTML=autoPerm?'<svg aria-hidden="true"><use href="#i-check"/></svg><span>Listo. Tu próximo pago se apunta solo.'+(autoLast?' <small>Último aviso: '+esc(hm(autoLast))+'</small>':'')+'</span>':'<span>Falta activar el acceso (paso 1).</span>';
   }
   function openAuto(){
     var body;
     if(!state.auto.on) body='<p class="lead">Cada pago que te avise Revolut se apunta solo, con su categoría.</p>'+
-      '<ul class="au-why"><li><svg aria-hidden="true"><use href="#i-lock"/></svg>Se queda en tu móvil, cifrado. Nada sale de aquí.</li>'+
-      '<li><svg aria-hidden="true"><use href="#i-check"/></svg>Solo se leen los avisos de Revolut que llevan un importe.</li>'+
-      '<li><svg aria-hidden="true"><use href="#i-check"/></svg>Cuando importes el extracto, no se duplica nada.</li></ul>'+
-      '<button type="button" class="btn primary" id="au-on">Activar</button>';
+      '<p class="muted">Solo se leen los avisos de Revolut con un importe, y nada sale del móvil. Si luego importas el extracto, no se duplica.</p>';
     else body='<p class="au-st" id="au-st"></p>'+
-      '<ol class="au-steps">'+
+      '<details class="how" id="au-how"'+(autoPerm?'':' open')+'><summary>Cómo se activa</summary><ol class="au-steps">'+
       '<li><b>Acceso a notificaciones</b><span>En la lista, activa Jxxvault.</span><button type="button" class="btn" id="au-acc">Abrir ajustes</button></li>'+
       '<li><b>¿Dice «Configuración restringida»?</b><span>En la ficha de Jxxvault toca ⋮ arriba → «Permitir ajustes restringidos», y repite el paso 1.</span><button type="button" class="btn" id="au-info">Abrir la ficha</button></li>'+
-      '<li><b>En Revolut</b><span>Deja activados los avisos de pagos.</span></li></ol>'+
+      '<li><b>En Revolut</b><span>Deja activados los avisos de pagos.</span></li></ol></details>'+
       '<button type="button" class="tlink danger" id="au-off">Desactivar</button>';
-    var f=openSheet({title:"Revolut automático",body:body});
-    var on=f.querySelector("#au-on");
-    if(on) on.addEventListener("click",function(){ on.disabled=true; on.textContent="Preparando…";
-      autoOn().then(function(){ openAuto(); render(); autoStatus(); }).catch(function(){ on.disabled=false; on.textContent="Activar"; toast("No se pudo activar. Inténtalo otra vez."); }); });
+    var o={title:"Revolut automático",body:body};
+    if(!state.auto.on){ o.saveLabel="Activar"; o.onSaveAsync=function(){ return autoOn().then(function(){ setTimeout(function(){ openAuto(); autoStatus(); },0); }); }; }
+    var f=openSheet(o);
     function go(fn){ extAt=Date.now(); CAPT[fn]().catch(function(){ toast("No se pudieron abrir los ajustes."); }); }
     var a=f.querySelector("#au-acc"); if(a) a.addEventListener("click",function(){ go("abrirAcceso"); });
     var i=f.querySelector("#au-info"); if(i) i.addEventListener("click",function(){ go("abrirFicha"); });
@@ -183,15 +180,12 @@
       if(!r||!r.data) return;
       var file=new File([unb64(r.data)],str(r.name,80)||"extracto.csv");
       if(setv.open) setv.close();
-      readFileRows(file).then(function(rows){   // acciones o cuenta: se distingue por la columna «Ticker»
-        var inv=rows.slice(0,30).some(function(row){ return row.some(function(h){ return /^ticker$/i.test(String(h).trim()); }); });
-        if(inv) importRevolut(file); else { showTab("gastos"); importCuenta(file); }
-      }).catch(function(){ importCuenta(file); });
+      abreExtracto(file,importCuenta);
     }).catch(function(){});
   }
   function atajo(){
     if(!CAPT||!started||reloading) return;
-    CAPT.accion().then(function(r){ if(r&&r.accion==="gasto"){ if(setv.open) setv.close(); showTab("gastos"); openNewGasto(); } }).catch(function(){});
+    CAPT.accion().then(function(r){ if(r&&r.accion==="gasto"){ if(setv.open) setv.close(); showTab("gastos"); openApuntar("gas"); } }).catch(function(){});
   }
   function autoStart(){ if(!CAPT) return; autoStatus(); autoSync(); recibirArchivo(); atajo(); }
   if(CAPT){
@@ -204,6 +198,12 @@
 
   /* ---- aviso breve abajo ---- */
   var toastT=0;
-  function toast(t,undo){ var el=$("toast"); el.textContent=t; el.hidden=false; el.style.animation="none"; void el.offsetWidth; el.style.animation="";
+  // por encima de todo; con Ajustes abierto va dentro, porque lo que queda fuera de una ventana modal se ve pero no se puede tocar
+  function toastCasa(){ var el=$("toast"), casa=$("setv").open?$("setv"):document.body; if(el.hidden) return;
+    if(el.parentNode!==casa) casa.appendChild(el);
+    if(el.showPopover) try{ if(el.matches(":popover-open")) el.hidePopover(); el.showPopover(); }catch(e){} }
+  $("setv").addEventListener("close",toastCasa);
+  function toast(t,undo){ var el=$("toast"); el.textContent=t; el.hidden=false; toastCasa();
+    el.style.animation="none"; void el.offsetWidth; el.style.animation="";
     if(undo){ var b=document.createElement("button"); b.type="button"; b.textContent="Deshacer"; b.addEventListener("click",function(){ el.hidden=true; undo(); }); el.appendChild(b); }
     clearTimeout(toastT); toastT=setTimeout(function(){ el.hidden=true; },undo?8000:3800); }

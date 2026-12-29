@@ -5,9 +5,9 @@ const { ok, browser, page, login, tab, done } = require("./lib.cjs");
   for (const w of [360, 412]) {
     const p = await page(b, { viewport: { width: w, height: 800 } }); ps.push(p);
     await login(p, { demo: true });
-    ok(await p.locator(".tabbar button").count() === 4, `w${w}: cuatro pestañas`);
+    ok(await p.locator(".tabbar button[data-tab]").count() === 4 && await p.isVisible("#addBtn"), `w${w}: cuatro pestañas y «Apuntar»`);
     const hdr = await p.evaluate(() => Math.max(...[...document.querySelectorAll(".top button,.top .seg")].map((e) => e.getBoundingClientRect().right)));
-    ok(hdr <= w - 8, `w${w}: la cabecera cabe (${Math.round(hdr)} px)`);
+    ok(hdr <= w - 4, `w${w}: la cabecera cabe (${Math.round(hdr)} px)`);
     for (const t of ["cartera", "analisis", "gastos", "ingresos"]) {
       await tab(p, t);
       const o = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth }));

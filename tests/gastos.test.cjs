@@ -8,12 +8,13 @@ const { reveal, ok, browser, page, login, tab, settings, done } = require("./lib
   await p.fill("#gQ", "libreria"); await p.waitForTimeout(350);
   const r = await p.evaluate(() => ({ h: gListH.textContent, rows: [...document.querySelectorAll("#gList .grow .name")].map((e) => e.textContent) }));
   ok(r.h === "Resultados" && r.rows.length === 4 && r.rows.every((x) => /Librería Luna/.test(x)), "«libreria» encuentra los 4 meses (sin tildes): " + r.rows.length);
-  await p.fill("#gQ", "zzzz"); await p.waitForTimeout(350); ok(/Nada coincide/.test(await p.textContent("#gList")), "sin resultados lo dice");
+  await p.fill("#gQ", "zzzz"); await p.waitForTimeout(350); ok(/Nada con «zzzz»/.test(await p.textContent("#gList")), "sin resultados lo dice");
   await p.fill("#gQ", ""); await p.waitForTimeout(350); ok(await p.locator("#gList .grow").count() === n0, "al borrar vuelve la lista del mes");
   await p.click('#gAmt button[data-a="50"]'); await p.waitForTimeout(250);
   const big = await p.locator("#gList .grow").count(); ok(big > 0 && big < n0, `+50 €: ${big} de ${n0}`);
   // dos compras de Amazon: cada una con su descripción y su categoría
-  await p.click('#gAmt button[data-a="0"]'); await p.waitForTimeout(200);
+  await p.click('#gAmt button[data-a="50"]'); await p.waitForTimeout(250);
+  ok(await p.locator("#gList .grow").count() === n0, "tocarlo otra vez quita el filtro");
   const amz = async (i, note) => {
     await p.locator("#gList .grow", { hasText: "Amazon" }).nth(i).click(); await p.waitForTimeout(250);
     const all = await p.isChecked("#g-all");
@@ -25,9 +26,9 @@ const { reveal, ok, browser, page, login, tab, settings, done } = require("./lib
   };
   const r1 = await amz(0, "Tóner impresora"), r2 = await amz(1, "Filtro de aceite y filtro de aire");
   ok(!r1.all && !r2.all, "en Amazon, «siempre» viene desmarcado");
-  const cs = await p.evaluate(() => [...document.querySelectorAll("#gList .grow")].filter((b) => /Amazon/.test(b.textContent)).map((b) => b.querySelector(".sub").textContent));
-  ok(cs.length === 2 && cs.some((t) => /^Tóner impresora · /.test(t)) && cs.some((t) => /^Filtro de aceite/.test(t)), "la descripción sale en la lista: " + cs.join(" | "));
-  ok(r1.pick !== r2.pick && cs.filter((t) => /Tóner/.test(t))[0].split(" · ")[2] !== cs.filter((t) => /Filtro/.test(t))[0].split(" · ")[2], "cada compra en su categoría");
+  const cs = await p.evaluate(() => [...document.querySelectorAll("#gList .grow")].filter((b) => /Amazon/.test(b.textContent)).map((b) => [...b.querySelectorAll(".sub span")].map((e) => e.textContent).reverse().join("|")));
+  ok(cs.length === 2 && cs.some((t) => /^Tóner impresora\|/.test(t)) && cs.some((t) => /^Filtro de aceite/.test(t)), "la descripción sale en la lista: " + cs.join(" | "));
+  ok(r1.pick !== r2.pick && cs.filter((t) => /Tóner/.test(t))[0].split(", ")[1] !== cs.filter((t) => /Filtro/.test(t))[0].split(", ")[1], "cada compra en su categoría");
   await p.fill("#gQ", "toner"); await p.waitForTimeout(350);
   ok(await p.locator("#gList .grow").count() === 1, "el buscador encuentra la descripción («toner»)");
   await p.fill("#gQ", ""); await p.waitForTimeout(300);
@@ -40,7 +41,7 @@ const { reveal, ok, browser, page, login, tab, settings, done } = require("./lib
   ok(!shown, "los redondeos no salen como gasto ni en «no cuentan como gasto»");
   const fl = await p.evaluate(() => [...document.querySelectorAll("#iBody .frow")].map((b) => b.innerText.replace(/\s+/g, " ")));
   ok(fl.some((t) => /Redondeos y compras de cripto \(4\).*2,43/.test(t)), "en «Inversión y ahorro»: " + fl.join(" | "));
-  ok(/bitcoin/i.test(await p.textContent("#iBody .mcap")), "«en bitcoin»");
+  ok(/bitcoin/i.test(await p.locator("#iBody .frow", { hasText: "Redondeos" }).textContent()), "«en bitcoin»");
   await p.locator("#iBody .frow", { hasText: "Redondeos" }).click(); await p.waitForTimeout(250);
   ok(await p.locator("#sheet .flist li").count() === 4, "su ficha enseña los 4 movimientos");
   await p.click("#fl-noinv"); await p.waitForTimeout(300);

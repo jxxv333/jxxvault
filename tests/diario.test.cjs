@@ -7,12 +7,12 @@ const openBk = require("./bkdec.cjs");
   await login(p, { demo: true }); await reveal(p); await tab(p, "gastos");
   const rows = (t) => p.locator("#gList .grow", { hasText: t });
   // apuntar
-  const nuevo = async (amt, name) => { await p.locator("#tab-gastos [data-gadd]").first().click(); await p.waitForTimeout(150); await p.fill("#n-amt", amt); if (name) await p.fill("#n-name", name); };
+  const nuevo = async (amt, name) => { await p.click("#addBtn"); await p.waitForTimeout(150); await p.fill("#n-amt", amt); if (name) await p.fill("#n-name", name); };
   await nuevo("4,20", "Cafetería Sol");
   ok(await p.getAttribute("#n-cathost .sug", "data-c") === "rest" || /Restaurantes/.test(await p.textContent("#n-cathost .sug")), "adivina la categoría al escribir");
   await p.click("#sheet button[type=submit]"); await p.waitForTimeout(350);
   ok(await rows("Cafetería Sol").count() === 1, "gasto apuntado");
-  await p.locator("#tab-gastos [data-gadd]").first().click(); await p.waitForTimeout(150);
+  await p.click("#addBtn"); await p.waitForTimeout(150);
   await p.locator("#n-hab button", { hasText: "Cafetería Sol" }).click();
   ok(await p.inputValue("#n-name") === "Cafetería Sol" && await p.locator('#n-cathost [aria-checked="true"]').count() === 1, "un habitual rellena nombre y categoría");
   await p.click("#sheet [data-x]"); await p.waitForTimeout(250);

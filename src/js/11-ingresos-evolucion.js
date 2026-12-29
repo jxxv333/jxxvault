@@ -4,26 +4,26 @@
   function renderIngresos(){
     iSortPaint(state.iSort);
     var cur=ym();
-    var ml=ymLabel(incMonth); $("incMonth").textContent=ml.charAt(0).toUpperCase()+ml.slice(1)+(incMonth===cur?" · este mes":"");
+    var ml=incMonth.slice(0,4)===cur.slice(0,4)?MONTHS[+incMonth.slice(5)-1]:ymLabel(incMonth); $("incMonth").textContent=ml.charAt(0).toUpperCase()+ml.slice(1);
     $("incNext").disabled=incMonth>=addMonths(cur,1);
     var items=sortBy(state.income.filter(function(e){return e.month===incMonth}),state.iSort,function(e){ return conv(e.amount,e.cur)||0; },function(e){ return e.d||e.month+"-00"; });
     $("iSort").hidden=items.length<2;
-    var tot=monthIncome(incMonth); $("incTotal").textContent=money(tot,2);
+    var tot=monthIncome(incMonth); if(tot==null) $("incTotal").textContent="—"; else bigMoney($("incTotal"),tot);
     var prevK=addMonths(incMonth,-1), prev=monthIncome(prevK), hasPrev=state.income.some(function(e){return e.month===prevK});
     var ic=$("incChg");
-    if(!items.length) ic.textContent="Sin ingresos apuntados en este mes.";
+    if(!items.length) ic.textContent="";
     else if(hasPrev&&tot!=null&&prev!=null){ if(Math.abs(tot-prev)<0.005) ic.textContent="Igual que en "+MONTHS[+prevK.slice(5)-1]; else { ic.innerHTML='<span class="'+cls(tot-prev)+'"></span> frente a '+MONTHS[+prevK.slice(5)-1]; ic.firstChild.textContent=signed(tot-prev,2); } }
-    else ic.textContent=items.length+(items.length===1?" entrada":" entradas");
-
-    $("incN").textContent=items.length?pl(items.length,"entrada","entradas"):"";
+    else ic.textContent="";
+    // al empezar un mes: lo que entró el anterior, a un toque
+    var rb=$("incRep"), prevL=state.income.filter(function(e){ return e.month===prevK; }); rb.hidden=!!items.length||!prevL.length;
+    rb.textContent="Repetir lo de "+MONTHS[+prevK.slice(5)-1]+" ("+money(prev,0)+")";
     var ul=$("incList"); ul.textContent="";
-    if(!items.length){ var li0=document.createElement("li"); li0.className="empty"; li0.textContent="Apunta aquí lo que entra cada mes: nómina, alquileres, intereses, dividendos…"; ul.appendChild(li0); }
+    if(!items.length){ var li0=document.createElement("li"); li0.className="empty"; li0.textContent="Nada apuntado. Nómina, alquileres, intereses…"; ul.appendChild(li0); }
     items.forEach(function(e){
       var li=document.createElement("li");
-      li.innerHTML='<button type="button" class="row r3"><span class="mark" style="--c:var(--up)"></span><span class="info"><span class="name"></span><span class="sub"></span></span><span class="val"><span class="v"></span><span class="q"></span></span></button>';
-      li.querySelector(".mark").textContent=e.cur==="EUR"?"€":"$";
+      li.innerHTML='<button type="button" class="row plain"><span class="info"><span class="name"></span><span class="sub"></span></span><span class="val"><span class="v"></span><span class="q"></span></span></button>';
       li.querySelector(".name").textContent=e.concept;
-      li.querySelector(".sub").textContent=[e.d?dLabel(e.d,true).replace(/ \d{2}$/,""):"",tot>0?num(conv(e.amount,e.cur)/tot*100,0)+" % del mes":""].filter(Boolean).join(" · ");
+      li.querySelector(".sub").textContent=[e.d?dShort(e.d):"",tot>0&&items.length>1?num(conv(e.amount,e.cur)/tot*100,0)+" %":""].filter(Boolean).join(" · ");
       li.querySelector(".v").textContent=money(conv(e.amount,e.cur),2);
       li.querySelector(".q").textContent=e.cur!==state.cur?money(e.amount,2,e.cur):"";
       li.querySelector(".row").addEventListener("click",function(){openIncome(e)});
@@ -33,11 +33,12 @@
     var bars=$("incBars"); bars.textContent="";
     var months=[]; for(var i=5;i>=0;i--) months.push(addMonths(cur,-i));
     var vals=months.map(monthIncome), gs=state.gastos.length>0, out=months.map(function(k){ return gs?conv(gMonthData(k).out,"EUR"):0; }), max=Math.max.apply(null,vals.concat(out).map(function(v){return v||0}))||1;
+    $("incHist").hidden=!state.income.length&&!vals.concat(out).some(function(v){ return v>0; });
     $("incKey").hidden=!gs; $("incKey").lastElementChild.hidden=!gs;
     months.forEach(function(k,i){
       var b=document.createElement("button"), inn=vals[i]||0, o=out[i]||0, q=inn-o; b.type="button"; b.className="bar-r"+(gs?" two2":""); b.setAttribute("aria-current",String(k===incMonth));
       b.innerHTML='<span class="lbl"></span><span class="trk"><i></i></span>'+(gs?'<span class="trk out"><i></i></span>':'')+'<span class="num"></span>';
-      b.querySelector(".lbl").textContent=ymLabel(k,true); var is=b.querySelectorAll("i"); is[0].style.width=(inn/max*100)+"%"; if(is[1]) is[1].style.width=(o/max*100)+"%";
+      b.querySelector(".lbl").textContent=MONTHS[+k.slice(5)-1].slice(0,3)+(k.slice(0,4)!==cur.slice(0,4)&&(i===0||k.slice(5)==="12")?" "+k.slice(2,4):""); var is=b.querySelectorAll("i"); is[0].style.width=(inn/max*100)+"%"; if(is[1]) is[1].style.width=(o/max*100)+"%";
       var nu=b.querySelector(".num"); nu.textContent=!gs?money(vals[i],0):!inn&&!o?"—":!inn?signed(-o,0):signed(q,0); if(gs&&inn) nu.classList.add(cls(q)||"flat");
       if(gs) b.setAttribute("aria-label",ymLabel(k)+": entró "+money(inn,0)+", gastaste "+money(o,0));
       b.addEventListener("click",function(){incMonth=k;renderIngresos()});
@@ -48,6 +49,12 @@
     if(ok.length>1){ var mi=0, mo=0; ok.forEach(function(i){ mi+=vals[i]; mo+=out[i]; }); mi/=ok.length; mo/=ok.length;
       av.textContent="De media entran "+money(mi,0)+" al mes y gastas "+money(mo,0)+(state.priv?".":": te queda el "+num(Math.max(0,(mi-mo)/mi*100),0)+" %."); }
   }
+
+  $("incRep").addEventListener("click",function(){
+    var pk=addMonths(incMonth,-1), add=state.income.filter(function(e){ return e.month===pk; }).map(function(e){
+      var o={id:uid(),month:incMonth,concept:e.concept,amount:e.amount,cur:e.cur}; if(e.d){ var dm=addMonths(e.d.slice(0,7),1); o.d=dm+"-"+String(Math.min(+e.d.slice(8),daysIn(dm))).padStart(2,"0"); } return o; });
+    state.income=state.income.concat(add); save(); render();
+    toast("Apuntado",function(){ state.income=state.income.filter(function(x){ return add.indexOf(x)<0; }); save(); render(); }); });
 
   /* ---------- render: Evolución ---------- */
   function addDays(d,n){ var p=d.split("-"), t=new Date(+p[0],+p[1]-1,+p[2]+n); return dayKey(t); }
@@ -67,11 +74,11 @@
   function renderEvol(){
     var keys=Object.keys(state.snaps).sort(), box=$("chartBox"), pts=points();
     if(!pts.length){
-      box.innerHTML=""; $("chartNote").textContent="Aún no hay fotos. Se guarda una cada día que abres la app.";
+      box.innerHTML=""; $("chartNote").textContent="Cada día que abres la app se guarda cuánto tienes. Mañana empezará el gráfico.";
       $("cmpCard").hidden=true; return;
     }
     $("cmpCard").hidden=!hayDatos();
-    if(!selB||!selA) setQuick(quick);
+    if(quick||!selB||!selA) setQuick(quick||"30");   // con un periodo elegido, hasta la última foto (también la de hoy, que llega con los precios)
     if(selA>selB){ var t=selA; selA=selB; selB=t; }
     var PB=pointAt(pts,selB)||pts[0], PA=pointAt(pts,selA), early=false;
     if(!PA){ PA=pts[0]; early=true; }
@@ -85,10 +92,10 @@
       svg+='<line x1="0" x2="'+W+'" y1="'+bot+'" y2="'+bot+'" stroke="var(--line)"/>';
       shown.forEach(function(k,i){
         var sn=state.snaps[k], x=4+slot*i+(slot-bw)/2, y=bot, on=k===mB||k===mA;
-        svg+='<g class="b" data-k="'+k+'" opacity="'+(on?1:.45)+'"><rect x="'+(x-4)+'" y="'+top+'" width="'+(bw+8)+'" height="'+(H-top)+'" fill="transparent"/>';
+        svg+='<g class="b" data-k="'+k+'"><rect x="'+(x-4)+'" y="'+top+'" width="'+(bw+8)+'" height="'+(H-top)+'" fill="transparent"/>';
         ELEMENTS.forEach(function(e){ var h=snapVal(sn,e.key)/max*(bot-top); if(h<=0) return; y-=h;
-          svg+='<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(h-1,0.5).toFixed(1)+'" rx="2" fill="var('+e.c+')"/>'; });
-        svg+='<text x="'+(x+bw/2).toFixed(1)+'" y="'+(bot+16)+'" text-anchor="middle" class="'+(on?"on":"")+'">'+ymLabel(k,true)+'</text></g>';
+          svg+='<rect opacity="'+(on?1:.45)+'" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(h-1,0.5).toFixed(1)+'" rx="2" fill="var('+e.c+')"/>'; });
+        svg+='<text x="'+(x+bw/2).toFixed(1)+'" y="'+(bot+16)+'" text-anchor="middle" class="'+(on?"on":"")+'">'+(k.slice(5)==="01"?k.slice(0,4):n<=7||((n-1-i)%2===0&&(shown[i-1]||"").slice(5)!=="01")?MONTHS[+k.slice(5)-1].slice(0,3):"")+'</text>'+'</g>';
       });
       box.innerHTML=svg+'</svg>';
       box.querySelectorAll(".b").forEach(function(g){ g.addEventListener("click",function(){
@@ -102,16 +109,15 @@
     [iA,iB].forEach(function(i){ i.min=pts[0].d; i.max=today; });
     iA.value=selA; iB.value=selB;
     $("cmpQuick").querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed",String(b.dataset.days===quick)); });
-    var used="Fotos comparadas: "+dLabel(PA.d)+" → "+dLabel(PB.d)+".";
     var notes=[];
-    if(early) notes.push("No hay fotos antes del "+dLabel(pts[0].d)+", así que se usa esa.");
-    else if(PA.d!==selA) notes.push("El "+dLabel(selA,true)+" no hay foto; se usa la anterior más cercana.");
-    if(PB.d!==selB) notes.push("El "+dLabel(selB,true)+" no hay foto; se usa la anterior más cercana.");
-    $("cmpUsed").textContent=used+(notes.length?" "+notes.join(" "):"");
+    if(early) notes.push("El primer día guardado es el "+dLabel(pts[0].d)+".");
+    else if(PA.d!==selA) notes.push("Del "+dLabel(selA)+" no hay datos: se usa el "+dLabel(PA.d)+".");
+    if(PB.d!==selB) notes.push("Del "+dLabel(selB)+" no hay datos: se usa el "+dLabel(PB.d)+".");
+    $("cmpUsed").textContent=notes.join(" "); $("cmpUsed").hidden=!notes.length;
 
     // tabla
     var same=PA.d===PB.d, A=same?null:PA.s, B=PB.s, cmp=$("cmp");
-    var html='<span class="h nm">Elemento</span><span class="h">'+(A?dLabel(PA.d,true):"—")+'</span><span class="h">'+dLabel(PB.d,true)+'</span><span class="h">Cambio</span>';
+    var html='<span class="h nm"></span><span class="h">'+(A?dLabel(PA.d,true):"—")+'</span><span class="h">'+dLabel(PB.d,true)+'</span><span class="h">Cambio</span>';
     ELEMENTS.concat([{key:"total",name:"Total"}]).forEach(function(e){
       var a=A?snapVal(A,e.key):null, b=snapVal(B,e.key), d=A?b-a:null, p=A&&a>0?d/a*100:null, t=e.key==="total"?" tot":"";
       html+='<span class="nm'+t+'">'+(e.c?'<i class="sw" style="background:var('+e.c+')"></i>':'')+e.name+'</span>'+
@@ -122,18 +128,21 @@
 
     // ingresos entre las dos fechas (se apuntan por meses)
     var kv=$("cmpInc"), out="";
-    if(same){ kv.innerHTML='<span class="k" style="grid-column:1/-1;font-size:var(--fs-sm)">Elige dos días con fotos distintas para comparar.</span>'; return; }
+    if(same){ kv.innerHTML='<span class="k nota">Elige dos días distintos para comparar.</span>'; return; }
     var dTot=snapVal(B,"total")-snapVal(A,"total");
     out+='<span class="k">Cambio del patrimonio</span><span class="num '+cls(dTot)+'">'+signed(dTot,0)+'</span>';
     if(mA===mB){
-      out+='<span class="k" style="grid-column:1/-1;font-size:var(--fs-sm)">Las dos fechas son del mismo mes: el cambio incluye mercado, ingresos y gastos.</span>';
+      out+='<span class="k nota">Las dos fechas son del mismo mes: el cambio incluye mercado, ingresos y gastos.</span>';
     }else{
       var inc=0, ok=true, m=addMonths(mA,1), list=[];
       while(m<=mB){ var v=monthIncome(m); if(v==null) ok=false; else inc+=v; list.push(m); m=addMonths(m,1); if(list.length>240) break; }
       var period=list.length===1?ymLabel(list[0]):ymLabel(list[0],true)+" – "+ymLabel(list[list.length-1],true);
       out='<span class="k">Ingresos ('+period+')</span><span class="num">'+(ok?money(inc,0):"—")+'</span>'+out;
-      out+='<span class="k strong">Mercado, intereses y gastos</span><span class="num strong '+(ok?cls(dTot-inc):"")+'">'+(ok?signed(dTot-inc,0):"—")+'</span>';
-      out+='<span class="k" style="grid-column:1/-1;font-size:var(--fs-sm)">Lo que no viene de tus ingresos: mercado e intereses, menos gastos.</span>';
+      // si hay gastos de todos esos meses, se separan: lo que queda es lo que ha hecho el mercado
+      var gs=list.map(function(x){ return gMonthData(x); }), conG=ok&&gs.every(function(M){ return M.items.length; }), gasto=conG?gs.reduce(function(t,M){ return t+M.out; },0):0, resto=dTot-inc+gasto;
+      if(conG) out=out.replace('<span class="k">Cambio','<span class="k">Gastos</span><span class="num">'+money(gasto,0)+'</span><span class="k">Cambio');
+      out+='<span class="k strong">'+(conG?"Mercado e intereses":"Mercado, intereses y gastos")+'</span><span class="num strong '+(ok?cls(resto):"")+'">'+(ok?signed(resto,0):"—")+'</span>';
+      out+='<span class="k nota">'+(conG?"El cambio, quitando lo que entró y lo que gastaste.":"Lo que no viene de tus ingresos: mercado e intereses, menos gastos.")+'</span>';
     }
     kv.innerHTML=out;
   }

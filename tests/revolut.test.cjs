@@ -8,10 +8,10 @@ const { ok, browser, page, login, tab, settings, nativeMock, demoFile, done } = 
   const rows = (q) => p.locator("#gList .grow", { hasText: q });
   ok(await p.isVisible(".au-promo"), "en la APK se ofrece Revolut automático");
   await p.click(".au-promo [data-auto]"); await p.waitForTimeout(200);
-  await p.click("#au-on"); await p.waitForTimeout(1500);
+  await p.click("#sheet button[type=submit]"); await p.waitForTimeout(1500);
   ok(!!(await p.evaluate(() => __cap.key)), "al activar, el móvil recibe la clave pública");
   ok(/Listo/.test(await p.textContent("#au-st")), "con permiso dice «Listo»");
-  await p.click("#au-acc"); ok((await p.evaluate(() => __cap.opened)).join() === "abrirAcceso", "abre los ajustes de notificaciones");
+  if (!(await p.isVisible("#au-acc"))) await p.click("#au-how summary"); await p.click("#au-acc"); ok((await p.evaluate(() => __cap.opened)).join() === "abrirAcceso", "abre los ajustes de notificaciones");
   await p.click("#sheet [data-x]"); await p.waitForTimeout(200);
   ok(!(await p.isVisible(".au-promo")), "ya activado, sin anuncio");
   await settings(p); ok(await p.textContent("#autoVal") === "Activado" && await p.isVisible("#shareHint"), "Ajustes: «Activado» y la pista de Compartir");
@@ -30,7 +30,7 @@ const { ok, browser, page, login, tab, settings, nativeMock, demoFile, done } = 
   });
   await p.waitForFunction(() => __cap.queue.length === 0, null, { timeout: 8000 }); await p.waitForTimeout(500);
   ok(await p.locator("#gList .grow").count() === n0 + 3, "tres gastos nuevos: " + (await p.locator("#gList .grow").count() - n0));
-  ok(await rows("Mercadona Prueba").count() === 1 && /automático/.test(await rows("Mercadona Prueba").textContent()), "el comercio, marcado como automático");
+  ok(await rows("Mercadona Prueba").count() === 1 && /Supermercado/.test(await rows("Mercadona Prueba").textContent()), "el comercio, con su categoría");
   ok(await rows("Bar Roma").count() === 1, "«Has gastado … en Bar Roma» sin el emoji");
   ok(await rows("Luis Prueba").count() === 1, "un envío es una transferencia a esa persona");
   ok(/pagos? de Revolut apuntados?/.test(await p.textContent("#toast")), "lo dice abajo: " + await p.textContent("#toast"));
@@ -62,7 +62,7 @@ const { ok, browser, page, login, tab, settings, nativeMock, demoFile, done } = 
   ok(!/automático/.test(await rows("Bar Roma").textContent()) && await rows("Panaderia Nueva").count() === 1, "manda el extracto y entra lo que faltaba");
   // atajo del icono
   await p.evaluate(() => { __cap.action = "gasto"; __cbs["Captura.accion"]({}); }); await p.waitForTimeout(900);
-  ok(await p.textContent("#sheetTitle") === "Apuntar un gasto", "el atajo del icono abre «Apuntar un gasto»");
+  ok(await p.textContent("#sheetTitle") === "Apuntar" && await p.isVisible("#n-amt"), "el atajo del icono abre «Apuntar» en Gasto");
   await p.click("#sheet [data-x]");
   // redondeo comprado: a Inversión y ahorro, no a gastos
   ok(!(await rows("Bitcoin").count()) && /Bitcoin/i.test(await p.textContent("#iBody")), "comprar bitcoin es inversión");
@@ -70,7 +70,7 @@ const { ok, browser, page, login, tab, settings, nativeMock, demoFile, done } = 
   await p.evaluate(() => { document.getElementById("backupMsg").textContent = ""; }); await p.setInputFiles("#importFile", demoFile());
   await p.waitForFunction(() => /importada/.test(document.getElementById("backupMsg").textContent), null, { timeout: 15000 }); await p.waitForTimeout(300);
   await p.evaluate(async () => { await __aviso("Revolut", "Has pagado 7,77 € en Kiosco Entremedias"); await __cbs["Captura.avisos"]({}); }); await p.waitForTimeout(700);
-  await p.locator("#tab-gastos [data-gadd]").first().click(); await p.waitForTimeout(150); await p.fill("#n-amt", "5"); await p.fill("#n-name", "A mano Entremedias"); await p.click("#sheet button[type=submit]"); await p.waitForTimeout(300);
+  await p.click("#addBtn"); await p.waitForTimeout(150); await p.fill("#n-amt", "5"); await p.fill("#n-name", "A mano Entremedias"); await p.click("#sheet button[type=submit]"); await p.waitForTimeout(300);
   ok(await rows("Entremedias").count() === 2 && await rows("Panaderia Nueva").count() === 0, "tras importar, entran un pago y uno a mano");
   await p.evaluate(() => document.getElementById("undoImp").click()); await p.waitForFunction(() => /Han vuelto/.test(document.getElementById("backupMsg").textContent), null, { timeout: 10000 }); await p.waitForTimeout(300);
   ok(await rows("Entremedias").count() === 2 && await rows("Panaderia Nueva").count() === 1 && /más 2 gastos/.test(await p.textContent("#backupMsg")), "al deshacer no se pierde lo que entró entre medias: " + await p.textContent("#backupMsg"));

@@ -24,13 +24,12 @@
   function qSrc(qt){
     if(!qt) return null;
     if(qt.old){ var od=new Date(qt.at), tx=od.toDateString()===new Date().toDateString()?hm(qt.at):od.getDate()+" "+MONTHS[od.getMonth()].slice(0,3);
-      return {n:"Último precio",t:qt.at,txt:"Último precio · "+tx,long:"el último que se pudo consultar ("+tx+")"}; }
-    if(qt.eu) return {n:"Yahoo",t:qt.t*1000,txt:"Yahoo · "+hm(qt.t*1000)+(qt.est?" ≈ S&P 500 ahora":""),
-      long:"Yahoo Finance ("+(qt.y||"bolsa europea")+"), precio de las "+hm(qt.t*1000)+(qt.est?". Desde entonces se ajusta con el S&P 500 en directo (≈)":"")};
-    if(qt.yh){ var ty=qt.t>0?qt.t*1000:qt.at; return {n:"Yahoo",t:ty,txt:"Yahoo · "+hm(ty),long:"Yahoo Finance, último precio "+(ty&&new Date(ty).toDateString()===new Date().toDateString()?"a las ":"el ")+hm(ty)}; }
-    if(qt.proxy) return {n:"CoinGecko",t:market&&market.at,txt:"CoinGecko (ref.) · "+hm(market&&market.at),long:"CoinGecko, precio de referencia del S&P 500 (sin clave de Finnhub)"};
+      return {n:"Último precio",t:qt.at,long:"el último que se pudo consultar ("+tx+")"}; }
+    if(qt.eu) return {n:"Yahoo",t:qt.t*1000,long:"Yahoo ("+(qt.y||"bolsa europea")+"), "+hm(qt.t*1000)+(qt.est?". Desde entonces, ajustado con el S&P 500 (≈)":"")};
+    if(qt.yh){ var ty=qt.t>0?qt.t*1000:qt.at; return {n:"Yahoo",t:ty,long:"Yahoo Finance, último precio "+(ty&&new Date(ty).toDateString()===new Date().toDateString()?"a las ":"el ")+hm(ty)}; }
+    if(qt.proxy) return {n:"CoinGecko",t:market&&market.at,long:"CoinGecko, precio de referencia del S&P 500 (sin clave de Finnhub)"};
     var t=qt.t>0?qt.t*1000:qt.at;
-    return {n:"Finnhub",t:t,txt:"Finnhub · "+hm(t),long:"Finnhub, último precio negociado "+(t&&new Date(t).toDateString()===new Date().toDateString()?"a las ":"el ")+hm(t)};
+    return {n:"Finnhub",t:t,long:"Finnhub, último precio negociado "+(t&&new Date(t).toDateString()===new Date().toDateString()?"a las ":"el ")+hm(t)};
   }
   function spyPrice(){ var s=stocks.SPY; if(s&&s.price>0) return s.price; var r=spxRef(); if(r) return r.price;
     return HIST.SPY&&HIST.SPY.c.length?HIST.SPY.c[HIST.SPY.c.length-1]:null; }
@@ -249,7 +248,6 @@
     if(usSrc()==="yh"){
       yahooQuotes(syms).catch(function(e){ fail=e||{}; }).then(function(){
         stkErr=!fail?"":fail.busy?"busy":"net"; stkBusy=false; keepQuotes(); render();
-        if(!spxSpark){ sparkTried=0; loadSpxSpark(); }
       });
       return;
     }
@@ -260,7 +258,6 @@
       }).catch(function(e){ fail=fail||e; });
     })).then(function(){
       stkErr=!fail?"":fail.key?"key":fail.busy?"busy":"net"; stkBusy=false; keepQuotes(); render();
-      if(!spxSpark){ sparkTried=0; loadSpxSpark(); }
     });
   }
 

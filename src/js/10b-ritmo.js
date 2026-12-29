@@ -12,29 +12,21 @@
   // cómo vas a acabar: lo gastado, los fijos que faltan y, para lo demás, tu ritmo (al principio del mes pesan los 3 anteriores)
   function gForecast(m,M,fixed){
     var n=daysIn(m), dom=new Date().getDate(), pend=0, paid=0;
-    fixed.forEach(function(x){ if(x.last) paid+=x.v; else pend+=x.v; });
+    fixed.forEach(function(x){ if(x.last) paid+=x.v; else if(dom-x.day<=10) pend+=x.v; });   // si hace más de 10 días que tocaba, este mes ya no llega
     var hist=0, hn=0;
     [1,2,3].forEach(function(i){ var pm=addMonths(m,-i), D=gMonthData(pm); if(!D.items.length) return;
       var fx=0; fixed.forEach(function(x){ fx+=x.v; }); hist+=Math.max(D.out-fx,0)/daysIn(pm); hn++; });
     var variable=Math.max(M.out-paid,0), avg=hn?(variable+7*hist/hn)/(dom+7):variable/dom;
     return {pend:pend,end:M.out+pend+avg*(n-dom),left:n-dom};
   }
-  function statTile(k,v,sub,cls){ return '<div class="rst"><span class="k">'+esc(k)+'</span><b'+(cls?' class="'+cls+'"':'')+'>'+esc(v)+'</b><small>'+esc(sub||"")+'</small></div>'; }
-  function renderRitmo(M,P){
-    var m=gMonth, isCur=m===ym(), n=daysIn(m), dom=isCur?new Date().getDate():n, lim=gLimFor(m), pm=addMonths(m,-1), PF=gMonthData(pm);
-    var fixed=gFixed(m), fc=isCur?gForecast(m,M,fixed):null, h="";
-    // tres cifras
-    if(isCur){
-      if(lim){ var free=lim-M.out-fc.pend, dl=n-dom+1;
-        h+=statTile("Puedes gastar al día",money(Math.max(free,0)/dl,Math.max(free,0)/dl<10?2:0),free<0?"los fijos ya pasan del límite":pl(dl,"día","días")+(fc.pend>0?" · sin los fijos":""),free<0?"down":""); }
-      else h+=statTile("Media al día",money(M.out/dom,M.out/dom<10?2:0),"este mes");
-      h+=statTile("A fin de mes","≈ "+money(fc.end,0),lim?(fc.end>lim?money(fc.end-lim,0)+" por encima":"dentro del límite"):"a este ritmo",lim&&fc.end>lim?"down":"");
-    } else {
-      h+=statTile("Media al día",money(M.out/n,M.out/n<10?2:0),"en "+MONTHS[+m.slice(5)-1]);
-      h+=lim?statTile(M.out>lim?"Por encima":"Te sobró",money(Math.abs(lim-M.out),0),"del límite",M.out>lim?"down":"up"):statTile("Total",money(M.out,0),pl(M.items.length,"gasto","gastos"));
-    }
+  function statRow(k,v,sub,cls){ return '<div class="rst"><span class="k">'+esc(k)+'</span><span><b'+(cls?' class="'+cls+'"':'')+'>'+esc(v)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span></div>'; }
+  function renderRitmo(M,P,fixed,fc){
+    var m=gMonth, isCur=!!fc, n=daysIn(m), dom=isCur?new Date().getDate():n, lim=gLimFor(m), pm=addMonths(m,-1), PF=gMonthData(pm), h="";
+    if(isCur&&fc.left>0) h+=statRow("A este ritmo acabarás en","≈ "+money(fc.end,0),lim?(fc.end>lim?money(fc.end-lim,0)+" por encima del límite":money(lim-fc.end,0)+" por debajo del límite"):"",lim&&fc.end>lim?"down":"");
+    if(!isCur) h+=statRow("Media al día",money(M.out/n,M.out/n<10?2:0));
+    else if(!lim) h+=statRow("Media al día",money(M.out/dom,M.out/dom<10?2:0));
     var pv=P.out, mName=MONTHS[+pm.slice(5)-1];
-    h+=pv>0?statTile("Frente a "+mName,signed(M.out-pv,0),(isCur?"al día "+dom+" · ":"")+pct((M.out-pv)/pv*100,0).replace(" %","\u00a0%"),M.out>pv?"down":"up"):statTile("Frente a "+mName,"—","sin datos");
+    if(pv>0) h+=statRow(isCur?"Frente al "+dom+" de "+mName:"Frente a "+mName,signed(M.out-pv,0),pct((M.out-pv)/pv*100,0).replace(" %","\u00a0%"),M.out>pv?"down":"up");
     $("gStats").innerHTML=h;
     ritData={m:m,pm:pm,n:n,dom:dom,isCur:isCur,lim:lim,M:M,cur:cumul(M,m),prev:PF.items.length?cumul(PF,pm):null,fc:fc};
     ritPaint();
@@ -43,7 +35,7 @@
     var box=$("gRit"), R=ritData; if(!box||!R) return;
     var short=function(m){ return MONTHS[+m.slice(5)-1].slice(0,3); };
     var quiet=R.cur.day.slice(1,(R.isCur?R.dom:R.n)+1).filter(function(v){ return v<=0.005; }).length;
-    var head='<div class="rit-h"><div class="rit-leg">'+(ritMode==="rit"?'<span><i class="k-cur"></i>'+esc(short(R.m))+'</span>'+(R.prev?'<span><i class="k-prev"></i>'+esc(short(R.pm))+'</span>':''):quiet?'<span>'+pl(quiet,"día","días")+' sin gastar</span>':'')+'</div>'+
+    var head='<div class="rit-h"><div class="rit-leg">'+(ritMode==="rit"?'<span><i class="k-cur"></i>'+esc(short(R.m))+'</span>'+(R.prev?'<span><i class="k-prev"></i>'+esc(short(R.pm))+'</span>':'')+(R.lim?'<span><i class="k-lim"></i>Límite</span>':''):quiet?'<span>'+pl(quiet,"día","días")+' sin gastar</span>':'')+'</div>'+
       '<div class="seg" role="group" aria-label="Vista"><button type="button" data-rm="rit" aria-pressed="'+(ritMode==="rit")+'">Ritmo</button><button type="button" data-rm="cal" aria-pressed="'+(ritMode==="cal")+'">Días</button></div></div>';
     box.innerHTML=head+'<div class="rit-body"></div>';
     box.querySelectorAll("[data-rm]").forEach(function(b){ b.addEventListener("click",function(){ ritMode=b.dataset.rm; ritPaint(); }); });
@@ -61,12 +53,11 @@
     for(var v=step;v<=top+0.01;v+=step) s+='<line class="grid" x1="'+L+'" x2="'+W+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'"/>'+(state.priv?'':'<text class="tick" x="0" y="'+(Y(v)+4).toFixed(1)+'">'+esc(money(v,0))+'</text>');
     s+='<line class="base" x1="'+L+'" x2="'+W+'" y1="'+Y(0)+'" y2="'+Y(0)+'"/>';
     [1,8,15,22,days].forEach(function(d){ s+='<text class="tick" x="'+X(d).toFixed(1)+'" y="'+(H-6)+'" text-anchor="'+(d===1?"start":d===days?"end":"middle")+'">'+d+'</text>'; });
-    if(cur.length>1) s+='<path class="area" d="'+line(cur)+'L'+X(cur.length).toFixed(1)+' '+Y(0)+'L'+X(1)+' '+Y(0)+'Z"/>';
-    if(lim) s+='<line class="lim" x1="'+L+'" x2="'+W+'" y1="'+Y(lim).toFixed(1)+'" y2="'+Y(lim).toFixed(1)+'"/><text class="limt" x="'+W+'" y="'+(Y(lim)-4).toFixed(1)+'" text-anchor="end">'+(state.priv?'Límite':'Límite '+esc(money(lim,0)))+'</text>';
+    if(lim) s+='<line class="lim" x1="'+L+'" x2="'+W+'" y1="'+Y(lim).toFixed(1)+'" y2="'+Y(lim).toFixed(1)+'"/>';
     if(prev) s+='<path class="prev" d="'+line(prev)+'"/>';
     if(R.fc&&R.dom<R.n&&cur.length) s+='<path class="proj" d="M'+X(R.dom).toFixed(1)+' '+Y(cur[cur.length-1]).toFixed(1)+'L'+X(R.n).toFixed(1)+' '+Y(end).toFixed(1)+'"/>';
     s+='<path class="cur" d="'+line(cur)+'"/>';
-    if(cur.length) s+='<circle class="end" cx="'+X(cur.length).toFixed(1)+'" cy="'+Y(cur[cur.length-1]).toFixed(1)+'" r="4.5"/>';
+    if(cur.length) s+='<circle class="end" cx="'+X(cur.length).toFixed(1)+'" cy="'+Y(cur[cur.length-1]).toFixed(1)+'" r="3.5"/>';
     s+='<line class="cross" x1="0" x2="0" y1="'+T+'" y2="'+Y(0)+'" visibility="hidden"/></svg><div class="rit-tip" hidden></div>';
     el.innerHTML=s;
     var svg=el.querySelector("svg"), tip=el.querySelector(".rit-tip"), cross=svg.querySelector(".cross");
@@ -121,15 +112,15 @@
   window.addEventListener("resize",function(){ var el=$("gRit"); if(el&&ritData&&state.tab==="gastos"&&el.clientWidth&&el.clientWidth!==ritW){ ritW=el.clientWidth; ritPaint(); } });
 
   /* gastos fijos: lo que falta por cobrar este mes, y cuándo suele llegar */
-  function renderFixed(){
-    var fx=gFixed(gMonth), card=$("gFixCard"), isCur=gMonth===ym(), dom=new Date().getDate(); card.hidden=!fx.length; if(!fx.length) return;
-    var tot=fx.reduce(function(s,x){ return s+x.v; },0), pend=fx.filter(function(x){ return !x.last; }), pv=pend.reduce(function(s,x){ return s+x.v; },0);
-    $("gFixTot").textContent="≈ "+money(tot,0)+" al mes";
+  function renderFixed(fx){
+    var card=$("gFixCard"), isCur=gMonth===ym(), dom=new Date().getDate(); card.hidden=!fx.length; if(!fx.length) return;
+    var tot=fx.reduce(function(s,x){ return s+x.v; },0), pend=fx.filter(function(x){ return !x.last&&dom-x.day<=10; }), pv=pend.reduce(function(s,x){ return s+x.v; },0);
+    $("gFixTot").textContent=money(tot,0)+" al mes";
     fx.sort(function(a,z){ return (a.last?1:0)-(z.last?1:0)||a.day-z.day; });
     $("gFix").innerHTML=fx.slice(0,10).map(function(x){ var c=gcat(x.c), when, late=false;
       if(x.last) when="Cobrado el "+x.paid;
       else if(!isCur) when="No llegó ese mes";
-      else { var d=x.day-dom; late=d<-2; when=late?"Suele ser el "+x.day+": aún no ha llegado":d<=0?"Hoy o mañana":d===1?"Mañana":"Hacia el "+x.day+" · en "+d+" días"; }
-      return '<li class="'+(x.last?"ok":late?"late":"")+'">'+gChip(c,"sm")+'<span class="info"><span class="n">'+esc(x.n)+'</span><span class="s">'+(x.last?'<svg aria-hidden="true"><use href="#i-check"/></svg>':'')+esc(when)+'</span></span><span class="a">'+esc(money(x.v,2))+'</span></li>'; }).join("");
-    $("gFixNote").textContent=isCur?(pv>0?"Faltan "+money(pv,2)+" este mes.":"Este mes ya está todo cobrado."):"";
+      else { var d=x.day-dom; late=d<-2&&d>=-10; when=d<-10?"Este mes no ha llegado":late?"Suele llegar el "+x.day+", aún no":d<=0?"Hoy o mañana":d===1?"Mañana":"Hacia el "+x.day; }
+      return '<li class="'+(x.last?"ok":late?"late":"")+'">'+gChip(c)+'<span class="info"><span class="n">'+esc(x.n)+'</span><span class="s">'+esc(when)+'</span></span><span class="a">'+esc(money(x.v,2))+'</span></li>'; }).join("");
+    $("gFixNote").textContent=isCur?(pv>0?"Quedan "+money(pv,0)+" por cobrar este mes.":"Este mes ya está todo cobrado."):"";
   }

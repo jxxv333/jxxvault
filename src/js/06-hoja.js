@@ -17,7 +17,7 @@
     seg.className="seg qm"; seg.setAttribute("role","group"); seg.setAttribute("aria-label","Escribir en");
     seg.innerHTML='<button type="button" data-v="u" aria-pressed="true">'+esc(unit)+'</button><button type="button" data-v="m" aria-pressed="false">'+cur+'</button>';
     if(u) u.replaceWith(seg); else fld.appendChild(seg);
-    hint.className="hintline"; hint.style.margin="0"; fld.after(hint);
+    hint.className="hint2"; fld.after(hint);
     function px(){ var p=price(); return p>0?p:null; }
     function upd(){ var n=parseNum(inp.value), p=px(); hint.textContent="";
       if(n!==null&&isFinite(n)&&n>0&&p) hint.textContent=mode==="m"?"≈ "+num(n/p,dec)+" "+unit+" al precio de ahora":"≈ "+fm(n*p)+" al precio de ahora"; }
@@ -67,13 +67,13 @@
   function openPos(p){
     var b=book(), it=b.items.filter(function(x){return x.type==="pos"&&x.p===p})[0]||{}, qt=it.qt, unit=p.ccy==="EUR"?"€":"$";
     var divs=txDivs().filter(function(t){return t.sym===p.sym}), dv=divs.reduce(function(s,t){return s+(t.disp||0)},0);
-    var head='<div class="shead"><span class="lg"></span><div class="info"><span class="name" id="sheetTitle"></span><span class="sub"><span>'+esc(p.sym)+' · '+(p.kind==="etf"?"ETF":"Acción")+(qt&&qt.eu?" · Yahoo":"")+'</span></span></div></div>'+
+    var head='<div class="shead"><span class="lg"></span><div class="info"><span class="name" id="sheetTitle"></span><span class="sub"><span>'+esc(p.sym)+(p.kind==="etf"?", ETF":", acción")+'</span></span></div></div>'+
       '<div class="price-l"><span class="p">'+(it.price!=null?(qt.est?"≈":"")+esc(money(it.price,2)):"—")+'</span>'+(it.dp!=null?'<span class="'+pillCls(it.dp)+'">'+esc(pct(it.dp))+' hoy</span>':'')+'</div>'+
       (qt?'<p class="srcline">Precio de '+esc(qSrc(qt).long)+'.</p>':'');
-    var body='<div class="cchart" id="cchart"></div><div class="stats">'+statCell("Valor",esc(money(it.val,2)))+statCell("Peso en la cartera",b.tot>0&&it.val!=null?esc(num(it.val/b.tot*100,1))+" %":"—")+
+    var body='<div class="cchart" id="cchart"></div><div class="stats">'+statCell("Valor",esc(money(it.val,2)))+statCell("Peso en la cartera",b.tot>0&&it.val!=null?esc(peso(it.val/b.tot*100)):"—")+
       statCell("Invertido",it.cost!=null?esc(money(it.cost,2)):"—")+statCell("Ganancia",it.gain!=null?gainSpan(it.gain,it.gp,true):"—")+
       (divs.length?statCell("Dividendos cobrados",esc(money(dv,2))):"")+(divs.length?statCell("Pagos",String(divs.length)):"")+'</div>'+
-      (p.cEur>0?'<p class="hintline" style="margin:0">El invertido en euros usa el cambio de cada compra, como Revolut.</p>':'')+
+      (p.cEur>0?'<p class="hint2">El invertido en euros usa el cambio de cada compra, como Revolut.</p>':'')+
       '<div class="two"><div class="fl"><label for="e-q">Nº de '+(p.kind==="etf"?"participaciones":"acciones")+'</label><div class="field"><input id="e-q" inputmode="decimal" autocomplete="off"></div></div>'+
       '<div class="fl"><label for="e-avg">Precio medio de compra</label><div class="field"><input id="e-avg" inputmode="decimal" autocomplete="off" placeholder="Opcional"><span class="unit">'+unit+'</span></div></div></div>'+
       '<div class="fl"><span>Tipo</span><div class="seg" data-k="'+p.kind+'" role="group" aria-label="Tipo"><button type="button" data-v="stock" aria-pressed="'+(p.kind==="stock")+'">Acción</button><button type="button" data-v="etf" aria-pressed="'+(p.kind==="etf")+'">ETF</button></div></div>';
@@ -93,7 +93,7 @@
     f.querySelector("#sheetTitle").textContent=p.name||p.sym;
     mountChart(f.querySelector("#cchart"),function(r){return posSeries(p,r)},{key:"pos:"+p.sym,color:p.kind==="etf"?"--c-etf":"--c-stock",title:"Evolución del precio de "+(p.name||p.sym)});
     f.querySelector("#e-q").value=fmtIn(p.q); f.querySelector("#e-avg").value=p.avg?fmtIn(p.avg,p.avg<10?4:2):"";
-    var qm2=qtyMoney(f.querySelector("#e-q"),p.kind==="etf"?"Part.":"Acc.",function(){ var x=book().items.filter(function(y){ return y.type==="pos"&&y.p===p; })[0]; return x&&x.price; },6);
+    var qm2=qtyMoney(f.querySelector("#e-q"),"Nº",function(){ var x=book().items.filter(function(y){ return y.type==="pos"&&y.p===p; })[0]; return x&&x.price; },6);
   }
 
   /* añadir: buscador por nombre o símbolo */
@@ -139,7 +139,7 @@
       it.innerHTML='<span class="lg"></span><span class="sn"></span><span class="st"></span>';
       it.querySelector(".lg").replaceWith(logoNode({sym:s.sym,kind:s.kind}));
       it.querySelector(".sn").textContent=s.name||s.sym;
-      it.querySelector(".st").textContent=s.sym+" · "+(s.kind==="etf"?"ETF":"Acción")+(s.eu?" · Europa, en euros":"")+(s.have?" · ya la tienes":"");
+      it.querySelector(".st").textContent=s.sym+(s.kind==="etf"?", ETF":", acción")+(s.eu?" europeo, en euros":"")+(s.have?". Ya la tienes":"");
       if(s.have) it.classList.add("have");
       it.addEventListener("pointerdown",function(ev){ ev.preventDefault(); });
       it.addEventListener("click",function(){ pickSug(s); });
@@ -193,8 +193,8 @@
       '<span class="sub"><span>'+"Precio por bitcoin"+'</span></span></div></div>'+
       '<div class="price-l"><span class="p">'+esc(u==null?"—":money(u,0))+'</span>'+
       (c&&typeof c.pct==="number"?'<span class="'+pillCls(c.pct)+'">'+esc(pct(c.pct))+' 24 h</span>':'')+'</div>'+
-      (c?'<p class="srcline">CoinGecko ('+esc(COIN_SRC[k])+') · '+esc(hm(c.t||market.at))+'</p>':'');
-    var body='<div class="cchart" id="cchart"></div>'+(it.val!=null?'<div class="stats">'+statCell("Valor",esc(money(it.val,2)))+statCell("Peso en la cartera",b.tot>0?esc(num(it.val/b.tot*100,1))+" %":"—")+
+      (c?'<p class="srcline">CoinGecko ('+esc(COIN_SRC[k])+'), '+esc(hm(c.t||market.at))+'</p>':'');
+    var body='<div class="cchart" id="cchart"></div>'+(it.val!=null?'<div class="stats">'+statCell("Valor",esc(money(it.val,2)))+statCell("Peso en la cartera",b.tot>0?esc(peso(it.val/b.tot*100)):"—")+
         statCell("Invertido",it.cost!=null?esc(money(it.cost,2)):"—")+statCell("Ganancia",it.gain!=null?gainSpan(it.gain,it.gp,true):"—")+'</div>':'')+
       '<div class="fl"><label for="c-q">Cantidad ('+a.unitLabel+')</label><div class="field"><input id="c-q" inputmode="decimal" autocomplete="off"><span class="unit">'+a.unit+'</span></div></div>'+
       '<div class="fl"><label for="c-cost">Lo que pagaste en total (opcional)</label><div class="inline"><div class="field"><input id="c-cost" inputmode="decimal" autocomplete="off" placeholder="Para ver la ganancia"></div>'+curSeg(cst?cst.cur:"EUR")+'</div></div>';
@@ -215,7 +215,7 @@
     var isNew=!bk, cur=bk?bk.cur:"EUR";
     var f=openSheet({title:isNew?"Añadir banco o cuenta":bk.name,
       body:
-        '<div class="fl"><label for="b-n">Nombre del banco o cuenta</label><div class="field"><input type="text" id="b-n" maxlength="40" autocomplete="off" placeholder="Por ejemplo: Santander, Revolut, hucha"></div></div>'+
+        '<div class="fl"><label for="b-n">Nombre del banco o cuenta</label><div class="field"><input type="text" id="b-n" maxlength="40" autocomplete="off" placeholder="Santander, Revolut, hucha…"></div></div>'+
         '<div class="fl"><label for="b-q">Saldo</label><div class="inline"><div class="field"><input id="b-q" inputmode="decimal" autocomplete="off" placeholder="0"></div>'+curSeg(cur)+'</div></div>',
       saveLabel:isNew?"Añadir":"Guardar",
       onSave:function(f){
@@ -241,7 +241,7 @@
   function openKeySheet(){
     var f=openSheet({title:"Clave de Finnhub",saveLabel:"Guardar clave",
       body:'<p class="lead">'+(NATIVE?"Opcional: sin clave, los precios de EE. UU. salen de Yahoo.":"Necesaria para los precios de EE. UU. Es gratuita.")+'</p>'+
-        '<ol class="muted" style="padding-left:20px;margin:0;display:flex;flex-direction:column;gap:4px"><li>Regístrate gratis en <a href="https://finnhub.io/register" target="_blank" rel="noopener" style="color:var(--brass);font-weight:600">finnhub.io</a>.</li><li>En el panel (Dashboard) copia tu «API key» y pégala aquí.</li></ol>'+
+        '<ol class="muted steps"><li>Regístrate gratis en <a href="https://finnhub.io/register" target="_blank" rel="noopener">finnhub.io</a>.</li><li>En el panel (Dashboard) copia tu «API key» y pégala aquí.</li></ol>'+
         '<div class="field"><input type="text" id="k-in" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Pega aquí tu clave" aria-label="Clave de Finnhub"></div>',
       onSaveAsync:function(f){
         var k=f.querySelector("#k-in").value.trim();

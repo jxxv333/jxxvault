@@ -24,7 +24,7 @@ const { ok, browser, page, login, settings, nativeMock, done } = require("./lib.
   await p.click("#exportBtn"); await p.waitForTimeout(700);
   ok(await p.evaluate(() => window.__shared.length) === 1 && await p.textContent("#bkLast") === "Hoy", "exportar abre Compartir");
   // bloqueo «Al salir»
-  await p.click("#lockAfterBtn"); await p.check('#sheet input[name=ch][value="0"]'); await p.click("#sheet button[type=submit]"); await p.waitForTimeout(200);
+  await p.click("#lockAfterBtn"); await p.click('#sheet [data-ch=\"0\"]'); await p.waitForTimeout(200);
   const vis = (h) => p.evaluate((h) => { Object.defineProperty(document, "hidden", { configurable: true, get: () => h }); document.dispatchEvent(new Event("visibilitychange")); }, h);
   await p.click("#exportBtn"); await vis(true); await p.waitForTimeout(1300); await vis(false); await p.waitForTimeout(600);
   ok(await p.evaluate(() => !document.body.classList.contains("locked")), "volver de Compartir no bloquea");
