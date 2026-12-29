@@ -17,7 +17,6 @@ const fs = require("fs"), path = require("path");
   const p = await page(b, { viewport: { width: 360, height: 780 } }); await net(p);
   const txt = (s) => p.textContent(s), chip = (box, t) => p.locator(box + " button", { hasText: new RegExp("^" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$") }).click();
   const guardar = async () => { await p.click("#sheet button[type=submit]"); await p.waitForTimeout(500); };
-  const pregunta = async (si) => { await p.waitForSelector("#af-v"); const v = await p.inputValue("#af-v"); await p.click(si ? "#sheet button[type=submit]" : "#sheet [data-x]"); await p.waitForTimeout(350); return v; };
   const cabe = () => p.evaluate(() => { const s = document.getElementById("sheet"), r = s.open ? s : document.documentElement;
     return r.scrollWidth <= r.clientWidth + 1 && ![...r.querySelectorAll("button,input,.srow,.stats,.mprev")].some((e) => { const q = e.getBoundingClientRect(); return q.width && (q.right > innerWidth + 1 || q.left < -1); }); });
 
@@ -35,26 +34,28 @@ const fs = require("fs"), path = require("path");
   ok(/1\.?000,00\s€/.test(await txt("#m-prev")) && /15,55 g/.test(await txt("#m-prev")), "2 × 1/4 oz: " + await txt("#m-prev"));
   ok(!(await p.isChecked("#m-l")), "15,55 g no caben en los 10 g: no se restan");
   ok(await cabe(), "la hoja cabe en 360 px");
-  await p.fill("#m-c", "900"); await p.fill("#m-nt", "Año 2024"); await guardar();
-  ok(await pregunta(true) === "900,00", "pregunta si es dinero nuevo, con lo que pagaste");
+  ok(/Sin lo que pagaste/.test(await txt("#m-h")) && /1\.?000,00/.test(await txt("#m-now")), "ofrece poner el precio de ahora: " + await txt("#m-now"));
+  await p.click("#m-now"); ok(/^1\.?000/.test(await p.inputValue("#m-c")), "y lo pone");
+  await p.fill("#m-c", "900"); await p.fill("#m-nt", "Año 2024"); ok(/Cuenta como inversión de/.test(await txt("#m-h")), "con precio y día, cuenta sola: " + await txt("#m-h")); await guardar();
+  ok(!(await p.isVisible("#sheet")), "y no pregunta nada más");
   const kr = p.locator("#f-gold .srow", { hasText: "Krugerrand 1/4 oz" });
   ok(await kr.count() === 1 && /2 unidades, 15,55 g/.test(await kr.textContent()) && /1\.?000,00\s€/.test(await kr.textContent()) && /\+11,1 %/.test(await kr.textContent()) && /Año 2024/.test(await kr.textContent()), "la moneda en la lista: " + await kr.textContent());
   ok(/25,55 g/.test(await txt("#a-gold .sub")) && /1\.?643,01\s€/.test(await txt("#a-gold .v")), "el total del oro: " + await txt("#a-gold .v"));
   ok(/\+100,00\s€/.test(await txt("#f-gold .stats")), "la ganancia, solo de lo que tiene precio de compra");
   // un lingote que ya estaba en los gramos: el total no cambia y no pregunta
   await p.click("#f-gold [data-addmet]"); await p.click('.mtp [data-v="bar"]'); await chip("#m-sizes", "5 g");
-  ok(await p.isChecked("#m-l"), "5 g sí caben en los 10 g sin detallar"); await guardar();
+  ok(await p.isChecked("#m-l") && await p.inputValue("#m-d") === "", "5 g sí caben en los 10 g sin detallar, y no son dinero de hoy"); await guardar();
   ok(!(await p.isVisible("#sheet")) && /25,55 g/.test(await txt("#a-gold .sub")), "se resta de los gramos: el total no cambia ni pregunta");
   ok(/Lingote de 5 g/.test(await txt("#f-gold .subs")) && /Sin detallar\s*5 g/.test(await txt("#f-gold .subs")), "queda el lingote y 5 g sin detallar");
   // cambiar las unidades
   await kr.click(); await p.waitForSelector("#m-u"); ok(await p.inputValue("#m-u") === "2" && !(await p.isVisible(".mtp")), "la ficha trae lo que había");
-  await p.fill("#m-u", "3"); await guardar(); await pregunta(false);
+  await p.fill("#m-u", "3"); ok(/añádelo aparte/.test(await txt("#m-h")), "si hay más, aconseja añadirlas aparte"); await guardar();
   ok(/3 unidades, 23,33 g/.test(await kr.textContent()), "3 unidades: " + await kr.textContent());
   // plata: otra moneda, con su nombre y en onzas
   await p.click("#a-gold .row"); await p.click("#a-silver .row"); await p.waitForTimeout(400);
   await p.click("#f-silver [data-addmet]"); await chip("#m-coins", "Otra"); await p.fill("#m-n", "Moneda inventada"); await p.click('#m-gu [data-v="oz"]'); await p.fill("#m-g", "2");
   await p.fill("#m-u", "1,5"); await guardar(); ok(/cuántas/.test(await txt("#sheet .err")), "media moneda no vale");
-  await p.fill("#m-u", "10"); await guardar(); await pregunta(false);
+  await p.fill("#m-u", "10"); await guardar();
   ok(/480,00\s€/.test(await txt("#a-silver .v")) && /Moneda inventada/.test(await txt("#f-silver .subs")), "20 oz de plata a 30 $: " + await txt("#a-silver .v"));
   ok(await cabe(), "la lista cabe en 360 px");
   // ocultar importes tapa también la lista

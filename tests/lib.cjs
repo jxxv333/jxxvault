@@ -100,12 +100,12 @@ function nativeMock() {
     { name: "Share", methods: M("share") }, { name: "LocalNotifications", methods: M("schedule", "cancel", "requestPermissions", "checkPermissions") },
     { name: "App", methods: [...M("minimizeApp", "exitApp"), { name: "addListener", rtype: "callback" }, { name: "removeListener", rtype: "promise" }] },
     { name: "NativeBiometric", methods: M("isAvailable", "setData", "getSecureData", "deleteData", "verifyIdentity") }, { name: "SystemBars", methods: M("setStyle") },
-    { name: "Captura", methods: [...M("estado", "activar", "desactivar", "leer", "quitar", "archivo", "accion", "abrirAcceso", "abrirFicha"), { name: "addListener", rtype: "callback" }, { name: "removeListener", rtype: "promise" }] }],
+    { name: "Captura", methods: [...M("estado", "activar", "desactivar", "leer", "quitar", "archivo", "accion", "abrirAcceso", "abrirFicha", "guardar", "reescribir"), { name: "addListener", rtype: "callback" }, { name: "removeListener", rtype: "promise" }] }],
     nativePromise: (p, m, o) => window.__native(p, m, o),
     nativeCallback: (p, m, o, cb) => { window.__cbs[p + "." + (o && o.eventName)] = cb; return "cb1"; } };
   window.__native = async (p, m, o) => {
     if (p === "CapacitorHttp") return { status: 0, headers: {}, data: "" };
-    if (p === "Filesystem") { window.__fs.push([m, o]); if (m === "readdir") return { files: [] }; if (m === "writeFile") return { uri: "file:///cache/" + o.path }; return {}; }
+    if (p === "Filesystem") { window.__fs.push([m, o]); if (m === "readdir") return { files: [] }; if (m === "writeFile" && o.path === "copia-tmp.json") window.__tmp = o.data; if (m === "writeFile") return { uri: "file:///cache/" + o.path }; return {}; }
     if (p === "Share") { window.__shared.push(o); return {}; }
     if (p === "LocalNotifications") { window.__ln.push([m, o]); if (m === "requestPermissions") return { display: window.__perm || "granted" }; return {}; }
     if (p === "App" || p === "SystemBars") return;
@@ -118,6 +118,10 @@ function nativeMock() {
       if (m === "quitar") { c.queue.splice(0, o.n); return {}; }
       if (m === "archivo") { const f = c.file; c.file = null; return f || {}; }
       if (m === "accion") { const a = c.action; c.action = null; return a ? { accion: a } : {}; }
+      // la copia fuera del móvil: __sitio dice qué pasa en el selector de Android ({donde, fija}, "cancel" o "error")
+      if (m === "guardar") { const s = window.__sitio || { donde: "Google Drive", fija: true }; if (s === "cancel") throw new Error("canceled"); if (s === "error") throw new Error("No se pudo escribir la copia");
+        window.__fuera = (window.__fuera || []).concat({ name: o.name, data: window.__tmp }); return { uri: "content://drive/doc/1", donde: s.donde, fija: !!(s.fija && o.fija) }; }
+      if (m === "reescribir") { if (window.__sitio === "error") throw new Error("No se pudo actualizar la copia"); window.__fuera = (window.__fuera || []).concat({ destino: o.destino, data: window.__tmp }); return {}; }
       c.opened.push(m); return {};
     }
     if (p === "NativeBiometric") { if (m === "isAvailable") return { isAvailable: false }; return; }
@@ -133,4 +137,4 @@ async function done(b, pages) {
   if (fails) console.log(fails + " fallo(s)");
 }
 
-module.exports = { pw, ok, BASE, PW, tmp, ymOff, demo, demoFile, jpeg, browser, page, login, reveal, tab, settings, nativeMock, done };
+module.exports = { pw, ok, BASE, PW, tmp, ymOff, demo, demoFile, day, jpeg, browser, page, login, reveal, tab, settings, nativeMock, done };

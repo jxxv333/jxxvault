@@ -167,9 +167,9 @@ body.wall .stage .up{color:var(--up)} body.wall .stage .down{color:var(--down)}
 
 /* secciones: título · cifra · flecha para plegar. Sin caja; una línea fina entre una y otra */
 .card{padding:26px 0;display:flex;flex-direction:column;gap:16px;border-top:1px solid var(--line)}
-.stage+.card,.stage+#mCards>:first-child,.stage+#mCards>#gWrap:first-child .card:first-child,.stage+[hidden]+#mCards>:first-child{border-top:0}
-.stage+.card{padding-top:4px}
-body:not(.wall) .stage+.card,body:not(.wall) .stage+[hidden]+#mCards>:first-child{padding-top:24px}   /* Dinámico: la banda de color acaba en seco y el contenido necesita aire */
+.stage+.card,.stage+.secs>:first-child,.stage+.secs>#gWrap:first-child>.card,.stage+[hidden]+.secs>:first-child,.stage+[hidden]+.secs>#gWrap:first-child>.card{border-top:0}
+.stage+.card,.stage+.secs:not([data-secs="gastos"])>:first-child{padding-top:4px}
+body:not(.wall) .stage+.card,body:not(.wall) .stage+.secs>:first-child,body:not(.wall) .stage+[hidden]+.secs>:first-child{padding-top:24px}   /* Dinámico: la banda de color acaba en seco y el contenido necesita aire */
 .stage+.au-box>.card:first-child{border-top:0}
 .card-h{display:flex;align-items:center;justify-content:flex-start;gap:12px}
 .card-h>h2{margin-right:auto}
@@ -449,13 +449,37 @@ dialog.sheet[open]{animation:rise .2s ease-out}
 .cmp .tot{font-weight:600;border-top:1px solid var(--ink)}
 
 /* Mi mes */
-#mCards{position:relative;display:flex;flex-direction:column}
 #gWrap{display:flex;flex-direction:column}
-#mCards .card-h{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#mCards.reordering>:not(.dragging){opacity:.6}
-#mCards>.dragging{position:relative;z-index:5;pointer-events:none;border-radius:14px;margin:0 -12px;padding-inline:12px;background:var(--on)}
-#mCards.compact>.card>:not(.card-h),#mCards.compact #gEmpty>:not(.card-h),#mCards.compact #gMain>:not(.card-h){display:none!important}
-#mCards.compact>.card,#mCards.compact #gMain,#mCards.compact #gEmpty{gap:0;padding-top:20px;padding-bottom:20px}
+/* secciones que se ordenan arrastrando: mientras se mueve una, solo se ven los títulos */
+.secs{position:relative;display:flex;flex-direction:column}
+.secs.reordering>:not(.dragging){opacity:.55}
+.secs>.dragging{position:relative;z-index:5;pointer-events:none;border-radius:14px;margin:0 -12px;padding-inline:12px;background:var(--on)}
+.secs.compact .card>:not(.card-h){display:none!important}
+.secs.compact>.card,.secs.compact>#gWrap>.card{gap:0;padding-top:15px!important;padding-bottom:15px!important}
+.secs.compact .card-h .hv,.secs.compact .card-h .fsum,.secs.compact .card-h .fold{display:none}
+/* inversión */
+.igoal{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;font-size:var(--fs-base);color:var(--muted)}
+.igoal b{color:var(--ink);font-weight:600}
+.igoal .trk{flex-basis:100%;height:6px;border-radius:3px;background:var(--soft);overflow:hidden}
+.igoal .trk i{display:block;height:100%;border-radius:3px;background:var(--save)}
+#iSeg button{flex:1;min-width:0;padding:0 6px}
+#iBody{display:flex;flex-direction:column;gap:14px}
+#iBody .gc.st{cursor:default}
+#iBody .gc.st:active{background:none}
+#iBody .gc .p small.up{color:var(--up)} #iBody .gc .p small.down{color:var(--down)}
+.iyear{display:flex;gap:2px;margin:0 -2px}
+.iyear button{flex:1;min-width:0;border:0;background:none;padding:6px 0 4px;display:flex;flex-direction:column;align-items:center;cursor:pointer;color:var(--muted);border-radius:var(--r-sm)}
+.iyear button:disabled{cursor:default;opacity:.45}
+.iyear button:active:not(:disabled){background:var(--soft)}
+.iyear .u,.iyear .d{display:flex;width:100%;justify-content:center}
+.iyear .u{height:var(--hu);align-items:flex-end;border-bottom:1px solid var(--line)}
+.iyear .d{height:var(--hd);align-items:flex-start}
+.iyear i{display:block;width:62%;max-width:18px}
+.iyear .u i{background:var(--save);border-radius:3px 3px 0 0;opacity:.6}
+.iyear .d i{background:var(--free);border-radius:0 0 3px 3px}
+.iyear [aria-current="true"] .u i{opacity:1}
+.iyear small{font-size:var(--fs-xs);margin-top:6px}
+.iyear [aria-current="true"] small{color:var(--ink);font-weight:600}
 /* de lo que entró: gastado, invertido y libre */
 .mbar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--free);gap:2px}
 .mbar i{display:block;height:100%}
@@ -1052,14 +1076,15 @@ dialog.story::backdrop{background:#0B0C10}
   <!-- ============ ANÁLISIS ============ -->
   <main class="tab" id="tab-analisis" hidden>
     <section class="stage slim"><h1 class="ptitle">Análisis</h1></section>
-    <section class="card" id="cBench"></section>
-    <section class="card" id="cHist">
+    <div class="secs" data-secs="analisis">
+    <section class="card" id="cBench" data-m="cBench"></section>
+    <section class="card" id="cHist" data-m="cHist">
       <h2>Patrimonio por mes</h2>
       <div id="chartBox"></div>
       <p class="muted" id="chartNote"></p>
     </section>
 
-    <section class="card" id="cmpCard">
+    <section class="card" id="cmpCard" data-m="cmpCard">
       <h2>Comparar dos fechas</h2>
       <div class="ranges" id="cmpQuick" role="group" aria-label="Periodo">
         <button type="button" data-days="1" aria-label="Un día">1D</button><button type="button" data-days="7" aria-label="Una semana">1S</button><button type="button" data-days="30" aria-label="Un mes">1M</button><button type="button" data-days="90" aria-label="Tres meses">3M</button><button type="button" data-days="365" aria-label="Un año">1A</button><button type="button" data-days="all">Todo</button>
@@ -1072,13 +1097,14 @@ dialog.story::backdrop{background:#0B0C10}
       <div class="cmp" id="cmp"></div>
       <div class="kv" id="cmpInc"></div>
     </section>
-    <section class="card" id="cDist"></section>
-    <section class="card" id="cTarget"></section>
-    <section class="card" id="cMovers"></section>
-    <section class="card" id="cSect"></section>
-    <section class="card" id="cXray"></section>
-    <section class="card" id="cDivs"></section>
-    <section class="card" id="cReal"></section>
+    <section class="card" id="cDist" data-m="cDist"></section>
+    <section class="card" id="cTarget" data-m="cTarget"></section>
+    <section class="card" id="cMovers" data-m="cMovers"></section>
+    <section class="card" id="cSect" data-m="cSect"></section>
+    <section class="card" id="cXray" data-m="cXray"></section>
+    <section class="card" id="cDivs" data-m="cDivs"></section>
+    <section class="card" id="cReal" data-m="cReal"></section>
+    </div>
     <section class="card" id="cMore" hidden></section>
   </main>
 
@@ -1092,12 +1118,14 @@ dialog.story::backdrop{background:#0B0C10}
       <button type="button" class="linkrow" id="storyBtn" hidden><span id="storyTxt">Resumen del mes</span><svg aria-hidden="true"><use href="#i-chev"/></svg></button>
     </section>
     <div id="auBox" class="au-box" hidden></div>
-    <div id="mCards">
+    <div class="secs" id="mCards" data-secs="gastos">
     <section class="card" id="mSum" data-m="mes" aria-live="polite"></section>
 
     <section class="card" id="iSec" data-m="inv">
-      <div class="card-h"><h2>Inversión y ahorro</h2><span class="hv" id="iTot">—</span></div>
+      <div class="card-h"><h2>Inversión</h2><span class="hv" id="iTot">—</span></div>
+      <div class="seg" id="iSeg" role="group" aria-label="Qué se ve"><button type="button" data-v="todo">Total</button><button type="button" data-v="ano">Año</button><button type="button" data-v="mes">Mes</button></div>
       <div id="iBody"></div>
+      <div class="cfoot"><button type="button" class="btn" id="iAdd"><svg aria-hidden="true"><use href="#i-plus"/></svg>Inversión</button><button type="button" class="btn" id="iGoal"></button></div>
     </section>
 
     <div id="gWrap" data-m="gastos">
@@ -1107,22 +1135,20 @@ dialog.story::backdrop{background:#0B0C10}
       <div class="actions"><button type="button" class="btn primary" data-gimp>Importar extracto</button><button type="button" class="btn" data-gadd>Apuntar un gasto</button></div>
       <details class="how"><summary>Cómo descargar el extracto</summary><p>Revolut → tu cuenta en euros → ··· → Extracto → Excel o CSV.</p></details>
     </section>
-    <div id="gBody">
-      <section class="card" id="gMain"><div class="card-h"><h2 id="gSecH">Gastos</h2><span class="hv" id="gTotal">—</span></div>
+    <section class="card" id="gMain"><div class="card-h"><h2 id="gSecH">Gastos</h2><span class="hv" id="gTotal">—</span></div>
         <div class="rit" id="gRit"></div>
         <div class="rstats" id="gStats"></div>
       <section class="card gpend" id="gPend" hidden><p class="lead" id="gPendT"></p><div class="actions"><button type="button" class="btn primary" id="gPendBtn">Clasificar ahora</button></div></section>
-      <section class="card" id="gCatCard"><div class="card-h"><h2>Por categoría</h2><span class="hv s" id="gCatN"></span></div><div class="gcats" id="gCats"></div>
+    </section>
+    </div>
+      <section class="card" id="gCatCard" data-m="cats"><div class="card-h"><h2>Por categoría</h2><span class="hv s" id="gCatN"></span></div><div class="gcats" id="gCats"></div>
         <div class="cfoot"><button type="button" class="btn" id="gBudBtn">Presupuestos</button><button type="button" class="btn" id="gEditCats">Editar categorías</button></div></section>
-      <section class="card" id="gFixCard" hidden><div class="card-h"><h2>Gastos fijos</h2><span class="hv s" id="gFixTot"></span></div><ul class="fix" id="gFix"></ul><p class="muted" id="gFixNote"></p></section>
-      <section class="card" id="gListBox"><div class="card-h"><h2 id="gListH">Todos los gastos</h2><span class="hv s" id="gListN"></span></div>
+      <section class="card" id="gFixCard" data-m="fijos" hidden><div class="card-h"><h2>Gastos fijos</h2><span class="hv s" id="gFixTot"></span></div><ul class="fix" id="gFix"></ul><p class="muted" id="gFixNote"></p></section>
+      <section class="card" id="gListBox" data-m="lista"><div class="card-h"><h2 id="gListH">Todos los gastos</h2><span class="hv s" id="gListN"></span></div>
         <div class="gfind"><label class="field"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="gQ" placeholder="Buscar en todos los meses" autocomplete="off" enterkeyhint="search" aria-label="Buscar gastos"></label>
           <div class="gfilt"><div class="chips" id="gSort" role="group" aria-label="Ordenar"></div><div class="chips" id="gAmt" role="group" aria-label="Importe"><button type="button" data-a="20" aria-pressed="false">+20 €</button><button type="button" data-a="50" aria-pressed="false">+50 €</button><button type="button" data-a="100" aria-pressed="false">+100 €</button></div></div></div>
         <ul class="list" id="gList"></ul>
         <div class="cfoot" id="gListFoot"><button type="button" class="btn" data-gimp><svg aria-hidden="true"><use href="#i-download"/></svg>Importar extracto</button><button type="button" class="btn" id="gExcl" hidden></button><button type="button" class="btn" id="gClear" hidden>Ver todos los gastos</button></div></section>
-      </section>
-    </div>
-    </div>
     </div>
   </main>
 
@@ -1134,13 +1160,15 @@ dialog.story::backdrop{background:#0B0C10}
       <div class="big" id="incTotal">—</div>
       <p class="chg" id="incChg"></p>
     </section>
-    <section class="card" id="incCard"><div class="card-h"><h2>Ingresos</h2></div>
+    <div class="secs" data-secs="ingresos">
+    <section class="card" id="incCard" data-m="incCard"><div class="card-h"><h2>Ingresos</h2></div>
       <div class="chips isort" id="iSort" role="group" aria-label="Ordenar"></div>
       <ul class="list" id="incList"></ul>
       <div class="cfoot"><button type="button" class="btn primary" id="incRep" hidden></button><button type="button" class="btn" data-incadd><svg aria-hidden="true"><use href="#i-plus"/></svg>Ingreso</button></div></section>
-    <section class="card" id="incHist"><div class="card-h"><h2>Entra y sale</h2></div>
+    <section class="card" id="incHist" data-m="incHist"><div class="card-h"><h2>Entra y sale</h2></div>
       <div class="keyrow" id="incKey"><span><i style="background:var(--save)"></i>Entró</span><span><i style="background:var(--spend)"></i>Gastaste</span><span>Te quedó</span></div>
       <div class="bars" id="incBars"></div><p class="muted" id="incAvg" hidden></p></section>
+    </div>
   </main>
 
 </div>
@@ -1205,13 +1233,13 @@ dialog.story::backdrop{background:#0B0C10}
       <label class="setr sw"><span class="si"><svg aria-hidden="true"><use href="#i-file"/></svg></span><span class="sl">Recordar el extracto el día 1</span><input type="checkbox" id="nExt"></label>
     </div><p class="snote" id="notifMsg" hidden></p></section>
     <section class="sgrp"><h3>Copia de seguridad</h3><div>
-      <button type="button" class="setr" id="exportBtn"><span class="si"><svg aria-hidden="true"><use href="#i-upload"/></svg></span><span class="sl">Exportar copia<small>Cifrada con tu contraseña</small></span><span class="sv" id="bkLast"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
-      <label class="setr sw" id="cAutoRow" hidden><span class="si"><svg aria-hidden="true"><use href="#i-refresh"/></svg></span><span class="sl">Copia automática<small id="cAutoS"></small></span><input type="checkbox" id="cAuto"></label>
+      <button type="button" class="setr" id="exportBtn"><span class="si"><svg aria-hidden="true"><use href="#i-upload"/></svg></span><span class="sl"><span id="bkL">Guardar una copia</span><small id="bkS"></small></span><span class="sv" id="bkLast"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <label class="setr sw" id="cAutoRow" hidden><span class="si"><svg aria-hidden="true"><use href="#i-refresh"/></svg></span><span class="sl">Copia en este móvil<small id="cAutoS"></small></span><input type="checkbox" id="cAuto"></label>
       <label class="setr sw" id="bkTkRow" hidden><span class="si"><svg aria-hidden="true"><use href="#i-camera"/></svg></span><span class="sl" id="bkTkTxt">Incluir las fotos de los tickets</span><input type="checkbox" id="bkTk" checked></label>
       <button type="button" class="setr" id="importBtn"><span class="si"><svg aria-hidden="true"><use href="#i-download"/></svg></span><span class="sl">Importar copia</span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button type="button" class="setr" id="undoImp" hidden><span class="si"><svg aria-hidden="true"><use href="#i-undo"/></svg></span><span class="sl">Deshacer importación</span><span class="sv" id="undoVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button type="button" class="setr" id="csvBtn"><span class="si"><svg aria-hidden="true"><use href="#i-file"/></svg></span><span class="sl">Exportar gastos<small>Para Excel, sin cifrar</small></span><span class="sv" id="csvVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
-    </div><input type="file" id="importFile" hidden><p class="snote" id="backupMsg" hidden></p></section>
+    </div><input type="file" id="importFile" hidden><p class="snote" id="backupMsg" hidden></p><details class="how" id="bkHow" hidden><summary>Cómo funcionan las copias</summary><p>En este móvil: se hace sola cada día, en la carpeta Documentos/Jxxvault. Sigue ahí aunque borres la app, pero se pierde con el móvil.</p><p>La que guardas tú: va donde elijas, por ejemplo a Drive. Es la que te salva si pierdes o cambias de móvil.</p><p>Las dos van cifradas. Para recuperarlas: «Importar copia», eliges el archivo y escribes tu contraseña.</p></details></section>
     <section class="sgrp"><h3>Extractos de Revolut</h3><div>
       <button type="button" class="setr" id="impBtn2"><span class="si"><svg aria-hidden="true"><use href="#i-candle"/></svg></span><span class="sl">Inversiones</span><span class="sv" id="impVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button type="button" class="setr" data-gimp><span class="si"><svg aria-hidden="true"><use href="#i-receipt"/></svg></span><span class="sl">Cuenta (gastos)</span><span class="sv" id="gImpVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
@@ -1301,7 +1329,7 @@ dialog.story::backdrop{background:#0B0C10}
   var extAt=0;   // la app abrió algo fuera (elegir archivo, cámara, Compartir, la huella): al volver de eso no se bloquea
   /* ---------- state ---------- */
   var state = {q:{spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}, fiatCur:"EUR", cur:"EUR", income:[], snaps:{}, days:{}, tab:"cartera",
-               pos:[], fh:"", cost:{}, tx:[], imp:null, priv:false, pview:"total", rng:{}, gSort:"amt", iSort:"amt", dview:"cls", range:"30", gastos:[], gRules:{}, gInvR:{}, gNext:{}, gImp:null, gCats:[], aOrder:[], banks:[], gBud:{}, target:{}, gLim:0, gLimM:{}, bkAt:0, lockAfter:300000, nBk:false, nExt:false, flows:[], fold:{}, mOrder:[], theme:"", auto:{on:false}, inbox:[], lq:{}, cAuto:true, cAt:0, met:[]};
+               pos:[], fh:"", cost:{}, tx:[], imp:null, priv:false, pview:"total", rng:{}, gSort:"amt", iSort:"amt", dview:"cls", range:"30", gastos:[], gRules:{}, gInvR:{}, gNext:{}, gImp:null, gCats:[], aOrder:[], banks:[], gBud:{}, target:{}, gLim:0, gLimM:{}, bkAt:0, lockAfter:300000, nBk:false, nExt:false, flows:[], fold:{}, mOrder:[], sOrder:{}, iv:"todo", iGoal:0, theme:"", auto:{on:false}, inbox:[], lq:{}, cAuto:true, cAt:0, bkTo:null, met:[]};
   // posiciones: {id, sym, kind:"etf"|"stock", q, name, avg (precio medio en su moneda), ccy, cEur (coste total en € con el cambio de cada compra), logo, ind, ctry, meta}
   function cleanPos(list){ return (Array.isArray(list)?list:[]).filter(function(p){return p&&isSym(p.sym)&&isFinite(p.q)&&p.q>0})
     .map(function(p){
@@ -1375,7 +1403,8 @@ dialog.story::backdrop{background:#0B0C10}
     if(["7","30","90","365","all"].indexOf(saved.range)>-1) state.range=saved.range;
     state.gastos=cleanGastos(saved.gastos); state.gRules=cleanGRules(saved.gRules); state.gInvR=cleanGInvR(saved.gInvR); state.gNext=cleanGNext(saved.gNext); state.gCats=cleanGCats(saved.gCats); state.gBud=cleanGBud(saved.gBud); state.target=cleanTarget(saved.target);
     state.gLim=+saved.gLim>0&&isFinite(saved.gLim)?Math.round(+saved.gLim*100)/100:0; state.gLimM=cleanGLimM(saved.gLimM); state.flows=cleanFlows(saved.flows);
-    state.mOrder=(Array.isArray(saved.mOrder)?saved.mOrder:[]).filter(function(k,i,a){return ["mes","inv","gastos"].indexOf(k)>-1&&a.indexOf(k)===i});
+    state.mOrder=cleanSOrder("gastos",saved.mOrder); state.sOrder={}; if(saved.sOrder&&typeof saved.sOrder==="object") ["analisis","ingresos"].forEach(function(t){ var o=cleanSOrder(t,saved.sOrder[t]); if(o.length) state.sOrder[t]=o; });
+    state.iv=["todo","ano","mes"].indexOf(saved.iv)>-1?saved.iv:"todo"; state.iGoal=+saved.iGoal>0&&isFinite(saved.iGoal)?Math.round(+saved.iGoal*100)/100:0;
     state.fold={}; if(saved.fold&&typeof saved.fold==="object") Object.keys(saved.fold).forEach(function(k){ if(/^[a-z0-9-]{1,40}$/i.test(k)&&saved.fold[k]===true) state.fold[k]=true; });
     if(saved.gImp&&typeof saved.gImp==="object") state.gImp={at:+saved.gImp.at||0,file:str(saved.gImp.file,80),from:isDay(saved.gImp.from)?saved.gImp.from:"",to:isDay(saved.gImp.to)?saved.gImp.to:"",n:+saved.gImp.n||0};
     if(TABS.indexOf(saved.tab)>-1) state.tab=saved.tab;
@@ -1385,6 +1414,7 @@ dialog.story::backdrop{background:#0B0C10}
     state.lockAfter=LOCK_OPTS.some(function(o){ return o.v===+saved.lockAfter; })&&saved.lockAfter!=null?+saved.lockAfter:300000;
     state.nBk=saved.nBk===true; state.nExt=saved.nExt===true;
     state.auto=cleanAuto(saved.auto); state.inbox=cleanInbox(saved.inbox); state.lq=cleanLQ(saved.lq);
+    var bt=saved.bkTo; state.bkTo=bt&&typeof bt==="object"&&/^content:\/\//.test(bt.u)?{u:String(bt.u).slice(0,1000),n:str(bt.n,40),at:+bt.at||0,tk:bt.tk===true,err:bt.err===true}:null;
     state.cAuto=saved.cAuto!==false; state.cAt=+saved.cAt>0&&isFinite(saved.cAt)?+saved.cAt:0;
   }
   function cleanLQ(o){ var out={}; if(o&&typeof o==="object") Object.keys(o).forEach(function(k){ var a=o[k];
@@ -1395,7 +1425,7 @@ dialog.story::backdrop{background:#0B0C10}
     return ASSETS.slice().sort(function(a,b){ var i=o.indexOf(a.key), j=o.indexOf(b.key); return (i<0?99+ASSETS.indexOf(a):i)-(j<0?99+ASSETS.indexOf(b):j); }); }
   function stateData(){ syncFiat(); return {banks:state.banks,q:state.q,fiatCur:state.fiatCur,cur:state.cur,income:state.income,snaps:state.snaps,days:state.days,tab:state.tab,
     pos:state.pos,fh:state.fh,cost:state.cost,tx:state.tx,imp:state.imp,priv:state.priv,pview:state.pview,rng:state.rng,gSort:state.gSort,iSort:state.iSort,dview:state.dview,range:state.range,
-    gastos:state.gastos,gRules:state.gRules,gInvR:state.gInvR,gNext:state.gNext,gImp:state.gImp,gCats:state.gCats,gBud:state.gBud,target:state.target,gLim:state.gLim,gLimM:state.gLimM,flows:state.flows,fold:state.fold,mOrder:state.mOrder,aOrder:state.aOrder,theme:state.theme,bkAt:state.bkAt,lockAfter:state.lockAfter,nBk:state.nBk,nExt:state.nExt,auto:state.auto,inbox:state.inbox,lq:state.lq,cAuto:state.cAuto,cAt:state.cAt,met:state.met}; }
+    gastos:state.gastos,gRules:state.gRules,gInvR:state.gInvR,gNext:state.gNext,gImp:state.gImp,gCats:state.gCats,gBud:state.gBud,target:state.target,gLim:state.gLim,gLimM:state.gLimM,flows:state.flows,fold:state.fold,mOrder:state.mOrder,sOrder:state.sOrder,iv:state.iv,iGoal:state.iGoal,aOrder:state.aOrder,theme:state.theme,bkAt:state.bkAt,lockAfter:state.lockAfter,nBk:state.nBk,nExt:state.nExt,auto:state.auto,inbox:state.inbox,lq:state.lq,cAuto:state.cAuto,cAt:state.cAt,bkTo:state.bkTo,met:state.met}; }
   var saveFail=false;
   // si el almacenamiento está lleno, primero se sueltan las cachés (precios públicos, se vuelven a pedir)
   function putData(rec){
@@ -1404,7 +1434,7 @@ dialog.story::backdrop{background:#0B0C10}
     return put(ENC,rec);
   }
   function saved_(ok){ saveFail=!ok;
-    if(!ok) toast("No se ha podido guardar. Libera espacio en el móvil y exporta una copia."); }
+    if(!ok) toast("No se ha podido guardar. Libera espacio en el móvil y guarda una copia."); }
   function save(){
     if(!DEK||!REC) return saveQ;
     var text=JSON.stringify(stateData()), dek=DEK, rec=REC;
@@ -1434,7 +1464,7 @@ dialog.story::backdrop{background:#0B0C10}
     if(v==null||!isFinite(v)) return "—";
     if(state.priv) return (cur||state.cur)==="USD"?"•••• US$":"•••• €";
     if(dec==null) dec=Math.abs(v)>=1000?0:2;
-    return new Intl.NumberFormat("es-ES",{style:"currency",currency:cur||state.cur,minimumFractionDigits:dec,maximumFractionDigits:dec}).format(v);
+    return new Intl.NumberFormat("es-ES",{style:"currency",currency:cur||state.cur,minimumFractionDigits:dec,maximumFractionDigits:dec}).format(v).replace(/^-/,"−");
   }
   function num(v,max){return new Intl.NumberFormat("es-ES",{maximumFractionDigits:max}).format(v)}
   function peso(v){ return num(v,Math.abs(v)<9.95?1:0)+"\u00a0%"; }   // cuánto pesa algo: «36 %», «8,5 %»
@@ -2373,7 +2403,19 @@ dialog.story::backdrop{background:#0B0C10}
       if(p.t!=="g"){ o.m=/^[a-z]{1,12}$/.test(p.m)?p.m:"otra"; o.n=str(p.n,60).trim()||(p.t==="bar"?"Lingote":"Moneda"); o.z=str(p.z,24); }
       if(+p.c>0&&isFinite(p.c)&&isCur(p.cur)){ o.c=+p.c; o.cur=p.cur; }
       if(typeof p.nt==="string"&&p.nt.trim()) o.nt=p.nt.trim().slice(0,80);
+      if(isDay(p.d)) o.d=p.d;                                                      // día de compra: con lo pagado, cuenta como inversión de su mes
+      if(typeof p.pg==="string"&&p.pg) o.pg=p.pg.slice(0,140);                     // el pago en la cuenta (id del gasto)
       return o; }); }
+  /* Cada pieza con lo pagado y su día es una inversión de ese mes (no hace falta apuntarla aparte). Si se pagó con la cuenta de
+     Revolut, «pg» es ese movimiento: cuenta la pieza y el pago deja de ser gasto (g.inv) sin sumar dos veces. */
+  function metPagos(){ var o={}; state.met.forEach(function(p){ if(p.pg&&p.c>0&&p.d) o[p.pg]=1; }); return o; }
+  function metFlows(m){ return state.met.filter(function(p){ return p.c>0&&p.d&&p.d.slice(0,m.length)===m; }).map(function(p){ return {d:p.d,c:p.k,v:conv(p.c,p.cur)||0,n:metN(p),src:"met",p:p}; }); }
+  function metN(p){ return p.t==="g"?num(p.u,2)+" g de "+ASSET[p.k].name.toLowerCase():p.u===1?p.n:num(p.u,2)+" × "+p.n; }
+  // el pago de una pieza entre los movimientos de la cuenta: mismo importe (al céntimo, «x») o casi, ±10 días
+  function metPago(k,c,d,yo,antes){ var a=addDays(d,-(antes||10)), b=addDays(d,10), us=metPagos(), l=[]; if(yo&&yo.pg) delete us[yo.pg];
+    state.gastos.forEach(function(g){ if(g.k!=="out"||g.d<a||g.d>b||us[g.id]) return; var i=gInv(g); if(i&&i!==k) return;
+      var v=eur(g.amt,g.ccy==="USD"?"USD":"EUR"), dif=v==null?1e9:Math.abs(v-c); if(dif>Math.max(0.01,c*0.01)) return; l.push({g:g,x:dif<0.011,s:dif+Math.abs(dDate(g.d)-dDate(d))/864e7}); });
+    return l.sort(function(p,q){ return p.s-q.s; })[0]||null; }
   function metOf(k){ return state.met.filter(function(p){ return p.k===k; }); }
   function metLoose(k){ return state.met.filter(function(p){ return p.k===k&&p.t==="g"; })[0]||null; }
   // al abrir los datos: lo que se apuntaba en gramos (o viene de una copia antigua) pasa a la lista, con lo que se pagó
@@ -2423,7 +2465,7 @@ dialog.story::backdrop{background:#0B0C10}
       li.innerHTML='<button type="button" class="srow"><span class="lg"></span><span class="info"><span class="name"></span><span class="sub"><span></span></span></span><span class="val"><span class="v"></span><span class="pill flat"></span></span></button>';
       li.querySelector(".lg").replaceWith(metBadge(p));
       li.querySelector(".name").textContent=metName(p);
-      li.querySelector(".sub span").textContent=metAmt(p);
+      li.querySelector(".sub span").textContent=metAmt(p)+(p.d?", "+dShort(p.d)+(p.d.slice(0,4)===ym().slice(0,4)?"":" "+p.d.slice(0,4)):"");
       if(p.nt){ var nt=document.createElement("span"); nt.textContent=p.nt; li.querySelector(".sub").appendChild(nt); }
       li.querySelector(".v").textContent=v==null?"—":money(v,2);
       var pill=li.querySelector(".pill"); if(gp==null) pill.hidden=true; else { pill.className=pillCls(gp); pill.textContent=pct(gp,1); }
@@ -2437,7 +2479,7 @@ dialog.story::backdrop{background:#0B0C10}
   }
 
   /* añadir o cambiar una moneda, un lingote o unos gramos */
-  function openMet(k,pc){
+  function openMet(k,pc,pre){   // pre: {c, d} si viene de «Apuntar»
     var a=ASSET[k], isNew=!pc, tp=pc?pc.t:"coin", coins=MET_COINS[k], loose=isNew?metLoose(k):null, low=a.name.toLowerCase(), fino=k==="gold"?"oro fino":"plata fina";
     var sel={coin:null,cz:null,bar:null}, more=false, lt=false;   // coin: modelo u "otra"; cz: su tamaño; bar: índice u "otro"
     if(pc&&pc.t==="coin"){ sel.coin=coins.some(function(c){ return c.m===pc.m; })?pc.m:"otra"; var c1=coinOf(sel.coin); if(c1){ sel.cz=c1.s.findIndex(function(s){ return s.z===pc.z; }); if(sel.cz<0) sel.cz=null; more=!!c1.x; if(sel.cz==null) sel.coin="otra"; } }
@@ -2452,14 +2494,20 @@ dialog.story::backdrop{background:#0B0C10}
       '<div class="fl" id="m-qw"><label for="m-q">Gramos de '+fino+'</label><div class="field"><input id="m-q" inputmode="decimal" autocomplete="off" placeholder="0"><span class="unit">g</span></div></div>'+
       '<div class="mprev" id="m-prev" aria-live="polite"></div>'+
       (loose?'<label class="inline gremember" id="m-lw"><input type="checkbox" id="m-l" checked> <span></span></label>':'')+
-      '<div class="fl"><label for="m-c">Lo que pagaste en total (opcional)</label><div class="inline"><div class="field"><input id="m-c" inputmode="decimal" autocomplete="off" placeholder="Para ver la ganancia"></div>'+curSeg(pc&&pc.cur||"EUR")+'</div></div>'+
+      '<div class="fl"><label for="m-c">Lo que pagaste en total</label><div class="inline"><div class="field"><input id="m-c" inputmode="decimal" autocomplete="off" placeholder="0"></div>'+curSeg(pc&&pc.cur||"EUR")+'</div>'+
+        '<button type="button" class="tlink" id="m-now" hidden></button></div>'+
+      '<label class="fl">Día de compra<div class="field"><input type="date" id="m-d"></div></label>'+
+      '<label class="inline gremember" id="m-pw" hidden><input type="checkbox" id="m-pg"> <span></span></label>'+
+      '<p class="hint2" id="m-h" aria-live="polite"></p>'+
       '<div class="fl"><label for="m-nt">Nota (opcional)</label><div class="field"><input type="text" id="m-nt" maxlength="80" autocomplete="off" placeholder="Año, marca, dónde la guardas…"></div></div>';
     var f=openSheet({title:isNew?"Añadir "+low:metName(pc),saveLabel:isNew?"Añadir":"Guardar",body:body,
       onSave:function(){
         var r=read(), c=parseNum(q("#m-c").value), cur=f.querySelector(".seg[data-cur]").dataset.cur; if(r.err) return r.err;
         if(c!==null&&(!isFinite(c)||c<0)) return "Escribe lo que pagaste, por ejemplo 1.250, o déjalo vacío.";
-        var o=r.p, was=pc?{g:pc.g*pc.u,c:pc.c>0?eur(pc.c,pc.cur):null}:{g:0,c:null}, now=o.g*o.u, dq=now-was.g, lw=q("#m-l"), used=0;
+        var o=r.p, now=o.g*o.u, dq=pc?now-pc.g*pc.u:0, lw=q("#m-l"), used=0, day=q("#m-d").value, pg=pago&&!q("#m-pw").hidden&&q("#m-pg").checked?pago.g:null;
         if(c>0){ o.c=Math.round(c*100)/100; o.cur=cur; }
+        if(isDay(day)){ if(day>dayKey(Date.now())) return "El día de compra no puede ser futuro."; o.d=day; }
+        if(pg&&o.c>0&&o.d){ o.pg=pg.id; if(gInv(pg)!==k) pg.inv=k; }   // deja de contar como gasto
         var nt=q("#m-nt").value.trim().slice(0,80); if(nt) o.nt=nt;
         if(loose&&tp!=="g"&&lw.checked){   // ya contaba en los gramos: se resta de ahí, y con ello su parte de lo pagado
           var todo=now>loose.u-Math.min(loose.u*0.005,0.2), part=todo?1:now/loose.u; used=Math.min(now,loose.u);   // 31,1 g apuntados son una onza (31,1035)
@@ -2469,18 +2517,37 @@ dialog.story::backdrop{background:#0B0C10}
         }
         if(pc){ o.id=pc.id; state.met[state.met.indexOf(pc)]=o; }
         else{
-          var same=state.met.filter(function(x){ return x.k===k&&x.t===o.t&&x.m===o.m&&x.n===o.n&&Math.abs(x.g-o.g)<1e-6&&(x.nt||"")===(o.nt||"")&&(x.c>0)===(o.c>0)&&(x.cur||"")===(o.cur||""); })[0];
+          var same=state.met.filter(function(x){ return x.k===k&&x.t===o.t&&x.m===o.m&&x.n===o.n&&Math.abs(x.g-o.g)<1e-6&&(x.nt||"")===(o.nt||"")&&(x.d||"")===(o.d||"")&&!x.pg&&!o.pg&&(x.c>0)===(o.c>0)&&(x.cur||"")===(o.cur||""); })[0];
           if(same){ same.u+=o.u; if(same.c>0) same.c=Math.round((same.c+o.c)*100)/100; }
           else { o.id=uid(); state.met.push(o); }
         }
+        // lo que se preguntó al apuntarla (hasta la versión 37) sobra ahora que la pieza lleva su día
+        if(pc&&o.d&&o.c>0&&!pc.d) state.flows=state.flows.filter(function(x){ return !(x.src==="cartera"&&x.c===k&&(x.n===metN(pc)||x.n===metN(o))); });
         metSync(); save(); if(isNew&&!metOpen[k]) toggleMet(k);
-        var pu=coinUSD(k), paid=o.c>0&&(isNew||was.c!=null)?eur(o.c,o.cur)-(was.c||0):null, net=dq-used;
-        if(Math.abs(net)>Math.max(0.02,used*0.005)) askFlow({c:k,est:paid!=null&&!used&&paid*net>0?paid:pu!=null?eur(net*pu,"USD"):null,paid:paid!=null&&!used&&paid*net>0,add:net>0,what:o.t==="g"?num(Math.abs(net),2)+" g de "+low:pl2(Math.round(Math.abs(dq)/o.g*100)/100,o.n)});
+        if(isNew){ toast((o.t==="g"?"Añadido":o.n+(o.u>1?" × "+o.u:""))+(o.c>0&&o.d?": cuenta en "+(o.d.slice(0,4)===ym().slice(0,4)?MONTHS[+o.d.slice(5,7)-1]:ymLabel(o.d.slice(0,7))):", en Cartera")); return; }
+        if(dq<-0.02) vendida(o,-dq/(pc.g*pc.u),Math.abs(dq));
       },
-      onDelete:isNew?null:function(){ state.met=state.met.filter(function(x){ return x!==pc; }); metSync(); save(); var pu=coinUSD(k);
-        askFlow({c:k,est:pu!=null?eur(-pc.g*pc.u*pu,"USD"):null,add:false,what:pc.t==="g"?num(pc.u,2)+" g de "+low:pl2(pc.u,pc.n)}); },
+      onDelete:isNew?null:function(){ state.met=state.met.filter(function(x){ return x!==pc; }); metSync(); save(); vendida(null,1,pc.g*pc.u); },
       delAsk:pc?"¿Quitar "+(pc.t==="g"?"los gramos sin detallar":pl2(pc.u,pc.n))+"?":""});
+    /* Hay menos: ¿se ha vendido? Si es que sí, la venta cuenta hoy y la compra se queda en su mes (la parte vendida pasa a ser una aportación suelta) */
     function pl2(n,name){ return n===1?name:num(n,2)+" × "+name; }
+    function vendida(o,part,gr){ var pu=coinUSD(k), un=Math.round(gr/pc.g*100)/100;
+      askFlow({c:k,est:pu!=null?eur(-gr*pu,"USD"):null,add:false,what:pc.t==="g"?num(gr,2)+" g de "+low:pl2(un,pc.n),si:function(){
+        if(!(pc.c>0)) return; var ce=eur(pc.c,pc.cur)*part;
+        if(pc.d&&!(pc.pg&&!o)) addFlow({d:pc.d,c:k,v:Math.round(ce*100)/100,n:pc.t==="g"?ASSET[k].name:pc.n,src:"manual"});
+        if(o&&o.c===pc.c){ o.c=Math.round(o.c*(1-part)*100)/100; metSync(); } }}); }
+    var pago=null, pagoTocado=false, diaTocado=!isNew||!!pre;
+    // bajo el precio: qué va a pasar con ese dinero
+    function cuenta(){
+      var c=parseNum(q("#m-c").value), cur=f.querySelector(".seg[data-cur]").dataset.cur, d=q("#m-d").value, r=read(), u=coinUSD(k), h=q("#m-h"), nw=q("#m-now"), ce=c>0?eur(c,cur):null, usada=q("#m-lw")&&!q("#m-lw").hidden&&q("#m-l").checked;
+      if(!diaTocado){   // de entrada, hoy; si hay un pago de ese mismo importe en los 2 últimos meses, su día. Lo que ya tenías sin detallar no es dinero de hoy
+        var hoy=dayKey(Date.now()), ig=ce>0&&!usada?metPago(k,ce,hoy,null,60):null; q("#m-d").value=d=usada?"":ig&&ig.x?ig.g.d:hoy; }
+      nw.hidden=!!(c>0)||r.err||u==null; if(!nw.hidden){ nw._v=eur(r.p.g*r.p.u*u,"USD"); nw.textContent="Poner el precio de ahora: "+new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR"}).format(nw._v); }
+      pago=ce>0&&isDay(d)?metPago(k,ce,d,pc):null; q("#m-pw").hidden=!pago;
+      if(pago){ q("#m-pw span").innerHTML="Es el pago a "+esc(gDesc(pago.g))+"<small>"+esc(money(eur(pago.g.amt,pago.g.ccy==="USD"?"USD":"EUR"),2,"EUR")+", "+dShort(pago.g.d))+". Dejará de contar como gasto</small>"; if(!pagoTocado) q("#m-pg").checked=pc?pc.pg===pago.g.id:pago.x; }
+      var mas=pc&&!r.err&&r.p.g*r.p.u>pc.g*pc.u+0.02&&c===pc.c;
+      h.textContent=mas?"Si has comprado más, añádelo aparte: cada compra lleva su precio y su día.":!(c>0)?"Sin lo que pagaste no se sabe la ganancia ni cuenta como inversión.":!isDay(d)?"Sin el día no cuenta como inversión de ningún mes.":"Cuenta como inversión de "+ymLabel(d.slice(0,7))+".";
+    }
     function q(s){ return f.querySelector(s); }
     function chip(t,on,fn){ var b=document.createElement("button"); b.type="button"; b.textContent=t; b.setAttribute("aria-pressed",String(on)); b.addEventListener("click",fn); return b; }
     // lo que hay escrito: {p: pieza} o {err}
@@ -2501,7 +2568,8 @@ dialog.story::backdrop{background:#0B0C10}
       if(u===null||!isFinite(u)||u<1||u!==Math.round(u)) return {err:"Escribe cuántas tienes, por ejemplo 3."};
       o.u=u; return {p:o};
     }
-    function prev(){
+    function prev(){ prev0(); cuenta(); }
+    function prev0(){
       var r=read(), pr=q("#m-prev"), u=metPrice(k); pr.textContent=""; if(r.err||tp==="g"){ pr.hidden=true; if(q("#m-lw")) q("#m-lw").hidden=true; return; }
       pr.hidden=false; var b=document.createElement("b"), s=document.createElement("span"), g=r.p.g*r.p.u;
       b.textContent=u==null?num(g,2)+" g":new Intl.NumberFormat("es-ES",{style:"currency",currency:state.cur}).format(g*u); s.textContent=(u==null?"":"a precio spot, "+num(g,2)+" g de "+fino); pr.appendChild(b); pr.appendChild(s);
@@ -2520,11 +2588,15 @@ dialog.story::backdrop{background:#0B0C10}
       q("#m-gw label").textContent=own?(k==="gold"?"Oro fino":"Plata fina")+" que lleva cada una":"Peso del lingote";
       prev();
     }
-    if(pc){ q("#m-u").value=String(pc.u); q("#m-c").value=pc.c>0?fmtIn(pc.c,2):""; q("#m-nt").value=pc.nt||"";
+    if(pc){ q("#m-u").value=String(pc.u); q("#m-c").value=pc.c>0?fmtIn(pc.c,2):""; q("#m-nt").value=pc.nt||""; q("#m-d").value=pc.d||"";
       if(pc.t==="g") q("#m-q").value=fmtIn(Math.round(pc.u*100)/100);
       if(sel.coin==="otra"||sel.bar==="otro"){ q("#m-n").value=pc.n; if(/ oz$/.test(pc.z||"")){ q('#m-gu [data-v="oz"]').click(); q("#m-g").value=fmtIn(Math.round(pc.g/OZ*1e4)/1e4); } else q("#m-g").value=fmtIn(Math.round(pc.g*1e4)/1e4); } }
     if(loose) q("#m-lw span").textContent="Ya está en mis "+qty(loose.u,2)+" g sin detallar (se resta de ahí)";
-    if(loose) q("#m-l").addEventListener("change",function(){ lt=true; });
+    if(loose) q("#m-l").addEventListener("change",function(){ lt=true; cuenta(); });
+    q("#m-d").max=dayKey(Date.now()); if(pre){ if(pre.c>0) q("#m-c").value=fmtIn(pre.c,2); if(isDay(pre.d)) q("#m-d").value=pre.d; }
+    q("#m-c").addEventListener("input",cuenta); q("#m-q").addEventListener("input",cuenta); f.querySelector(".seg[data-cur]").addEventListener("change",cuenta);
+    q("#m-d").addEventListener("change",function(){ diaTocado=true; cuenta(); }); q("#m-pg").addEventListener("change",function(){ pagoTocado=true; });
+    q("#m-now").addEventListener("click",function(){ q("#m-c").value=fmtIn(Math.round(this._v*100)/100,2); var e=f.querySelector('.seg[data-cur] [data-v="EUR"]'); if(e) e.click(); cuenta(); });
     if(q("#m-det")) q("#m-det").addEventListener("click",function(){ openMet(k); });
     var qm=qtyMoney(q("#m-q"),"g",function(){ return metPrice(k); },2);
     q(".mtp").addEventListener("change",function(){ tp=this.dataset.k; paint(); });
@@ -2937,23 +3009,34 @@ dialog.story::backdrop{background:#0B0C10}
   function fChip(k,size){ var c=FCL[k]||FCL.otro; return '<span class="gico'+(size?" "+size:"")+'" style="--c:var('+c.c+')">'+(FMARK[k]||FMARK.otro)+'</span>'; }
   function cleanFlows(list){ return (Array.isArray(list)?list:[]).filter(function(f){ return f&&isDay(f.d)&&FCL[f.c]&&isFinite(f.v)&&+f.v!==0; }).slice(-2000)
     .map(function(f){ var o={id:String(f.id||uid()).slice(0,40),d:f.d,c:f.c,v:Math.round(+f.v*100)/100,n:str(f.n,60),src:f.src==="cartera"?"cartera":"manual"}; if(isSym(f.s)) o.s=String(f.s).toUpperCase(); return o; }); }
+  function low1(n){ return n==="ETFs"?n:n.toLowerCase(); }
   function eur(v,cur){ if(v==null||!isFinite(v)) return null; if(cur!=="USD") return v; var r=rate(); return r?v/r:null; }   // a euros
-  function txFlows(m){   // compras y ventas de acciones y ETFs del extracto de Revolut en ese mes
+  function txFlows(m){   // compras y ventas de acciones y ETFs del extracto de Revolut en ese mes (o año)
     var out=[];
-    state.tx.forEach(function(t){ if((t.k!=="B"&&t.k!=="S")||t.d.slice(0,7)!==m) return;
+    state.tx.forEach(function(t){ if((t.k!=="B"&&t.k!=="S")||t.d.slice(0,m.length)!==m) return;
       var a=t.amt>0?t.amt:(t.px||0)*t.q, v=toDisp(a,t); if(v==null||!(v>0)) return;
       var p=state.pos.filter(function(x){return x.sym===t.sym})[0], k=p?p.kind:guessKind(t.sym);
       out.push({d:t.d,c:k,v:t.k==="B"?v:-v,n:(t.k==="B"?"Compra de ":"Venta de ")+(p&&p.name||t.sym),src:"revolut"}); });
     return out;
   }
-  function monthFlows(m){   // todo lo aportado o sacado en el mes, en la moneda elegida
-    var out=state.flows.filter(function(f){return f.d.slice(0,7)===m}).map(function(f){ return {d:f.d,c:f.c,v:conv(f.v,"EUR")||0,n:f.n,src:f.src,f:f}; }).concat(txFlows(m),gFlows(m));
+  // un cambio de cantidad en Cartera que ya está en la cuenta de Revolut: mismo destino, sentido e importe parecido, ±7 días.
+  // Puede ser un movimiento, los de un día o los de esos días juntos (dos retiradas y un solo cambio en Cartera).
+  function enCuenta(c,v,d){ var a=addDays(d,-7), b=addDays(d,7), dia={}, tot=0;
+    function es(x){ return Math.abs(x-v)<=Math.max(1,Math.abs(x)*0.05); }
+    return state.gastos.some(function(g){ if(g.d<a||g.d>b||gInv(g)!==c) return false; var x=eur(gInvAmt(g),g.ccy==="USD"?"USD":"EUR"); if(x==null||(x<0)!==(v<0)) return false; tot+=x; dia[g.d]=(dia[g.d]||0)+x; return es(x); })||
+      (tot!==0&&(es(tot)||Object.keys(dia).some(function(k){ return es(dia[k]); }))); }
+  function monthFlows(m){   // todo lo metido (+) o sacado (−) en el mes (o en el año, «2026»), en la moneda elegida
+    var out=state.flows.filter(function(f){ return f.d.slice(0,m.length)===m&&!(f.src==="cartera"&&enCuenta(f.c,f.v,f.d)); })
+      .map(function(f){ return {d:f.d,c:f.c,v:conv(f.v,"EUR")||0,n:f.n,src:f.src,f:f}; }).concat(txFlows(m),gFlows(m),metFlows(m));
     return out.sort(function(a,z){ return a.d<z.d?1:a.d>z.d?-1:0; });
   }
+  // lo metido y lo sacado van por separado: sacar dinero de una inversión no es «invertir en negativo», es dinero que vuelve
+  function sumFlows(fl){ var S={in:0,out:0,by:{}}; fl.forEach(function(x){ var b=S.by[x.c]=S.by[x.c]||{in:0,out:0,fl:[]}; b.fl.push(x); if(x.v>0){ S.in+=x.v; b.in+=x.v; } else { S.out-=x.v; b.out-=x.v; } }); return S; }
   function addFlow(o){ o.id="f"+uid(); state.flows.push(o); }
   // al cambiar una cantidad en Cartera: ¿es dinero nuevo de este mes (o lo has sacado)?
-  function askFlow(o){   // o: {c, est (euros, con signo, o null), what, s}
+  function askFlow(o){   // o: {c, est (euros, con signo, o null), what, s, si (qué hacer además si es que sí)}
     if(o.est!=null&&Math.abs(o.est)<1) return;
+    if(o.est!=null&&enCuenta(o.c,o.est,dayKey(Date.now()))) return;   // ya cuenta: está en el extracto de la cuenta
     var add=o.est==null?o.add:o.est>0, ml=ymLabel(ym());
     setTimeout(function(){
       var f=openSheet({title:add?"¿Es dinero que has invertido?":"¿Has sacado este dinero?",saveLabel:"Sí, contarlo",
@@ -2965,7 +3048,7 @@ dialog.story::backdrop{background:#0B0C10}
         onSave:function(fm){ var v=parseNum(fm.querySelector("#af-v").value);
           if(v===null||!isFinite(v)||v<=0) return "Escribe el importe, por ejemplo 500.";
           var rec={d:dayKey(Date.now()),c:o.c,v:(add?1:-1)*Math.round(v*100)/100,n:o.what.slice(0,60),src:"cartera"}; if(o.s) rec.s=o.s;
-          addFlow(rec); save(); }});
+          if(o.si) o.si(); addFlow(rec); save(); }});
       f.querySelector("[data-x]").textContent=add?"No, ya lo tenía":"No, es una corrección";
       if(o.est!=null) f.querySelector("#af-v").value=fmtIn(Math.round(Math.abs(o.est)*100)/100,2);
     },280);
@@ -2973,9 +3056,11 @@ dialog.story::backdrop{background:#0B0C10}
   function posEur(p,q){ var qt=quoteOf(p.sym); if(qt&&qt.price>0) return eur(qt.price*q,"USD"); if(p.avg>0) return eur(p.avg*q,p.ccy||"USD"); return null; }
   // apuntar o cambiar una aportación a mano
   function openFlow(fl){
-    if(fl&&fl.src==="cuenta"){ var gs=fl.gs.slice().sort(function(a,b){ return a.d<b.d?1:-1; }), key=gKey(gs[0].desc);
-      var f0=openSheet({title:fl.n.replace(/ \(\d+\)$/,""),body:'<p class="lead">'+'<b>'+esc(money(fl.v,2))+'</b> en '+esc(pl(gs.length,"movimiento","movimientos"))+'</p>'+
-        '<ul class="flist">'+gs.slice(0,60).map(function(g){ return '<li><div class="frow"><span class="info"><span class="n">'+esc(dShort(g.d))+'</span></span><span class="a">'+esc(money(conv(gInvAmt(g),g.ccy==="USD"?"USD":"EUR"),2))+'</span></div></li>'; }).join("")+'</ul>'+
+    if(fl&&fl.src==="met"){ openMet(fl.p.k,fl.p); return; }
+    if(fl&&fl.src==="cuenta"){ var gs=fl.gs.slice().sort(function(a,b){ return a.d<b.d?1:-1; }), key=gKey(gs[0].desc), sale=fl.v<0, name=FCL[fl.c].name, auto=INV_AUTO.test(gs[0].desc);
+      var f0=openSheet({title:auto?(sale?"Sacado de "+low1(name):fl.c==="btc"?"Redondeos y compras de bitcoin":"Compras de "+low1(name)):fl.n,
+        body:'<p class="lead">'+(sale?"Has sacado ":"Has metido ")+'<b>'+esc(money(Math.abs(fl.v),2))+'</b> en '+esc(pl(gs.length,"movimiento","movimientos"))+(sale?". Ha vuelto a tu cuenta.":".")+'</p>'+
+        '<ul class="flist">'+gs.slice(0,60).map(function(g){ return '<li><div class="frow"><span class="info"><span class="n">'+esc(dShort(g.d))+'</span></span><span class="a">'+esc(money(Math.abs(conv(gInvAmt(g),g.ccy==="USD"?"USD":"EUR")),2))+'</span></div></li>'; }).join("")+'</ul>'+
         '<button type="button" class="tlink" id="fl-noinv">No es una inversión</button>'});
       f0.querySelector("#fl-noinv").addEventListener("click",function(){ state.gInvR[key]="no"; gs.forEach(function(g){ delete g.inv; }); save(); sheet.close(); render(); });
       return; }
@@ -2986,6 +3071,7 @@ dialog.story::backdrop{background:#0B0C10}
         '<label class="fl">Día<div class="field"><input type="date" id="fl-d"></div></label></div>'+
         '<div class="seg fit" data-k="'+(out?"out":"in")+'" role="group" aria-label="Tipo"><button type="button" data-v="in" aria-pressed="'+(!out)+'">Meto dinero</button><button type="button" data-v="out" aria-pressed="'+out+'">Saco dinero</button></div>'+
         '<div class="fl"><span>Dónde</span><div class="gpick" role="radiogroup" aria-label="Dónde">'+FCLS.map(function(c){ return '<button type="button" role="radio" data-fc="'+c.k+'" aria-checked="'+(c.k===sel)+'">'+fChip(c.k,"sm")+'<span>'+esc(c.name)+'</span></button>'; }).join("")+'</div></div>'+
+        (isNew?'<button type="button" class="btn" id="fl-met" hidden><svg aria-hidden="true"><use href="#i-plus"/></svg><span></span></button>':'')+
         '<label class="fl">Nota (opcional)<div class="field"><input type="text" id="fl-n" maxlength="60" autocomplete="off" placeholder="Compra de oro…"></div></label>',
       onSave:function(fm){
         var v=parseNum(fm.querySelector("#fl-v").value), d=fm.querySelector("#fl-d").value, n=fm.querySelector("#fl-n").value.trim().slice(0,60), o=fm.querySelector(".seg[data-k]").dataset.k==="out";
@@ -2996,7 +3082,11 @@ dialog.story::backdrop{background:#0B0C10}
         gMonth=d.slice(0,7); save(); if(isNew) apuntado(o?"Retirada apuntada":"Inversión apuntada","flows",r);
       },
       onDelete:isNew?null:function(){ state.flows=state.flows.filter(function(x){return x!==rec}); save(); }});
-    f.querySelectorAll("[data-fc]").forEach(function(b){ b.addEventListener("click",function(){ sel=b.dataset.fc; f.querySelectorAll("[data-fc]").forEach(function(x){ x.setAttribute("aria-checked",String(x===b)); }); }); });
+    f.querySelectorAll("[data-fc]").forEach(function(b){ b.addEventListener("click",function(){ sel=b.dataset.fc; f.querySelectorAll("[data-fc]").forEach(function(x){ x.setAttribute("aria-checked",String(x===b)); }); metBtn(); }); });
+    // oro y plata: mejor apuntar la pieza, que entra en Cartera y cuenta sola en su mes
+    var mb=f.querySelector("#fl-met"); function metBtn(){ if(!mb) return; mb.hidden=!(METALS.indexOf(sel)>-1&&f.querySelector(".seg[data-k]").dataset.k==="in"); mb.lastChild.textContent="Elegir la moneda o el lingote"; }
+    if(mb){ f.querySelector(".seg[data-k]").addEventListener("change",metBtn);
+      mb.addEventListener("click",function(){ openMet(sel,null,{c:parseNum(f.querySelector("#fl-v").value),d:f.querySelector("#fl-d").value}); }); }
     var today=dayKey(Date.now()); f.querySelector("#fl-d").max=today;
     f.querySelector("#fl-d").value=rec?rec.d:(gMonth===ym()?today:addDays(addMonths(gMonth,1)+"-01",-1));
     if(rec){ f.querySelector("#fl-v").value=fmtIn(Math.abs(rec.v),2); f.querySelector("#fl-n").value=rec.n||""; }
@@ -3422,7 +3512,7 @@ dialog.story::backdrop{background:#0B0C10}
   function gClassify(desc,type){ return ruleFor(desc,gKey(desc))||gSuggest(desc,type); }
   /* Movimientos de la cuenta que son inversión, no gasto: los redondeos y compras de cripto (Revolut Digital Assets) van a
      bitcoin solos; cualquier otro se puede marcar en su ficha («Es una inversión»), para ese movimiento (g.inv) o para el
-     comercio (state.gInvR[clave]). «no» lo desactiva. No cuentan como gasto: suman en «Inversión y ahorro» (gFlows). */
+     comercio (state.gInvR[clave]). «no» lo desactiva. No cuentan como gasto: suman en «Inversión» (gFlows). */
   var INV_AUTO=/revolut digital assets|digital assets europe/i;
   function cleanGInvR(o){ var out={}; if(o&&typeof o==="object") Object.keys(o).forEach(function(k){ var v=o[k]; if(k.length<=60&&(v==="no"||FCL[v])) out[k]=v; }); return out; }
   /* día de un gasto: «d» es el que cuenta; si lo cambias, «d0» guarda el del extracto (el id no cambia, así que volver a importar no lo duplica).
@@ -3435,12 +3525,13 @@ dialog.story::backdrop{background:#0B0C10}
   function gInv(g){ if(g.inv==="no") return null; if(g.inv&&FCL[g.inv]) return g.inv;
     var r=state.gInvR[gKey(g.desc)]; if(r==="no") return null; if(r) return r; return INV_AUTO.test(g.desc)?"btc":null; }
   function gInvAmt(g){ return g.k==="out"?g.amt:-g.amt; }   // + metes (sale de la cuenta), − sacas (vuelve); en «excl» e «in» el importe va con su signo
-  function gFlows(m){   // por mes: un apunte por comercio y destino, con todos sus movimientos
-    var by={};
-    state.gastos.forEach(function(g){ if(g.d.slice(0,7)!==m) return; var c=gInv(g); if(!c) return; var k=gKey(g.desc)+"|"+c;
-      var x=by[k]=by[k]||{d:g.d,c:c,v:0,n:"",src:"cuenta",gs:[]}; x.v+=conv(gInvAmt(g),g.ccy==="USD"?"USD":"EUR")||0; if(g.d>x.d) x.d=g.d; x.gs.push(g); });
+  function gFlows(m){   // del mes «2026-11» (o del año «2026»): un apunte por comercio, destino y sentido (metido o sacado), con todos sus movimientos
+    var by={}, deMet=metPagos();
+    state.gastos.forEach(function(g){ if(g.d.slice(0,m.length)!==m) return; var c=gInv(g); if(!c||deMet[g.id]) return;   // el pago de una moneda ya cuenta con la moneda
+      var v=conv(gInvAmt(g),g.ccy==="USD"?"USD":"EUR")||0; if(Math.abs(v)<0.005) return; var k=gKey(g.desc)+"|"+c+(v<0?"-":"+");
+      var x=by[k]=by[k]||{d:g.d,c:c,v:0,n:"",src:"cuenta",gs:[]}; x.v+=v; if(g.d>x.d) x.d=g.d; x.gs.push(g); });
     return Object.keys(by).map(function(k){ var x=by[k], auto=INV_AUTO.test(x.gs[0].desc);
-      x.n=(auto?"Redondeos y compras de cripto":gDesc(x.gs[0]))+(x.gs.length>1?" ("+x.gs.length+")":""); return x; }).filter(function(x){ return Math.abs(x.v)>=0.005; });
+      x.n=auto?(x.v<0?"De vuelta en tu cuenta":x.c==="btc"?"Redondeos y compras":"Compras"):gDesc(x.gs[0]); return x; });
   }
   function gCat(g){ if(g.cat&&gHas(g.cat)) return g.cat; if(g.k==="excl"&&!state.gRules[gKey(g.desc)]) return "excl"; return gClassify(g.desc,g.t); }
   function gSrc(g){ if(g.cat&&gHas(g.cat)) return "manual"; if(g.k==="excl") return "auto"; return ruleFor(g.desc,gKey(g.desc))?"rule":"auto"; }
@@ -3541,7 +3632,7 @@ dialog.story::backdrop{background:#0B0C10}
   function wireReorder(grid,o){
     if(!grid||grid.dataset.reorder) return; grid.dataset.reorder="1"; o=o||{};
     var SEL=o.sel||"[data-c]", KEY=o.key||function(el){return el.dataset.c};
-    var HOLD=380, SLOP=10, timer=null, start=null, drag=null, justDragged=false, raf=0;
+    var SLOP=10, timer=null, start=null, drag=null, justDragged=false, raf=0;
     function items(){ return [].slice.call(grid.querySelectorAll(SEL)); }
     function itemOf(t){ var el=t; while(el&&el!==grid){ if(el.parentNode&&items().indexOf(el)>-1) return el; el=el.parentNode; } return null; }
     function cancelHold(){ clearTimeout(timer); timer=null; if(start&&start.b) start.b.classList.remove("holding"); start=null; }
@@ -3551,7 +3642,7 @@ dialog.story::backdrop{background:#0B0C10}
       if(o.handle&&!o.handle(ev.target,b)) return;                 // solo desde el asa (p. ej. la cabecera de la tarjeta)
       start={x:ev.clientX,y:ev.clientY,b:b};
       b.classList.add("holding");   // se encoge un poco mientras esperas: señal de que va a poder moverse
-      timer=setTimeout(function(){ begin(start.b,start.x,start.y); },HOLD);
+      timer=setTimeout(function(){ begin(start.b,start.x,start.y); },o.hold?o.hold(ev.target):380);
     });
     grid.addEventListener("pointermove",function(ev){ if(start&&!drag&&Math.hypot(ev.clientX-start.x,ev.clientY-start.y)>SLOP) cancelHold(); });
     grid.addEventListener("pointercancel",function(){ if(!drag) cancelHold(); });
@@ -3563,7 +3654,7 @@ dialog.story::backdrop{background:#0B0C10}
     function scroller(){ for(var el=grid.parentNode;el&&el.nodeType===1;el=el.parentNode){ var oy=getComputedStyle(el).overflowY;
         if((oy==="auto"||oy==="scroll")&&el.scrollHeight>el.clientHeight) return el; } return null; }
     function begin(b,x,y){
-      timer=null; b.classList.remove("holding"); if(o.onStart) o.onStart();
+      timer=null; b.classList.remove("holding"); if(o.onStart) o.onStart(b,y);
       var r=b.getBoundingClientRect(), dy=y-r.top; if(dy<0||dy>r.height) dy=r.height/2;
       drag={b:b,dx:x-r.left,dy:dy,x:x,y:y,sc:scroller()};
       b.classList.add("dragging"); grid.classList.add("reordering"); document.body.classList.add("drag-now");
@@ -3575,7 +3666,7 @@ dialog.story::backdrop{background:#0B0C10}
     function measure(){   // dónde está el elemento sin desplazar (en coordenadas de la página); solo cuando cambia el orden
       var b=drag.b; b.style.transform=""; var r=b.getBoundingClientRect(); drag.bx=r.left+window.scrollX; drag.by=r.top+window.scrollY; }
     function place(){   // deja el elemento bajo el dedo, sin volver a medir
-      drag.b.style.transform="translate3d("+(drag.x-drag.dx-(drag.bx-window.scrollX))+"px,"+(drag.y-drag.dy-(drag.by-window.scrollY))+"px,0) scale(1.03)";
+      drag.b.style.transform="translate3d("+(o.y?0:drag.x-drag.dx-(drag.bx-window.scrollX))+"px,"+(drag.y-drag.dy-(drag.by-window.scrollY))+"px,0)"+(o.y?"":" scale(1.03)");
     }
     function edge(){   // desplazamiento automático cerca de los bordes
       if(!drag) return;
@@ -3591,6 +3682,7 @@ dialog.story::backdrop{background:#0B0C10}
     function reorder(){
       // elemento bajo el dedo según su sitio en la lista (no según dónde se ve a mitad de animación)
       var g=grid.getBoundingClientRect(), px=drag.x-g.left-grid.clientLeft, py=drag.y-g.top-grid.clientTop, list=items();
+      if(o.y) px=grid.clientWidth/2;
       var t=list.filter(function(el){ return el!==drag.b&&px>=el.offsetLeft&&px<el.offsetLeft+el.offsetWidth&&py>=el.offsetTop&&py<el.offsetTop+el.offsetHeight; })[0];
       if(!t) return;
       var before=list.map(function(el){return el.getBoundingClientRect()});
@@ -3608,7 +3700,7 @@ dialog.story::backdrop{background:#0B0C10}
       if(!drag) return; var b=drag.b; drag=null; start=null;
       b.classList.remove("dragging"); grid.classList.remove("reordering"); document.body.classList.remove("drag-now"); b.style.transform="";
       justDragged=true; setTimeout(function(){ justDragged=false; },350);
-      if(o.onOrder) o.onOrder(items().map(KEY));
+      if(o.onOrder) o.onOrder(items().map(KEY),b);
     }
   }
 
@@ -3739,7 +3831,7 @@ dialog.story::backdrop{background:#0B0C10}
     $("gNext").disabled=gMonth>=cur;
     var has=state.gastos.length>0, isCur=gMonth===cur, dom=new Date().getDate(), M=gMonthData(gMonth), P=gMonthData(addMonths(gMonth,-1),isCur?dom:0);   // este mes: se compara con lo que llevabas el mismo día del mes anterior
     if(!has) $("storyBtn").hidden=true;
-    $("gEmpty").hidden=has; $("gBody").hidden=!has;
+    $("gEmpty").hidden=has; ["gMain","gCatCard","gListBox"].forEach(function(k){ $(k).hidden=!has; }); if(!has) $("gFixCard").hidden=true;
     renderMes(has?M:{out:0});
     var inc=monthIncome(gMonth), lim=gLimFor(gMonth), stS=$("mStS"), fx=has?gFixed(gMonth):[], fc=has&&isCur?gForecast(gMonth,M,fx):null;
     // escenario (arriba, sobre el fondo): con límite, lo que te queda y cuánto al día (una sola cuenta: ya sin los fijos que faltan); sin límite, lo gastado
@@ -4272,7 +4364,7 @@ dialog.story::backdrop{background:#0B0C10}
     if(a.o.ids().length){ tkvFree(); tkView(a.o,Math.min(a.i,a.o.ids().length-1),a.redraw); } else tkv.close(); });
   // copia de seguridad: las fotos van aparte del resto de datos, en «tickets» ({id: {f, t}} en base64)
   function tkAll(){ var ids=[]; state.gastos.forEach(function(g){ ids=ids.concat(tkIds(g)); }); return ids; }
-  function tkBackupRow(){ var n=tkAll().length; $("bkTkRow").hidden=!n; if(n) $("bkTkTxt").textContent="Incluir las fotos de los tickets ("+n+")"; }
+  function tkBackupRow(){ var n=tkAll().length; $("bkTkRow").hidden=!n||!!GUARDA;   /* en la APK se elige al guardar */ if(n) $("bkTkTxt").textContent="Incluir las fotos de los tickets ("+n+")"; }
   function tkExport(){
     var out={};
     return tkAll().reduce(function(p,id){ return p.then(function(){
@@ -4299,37 +4391,23 @@ dialog.story::backdrop{background:#0B0C10}
 
   // color de la barra del límite: verde → amarillo → naranja → rojo según te acercas
   function limColor(r){ return r>1?"var(--down)":r>=0.85?"var(--near)":r>=0.6?"var(--warn)":"var(--up)"; }
-  // «Tu mes»: lo que ha entrado y a dónde ha ido (gastado, invertido y libre)
+  // «Tu mes»: lo que ha entrado (también lo sacado de una inversión) y a dónde ha ido: gastado, invertido y libre
   function renderMes(M){
-    var m=gMonth, inc=monthIncome(m)||0, sp=M.out||0, fl=monthFlows(m), inv=fl.reduce(function(s,x){return s+x.v},0), free=inc-sp-inv, el=$("mSum"), base=Math.max(inc,sp+Math.max(inv,0));
-    function row(c,l,go,v,neg){ return '<button type="button" class="mt '+c+'" data-go="'+go+'"><i></i><span class="l">'+l+'</span><small>'+(inc>0&&v>0&&c!=="en"?num(v/inc*100,0)+" %":"")+'</small><b'+(neg?' class="neg"':'')+'>'+esc(money(v,0))+'</b></button>'; }
+    var m=gMonth, inc=monthIncome(m)||0, sp=M.out||0, fl=monthFlows(m), S=sumFlows(fl), inv=S.in, hay=inc+S.out, free=hay-sp-inv, el=$("mSum"), base=Math.max(hay,sp+inv);
+    function row(c,l,go,v,neg){ return '<button type="button" class="mt '+c+'" data-go="'+go+'"><i></i><span class="l">'+l+'</span><small>'+(inc>0&&v>0&&c!=="en"?num(v/hay*100,0)+" %":"")+'</small><b'+(neg?' class="neg"':'')+'>'+esc(money(v,0))+'</b></button>'; }
     var h='<div class="card-h"><h2>Tu mes</h2><span class="fsum">'+(inc>0?esc(money(inc,0)):"")+'</span></div>';
-    if(inc>0) h+='<div class="mrows">'+row("en","Ha entrado","ingresos",inc)+'</div>'+
-      '<div class="mbar" role="img" aria-label="Gastado '+esc(money(sp,0))+', invertido y ahorrado '+esc(money(Math.max(inv,0),0))+'"><i class="sp" style="width:'+(sp/base*100).toFixed(1)+'%"></i><i class="iv" style="width:'+(Math.max(inv,0)/base*100).toFixed(1)+'%"></i></div>';
-    h+='<div class="mrows">'+row("sp","Gastado","gMain",sp)+row("iv","Invertido","iSec",inv)+(inc>0?row("fr","Libre","ingresos",free,free<0):"")+'</div>';
+    if(inc>0) h+='<div class="mrows">'+row("en","Ha entrado","ingresos",inc)+(S.out>0?row("en","Sacado de inversión","iSec",S.out):"")+'</div>'+
+      '<div class="mbar" role="img" aria-label="Gastado '+esc(money(sp,0))+', invertido y ahorrado '+esc(money(inv,0))+'"><i class="sp" style="width:'+(sp/base*100).toFixed(1)+'%"></i><i class="iv" style="width:'+(inv/base*100).toFixed(1)+'%"></i></div>';
+    h+='<div class="mrows">'+row("sp","Gastado","gMain",sp)+row("iv","Invertido","iSec",inv)+(inc>0?row("fr","Libre","ingresos",free,free<0):S.out>0?row("fr","Sacado de inversión","iSec",S.out):"")+'</div>';
     if(inc>0&&free<-0.5) h+='<p class="muted">Has usado '+esc(money(-free,0))+' más de lo que ha entrado: ha salido de tus ahorros.</p>';
     if(!(inc>0)) h+='<p class="muted">Apunta lo que ha entrado en '+MONTHS[+m.slice(5)-1]+' para ver qué parte gastas e inviertes.</p><div class="cfoot"><button type="button" class="btn" id="mInc"><svg aria-hidden="true"><use href="#i-plus"/></svg>Ingreso</button></div>';
     el.innerHTML=h;
     if($("mInc")) $("mInc").addEventListener("click",function(){ incMonth=m; openApuntar("inc"); });
     el.querySelectorAll("[data-go]").forEach(function(b){ b.addEventListener("click",function(){
       if(b.dataset.go==="ingresos"){ incMonth=m; showTab("ingresos"); return; }
+      if(b.dataset.go==="iSec"&&state.iv!=="mes"){ state.iv="mes"; save(); renderFlows(fl,S); foldAll(); }   // del número del mes, a su detalle
       var t=$(b.dataset.go); if(t&&t.closest("[hidden]")) t=$("gEmpty"); if(t) t.scrollIntoView({behavior:REDUCED?"auto":"smooth",block:"start"}); }); });
-    renderFlows(fl,inv,inc);
-  }
-  // Inversión y ahorro: cada aportación, y arriba una barra con el reparto si va a más de un sitio
-  var fAll="";   // mes con la lista desplegada entera
-  function renderFlows(fl,inv){
-    var box=$("iBody"), by={}, tv=$("iTot"), N=6;
-    fl.forEach(function(x){ by[x.c]=(by[x.c]||0)+x.v; });
-    tv.textContent=fl.length?signed(inv,0):money(0,0); tv.className="hv"+(!fl.length?" dim":inv<0?" neg":"");
-    if(!fl.length){ box.innerHTML='<p class="muted">Aún nada este mes.</p>'; return; }
-    var ks=FCLS.filter(function(c){ return by[c.k]>0; }), all=fAll===gMonth||fl.length<=N+1, list=fl.slice(0,all?200:N);
-    box.innerHTML=(ks.length>1?'<div class="alloc inv" aria-hidden="true">'+ks.map(function(c){ return '<span style="flex-grow:'+by[c.k].toFixed(2)+';background:var('+c.c+')"></span>'; }).join("")+'</div>':'')+
-      '<ul class="flist">'+list.map(function(x,i){ return '<li><button type="button" class="frow" data-i="'+i+'">'+fChip(x.c)+'<span class="info"><span class="n"></span><span class="s"></span></span><span class="a'+(x.v<0?" down":"")+'">'+esc(money(x.v,2))+'</span></button></li>'; }).join("")+
-      (all?'':'<li><button type="button" class="tlink fmore">Ver las '+fl.length+'</button></li>')+'</ul>';
-    box.querySelectorAll(".frow").forEach(function(b){ var x=fl[+b.dataset.i], nm=x.n||FCL[x.c].name; b.querySelector(".n").textContent=nm;
-      b.querySelector(".s").textContent=[dShort(x.d),nm===FCL[x.c].name?"":FCL[x.c].name].filter(Boolean).join(", "); b.addEventListener("click",function(){ openFlow(x); }); });
-    var mb=box.querySelector(".fmore"); if(mb) mb.addEventListener("click",function(){ fAll=gMonth; renderFlows(fl,inv); });
+    renderFlows(fl,S);
   }
   // límite de gasto mensual: para todos los meses o solo para uno
   function openLimit(){
@@ -4520,6 +4598,92 @@ dialog.story::backdrop{background:#0B0C10}
       return '<li class="'+(x.last?"ok":late?"late":"")+'">'+gChip(c)+'<span class="info"><span class="n">'+esc(x.n)+'</span><span class="s">'+esc(when)+'</span></span><span class="a">'+esc(money(x.v,2))+'</span></li>'; }).join("");
     $("gFixNote").textContent=isCur?(pv>0?"Quedan "+money(pv,0)+" por cobrar este mes.":"Este mes ya está todo cobrado."):"";
   }
+
+  /* ---------- Inversión (sección de Mi mes) ----------
+     Tres vistas del mismo dinero, por tipo (acciones, ETFs, oro, plata, bitcoin):
+     «Total»: lo que vale, lo que costó y la ganancia. «2026»: lo metido y lo sacado cada mes. «Diciembre»: a dónde ha ido lo del mes.
+     Metido y sacado no se restan: sacar dinero de una inversión es dinero que vuelve. El efectivo es ahorro: cuenta en el mes, no en el total. */
+  var IV_CLS=["stock","etf","gold","silver","btc"], ivOpen=null, ivAll=false;   // ivOpen: tipo desplegado
+  function ivTotal(){   // por tipo: valor, lo pagado y la ganancia de lo que tiene precio de compra
+    var by={}, S={val:0,cost:0,gain:0,falta:[],hay:false};
+    book().items.forEach(function(it){ if(IV_CLS.indexOf(it.cls)<0) return; var x=by[it.cls]=by[it.cls]||{c:it.cls,val:null,cost:null,gain:null,part:false,key:it.type==="pos"?"spx":it.key}; S.hay=true;
+      if(it.val!=null) x.val=(x.val||0)+it.val; if(it.cost!=null&&it.gain!=null){ x.cost=(x.cost||0)+it.cost; x.gain=(x.gain||0)+it.gain; if(it.part<1) x.part=true; } else if(it.val==null) x.sp=true; else x.part=true; });
+    S.l=Object.keys(by).map(function(k){ return by[k]; }).sort(function(a,z){ return (z.val||0)-(a.val||0); });
+    S.l.forEach(function(x){ S.val+=x.val||0; if(x.cost!=null){ S.cost+=x.cost; S.gain+=x.gain; } if(x.part) S.falta.push(low1(FCL[x.c].name)); });
+    return S;
+  }
+  function yLista(l){ return l.length<2?l.join(""):l.slice(0,-1).join(", ")+" y "+l[l.length-1]; }
+  // abre un activo en Cartera, desplegado
+  function verActivo(k){ showTab("cartera"); if(k==="spx"){ if(openKey!=="spx") togglePanel(); } else if(METALS.indexOf(k)>-1){ if(!metOpen[k]) toggleMet(k); } else if(k==="btc"){ openCoin(k); return; }
+    var li=$("a-"+k); if(li) window.scrollBy(0,li.getBoundingClientRect().top-90); }
+  function ivRow(c,v,sub,w,d){ return '<button type="button" class="gc" data-iv="'+c+'"'+(d.exp==null?'':' aria-expanded="'+d.exp+'"')+'>'+fChip(c)+'<span class="n">'+esc(FCL[c].name)+'</span><span class="p">'+v+'</span>'+
+    '<span class="x">'+sub+'</span>'+(w==null?'':'<span class="trk"><i style="width:'+w.toFixed(1)+'%;background:var('+FCL[c].c+')"></i></span>')+'</button>'; }
+  function renderFlows(fl,S){
+    var box=$("iBody"), tv=$("iTot"), m=gMonth, vw=state.iv, y=m.slice(0,4), mn=MONTHS[+m.slice(5)-1], has=ivTotal();
+    var lab={todo:"Total",ano:y,mes:mn.charAt(0).toUpperCase()+mn.slice(1)};
+    $("iSeg").querySelectorAll("button").forEach(function(b){ b.textContent=lab[b.dataset.v]; b.setAttribute("aria-pressed",String(b.dataset.v===vw)); });
+    $("iGoal").textContent=state.iGoal>0?"Objetivo":"Poner un objetivo al mes"; $("iGoal").hidden=vw!=="mes";
+    function cifra(v){ tv.className="hv"+(v?"":" dim"); tv.textContent=money(v||0,0); }
+    if(vw==="todo"){ cifra(has.val);
+      if(!has.hay){ box.innerHTML='<p class="muted">Cuando añadas en Cartera acciones, ETFs, bitcoin, oro o plata, verás aquí lo que vale todo y lo que ganas.</p>'; return; }
+      box.innerHTML='<div class="kpis"><div class="kpi"><span class="k">Te ha costado</span><span class="v">'+(has.cost>0?esc(money(has.cost,0)):"—")+'</span></div><div class="kpi"><span class="k">Ganancia</span><span class="v">'+(has.cost>0?gainSpan(has.gain,has.gain/has.cost*100,true,true):"—")+'</span></div></div>'+
+        '<div class="gcats">'+has.l.map(function(x){ var g=x.gain!=null&&x.cost>0?x.gain/x.cost*100:null;
+          return ivRow(x.c,x.val==null?"—":esc(money(x.val,0))+(g!=null?' <small class="'+cls(g)+'">'+esc(pct(g,1))+'</small>':''),
+            x.cost!=null?"Pagaste "+esc(money(x.cost,0))+(has.val>0&&x.val?", "+esc(peso(x.val/has.val*100))+" del total":""):x.sp&&!x.part?"Sin precio ahora":"Falta lo que pagaste",has.val>0?(x.val||0)/has.l[0].val*100:0,{}); }).join("")+'</div>'+
+        (has.falta.length&&has.cost>0?'<p class="muted">Falta lo que pagaste por parte de '+esc(yLista(has.falta))+': la ganancia no lo cuenta.</p>':'');
+      box.querySelectorAll("[data-iv]").forEach(function(b){ var x=has.l.filter(function(z){ return z.c===b.dataset.iv; })[0]; b.addEventListener("click",function(){ verActivo(x.key); }); });
+      return; }
+    if(vw==="ano"){ renderAno(box,cifra,y,has); return; }
+    // el mes: por tipo, y al tocar uno, sus movimientos
+    cifra(S.in);
+    var ks=Object.keys(S.by).sort(function(a,z){ return S.by[z].in-S.by[a].in||S.by[z].out-S.by[a].out; }), mx=Math.max.apply(null,ks.map(function(k){ return S.by[k].in; }).concat([1])), h="";
+    var prev=[1,2,3].map(function(i){ return sumFlows(monthFlows(addMonths(m,-i))).in; }), med=prev.reduce(function(s,v){ return s+v; },0)/3, og=conv(state.iGoal,"EUR"), qda=has.l.map(function(x){ return x.c; }).filter(function(c){ return !S.by[c]; });
+    if(og>0){ var ya=S.in>=og-0.5; h+='<div class="igoal"><span class="trk"><i style="width:'+Math.min(100,S.in/og*100).toFixed(1)+'%"></i></span><span><b>'+esc(money(S.in,0))+'</b> de '+esc(money(og,0))+'</span><span>'+(ya?"Objetivo cumplido":"Faltan "+esc(money(og-S.in,0)))+'</span></div>'; }
+    var sal=ks.filter(function(k){ return S.by[k].out>0; }), nt=[];
+    if(sal.length) nt.push((m===ym()?"Has sacado ":"Sacaste ")+money(S.out,0)+" de "+yLista(sal.map(function(k){ return low1(FCL[k].name); }))+".");
+    if(!(og>0)&&prev.filter(function(v){ return v>0; }).length>1) nt.push("Sueles meter "+money(med,0)+" al mes.");
+    if(nt.length) h+='<p class="muted">'+esc(nt.join(" "))+'</p>';
+    h+=ks.length?'<div class="gcats">'+ks.map(function(k){ var b=S.by[k], n=b.fl.reduce(function(s,x){ return s+(x.gs?x.gs.length:1); },0), op=ivOpen===k, l=b.fl;
+      return '<div class="gcw">'+ivRow(k,b.in>0?esc(money(b.in,0)):'<small>sacado</small> '+esc(money(b.out,0)),pl(n,"movimiento","movimientos")+(b.in>0&&b.out>0?", sacado "+esc(money(b.out,0)):""),b.in/mx*100,{exp:op})+
+        (op?'<ul class="gcl">'+l.slice(0,ivAll?l.length:6).map(function(x,i){ return '<li><button type="button" data-fi="'+i+'"><span class="info"><span class="n"></span><span class="s">'+esc(x.gs&&x.gs.length>1?String(x.gs.length)+" movimientos":dShort(x.d))+'</span></span><span class="a">'+esc((x.v<0?"−":"+")+money(Math.abs(x.v),2))+'</span></button></li>'; }).join("")+
+          (!ivAll&&l.length>6?'<li><button type="button" class="more" data-more>Ver los '+l.length+' movimientos</button></li>':'')+'</ul>':'')+'</div>'; }).join("")+'</div>'
+      :'<p class="muted">'+(m===ym()?"Aún no has metido nada este mes.":"No metiste nada ese mes.")+'</p>';
+    if(ks.length&&qda.length) h+='<p class="muted">Nada en '+esc(yLista(qda.map(function(c){ return low1(FCL[c].name); })))+'.</p>';
+    box.innerHTML=h;
+    box.querySelectorAll(".gcw").forEach(function(w){ var k=w.querySelector(".gc").dataset.iv, l=S.by[k].fl;
+      w.querySelector(".gc").addEventListener("click",function(){ ivOpen=ivOpen===k?null:k; ivAll=false; renderFlows(fl,S); foldAll(); });
+      var mb=w.querySelector("[data-more]"); if(mb) mb.addEventListener("click",function(){ ivAll=true; renderFlows(fl,S); });
+      w.querySelectorAll("[data-fi]").forEach(function(b){ var x=l[+b.dataset.fi]; b.querySelector(".n").textContent=x.n||FCL[x.c].name; b.addEventListener("click",function(){ openFlow(x); }); }); });
+  }
+  // el año, mes a mes: hacia arriba lo metido y hacia abajo lo sacado; tocar un mes lo abre
+  function renderAno(box,cifra,y,has){
+    var act=ym(), ms=[], tot={in:0,out:0,by:{}}, i;
+    for(i=1;i<=12;i++){ var mm=y+"-"+String(i).padStart(2,"0"), s=mm>act?null:sumFlows(monthFlows(mm)); ms.push({m:mm,s:s}); if(!s) continue; tot.in+=s.in; tot.out+=s.out;
+      Object.keys(s.by).forEach(function(k){ var b=tot.by[k]=tot.by[k]||{in:0,out:0}; b.in+=s.by[k].in; b.out+=s.by[k].out; }); }
+    cifra(tot.in);
+    if(!(tot.in>0||tot.out>0)){ box.innerHTML='<p class="muted">Nada apuntado en '+y+'.</p>'; return; }
+    var up=Math.max.apply(null,ms.map(function(x){ return x.s?x.s.in:0; })), dn=Math.max.apply(null,ms.map(function(x){ return x.s?x.s.out:0; })), T=up+dn, H=112, hu=Math.round(H*up/T), hd=dn>0?Math.max(6,H-hu):0;
+    var con=ms.filter(function(x){ return x.s&&(x.s.in>0||x.s.out>0); }), pri=ms.indexOf(con[0]), n=ms.filter(function(x,j){ return x.s&&j>=pri; }).length;
+    box.innerHTML=(tot.out>0?'<div class="keyrow"><span><i style="background:var(--save)"></i>Metido</span><span><i style="background:var(--free)"></i>Sacado</span></div>':'')+
+      '<div class="iyear" style="--hu:'+hu+'px;--hd:'+hd+'px">'+ms.map(function(x){ var nm=MONTHS[+x.m.slice(5)-1], s=x.s;
+        return '<button type="button" data-ym="'+x.m+'"'+(s?'':' disabled')+(x.m===gMonth?' aria-current="true"':'')+' aria-label="'+esc(nm+(s?": metido "+money(s.in,0)+(s.out>0?", sacado "+money(s.out,0):""):""))+'"><span class="u"><i style="height:'+(s&&s.in>0?Math.max(2,s.in/up*hu).toFixed(1):0)+'px"></i></span><span class="d"><i style="height:'+(s&&s.out>0?Math.max(2,s.out/dn*hd).toFixed(1):0)+'px"></i></span><small>'+nm.charAt(0).toUpperCase()+'</small></button>'; }).join("")+'</div>'+
+      '<p class="muted">De media, '+esc(money(tot.in/n,0))+' al mes'+(tot.out>0?'. Has sacado '+esc(money(tot.out,0)):'')+'.</p>'+
+      '<div class="gcats">'+Object.keys(tot.by).sort(function(a,z){ return tot.by[z].in-tot.by[a].in||tot.by[z].out-tot.by[a].out; }).map(function(k,j,l){ var b=tot.by[k];
+        return '<div class="gc st">'+fChip(k)+'<span class="n">'+esc(FCL[k].name)+'</span><span class="p">'+(b.in>0?esc(money(b.in,0)):'<small>sacado</small> '+esc(money(b.out,0)))+'</span>'+(b.in>0&&b.out>0?'<span class="x">Sacado '+esc(money(b.out,0))+'</span>':'')+
+          '<span class="trk"><i style="width:'+(b.in/Math.max(1,tot.by[l[0]].in)*100).toFixed(1)+'%;background:var('+FCL[k].c+')"></i></span></div>'; }).join("")+'</div>';
+    box.querySelectorAll("[data-ym]").forEach(function(b){ b.addEventListener("click",function(){ gMonth=b.dataset.ym; state.iv="mes"; ivOpen=null; save(); renderGastos(); }); });
+  }
+  $("iSeg").querySelectorAll("button").forEach(function(b){ b.addEventListener("click",function(){ if(state.iv===b.dataset.v) return; state.iv=b.dataset.v; ivOpen=null; save(); renderGastos(); }); });
+  $("iAdd").addEventListener("click",function(){ openApuntar("inv"); });
+  $("iGoal").addEventListener("click",function(){
+    var med=[1,2,3].reduce(function(s,i){ return s+sumFlows(monthFlows(addMonths(ym(),-i))).in/3; },0);
+    var f=openSheet({title:"Objetivo de inversión",saveLabel:"Guardar",
+      body:'<div class="fl"><label for="ig-v">Cuánto quieres meter cada mes</label><div class="field"><input id="ig-v" inputmode="decimal" autocomplete="off" placeholder="200"><span class="unit">€</span></div>'+
+        (med>0?'<span class="hint2">En los 3 últimos meses has metido '+esc(money(med,0))+' de media.</span>':'')+'</div>'+(state.iGoal>0?'<button type="button" class="tlink" id="ig-del">Quitar el objetivo</button>':''),
+      onSave:function(fm){ var v=parseNum(fm.querySelector("#ig-v").value); if(v===null||!isFinite(v)||v<=0) return "Escribe el importe, por ejemplo 200."; state.iGoal=Math.round(v*100)/100; save(); }});
+    if(state.iGoal>0){ f.querySelector("#ig-v").value=fmtIn(state.iGoal,2); f.querySelector("#ig-del").addEventListener("click",function(){ state.iGoal=0; save(); sheet.close(); render(); }); }
+    setTimeout(function(){ f.querySelector("#ig-v").focus(); },60);
+  });
   /* ---------- render: Ingresos ---------- */
   function monthIncome(k){ var s=0, ok=true; state.income.forEach(function(e){ if(e.month!==k) return; var v=conv(e.amount,e.cur); if(v==null) ok=false; else s+=v; }); return ok?s:null; }
   var iSortPaint=sortChips($("iSort"),state.iSort,function(m){ state.iSort=m; save(); renderIngresos(); });
@@ -4697,20 +4861,30 @@ dialog.story::backdrop{background:#0B0C10}
   /* ---------- tarjetas plegables ----------
      Cada tarjeta con título se puede minimizar tocando el título o la flecha; se recuerda en state.fold.
      Las tarjetas que se repintan llevan su .card-h; a las fijas (con un <h2> al principio) se les crea al vuelo. */
-  // orden de las tarjetas de Mi mes (Tu mes, Inversión y ahorro, Gastos): se cambia manteniendo pulsada su cabecera
-  var MKEYS=["mes","inv","gastos"];
-  function applyMOrder(){ var box=$("mCards"), o=(state.mOrder||[]).filter(function(k){return MKEYS.indexOf(k)>-1});
-    MKEYS.forEach(function(k){ if(o.indexOf(k)<0) o.push(k); });
-    o.forEach(function(k){ var el=box.querySelector(':scope>[data-m="'+k+'"]'); if(el) box.appendChild(el); }); }
-  function wireMCards(){
-    var box=$("mCards");
-    wireReorder(box,{sel:":scope>[data-m]",key:function(el){return el.dataset.m},
-      handle:function(t,item){ if(!t.closest) return false;
-        if(t.closest(".card-h")) return true;                                     // la cabecera, siempre
-        return !t.closest("button,a,input,select,textarea,label,summary,li,.gc,.rit"); },   // y el resto de la tarjeta, salvo botones y filas
-      onStart:function(){ box.classList.add("compact"); },
-      onOrder:function(keys){ box.classList.remove("compact"); state.mOrder=keys; save(); }});
-  }
+  /* Orden de las secciones de cada pestaña: se cambia manteniendo pulsada una sección y arrastrándola. Mientras se arrastra solo
+     se ven los títulos (.compact), para que quepan todas. En Cartera lo que se ordena son los activos (buildRows). */
+  var SECS={ gastos:["mes","inv","gastos","cats","fijos","lista"], ingresos:["incCard","incHist"],
+    analisis:["cBench","cHist","cmpCard","cDist","cTarget","cMovers","cSect","cXray","cDivs","cReal"] };
+  function cleanSOrder(t,l){ return (Array.isArray(l)?l:[]).filter(function(k,i,a){ return SECS[t].indexOf(k)>-1&&a.indexOf(k)===i; }); }
+  function secOrder(t){   // el orden elegido; una sección nueva entra detrás de la que tiene delante por defecto
+    var def=SECS[t], o=cleanSOrder(t,t==="gastos"?state.mOrder:state.sOrder[t]);
+    def.forEach(function(k,i){ if(o.indexOf(k)<0) o.splice(i?o.indexOf(def[i-1])+1:0,0,k); }); return o; }
+  function applySecs(){ document.querySelectorAll(".secs").forEach(function(box){
+    secOrder(box.dataset.secs).forEach(function(k){ var el=box.querySelector(':scope>[data-m="'+k+'"]'); if(el) box.appendChild(el); }); }); }
+  function wireSecs(){ document.querySelectorAll(".secs").forEach(function(box){
+    wireReorder(box,{y:true,sel:":scope>[data-m]",key:function(el){return el.dataset.m},
+      handle:function(t){ return !!t.closest&&(!!t.closest(".card-h")||!t.closest("input,select,textarea,label,summary")&&!(t.closest("svg")&&!t.closest("button"))); },   // en cualquier parte, menos donde se escribe y en los gráficos
+      hold:function(t){ return t.closest&&t.closest(".card-h")?380:520; },
+      onStart:function(b,y){   // solo títulos, con la que se mueve debajo del dedo
+        box.classList.add("compact"); box.style.paddingBottom="80vh";
+        var r=b.getBoundingClientRect(); window.scrollBy(0,r.top+r.height/2-y); r=b.getBoundingClientRect(); var f=y-(r.top+r.height/2); if(f>1) box.style.paddingTop=f+"px"; },
+      onOrder:function(keys,b){ box.classList.remove("compact"); box.style.paddingBottom=box.style.paddingTop="";
+        if(box.dataset.secs==="gastos") state.mOrder=keys; else state.sOrder[box.dataset.secs]=keys; save();
+        window.scrollBy(0,b.getBoundingClientRect().top-100); }});
+  }); }
+  // una sola vez: que se pueden mover no se ve
+  function tipMover(){ if(!NATIVE||!hayDatos()||get(TIP_LS)) return; put(TIP_LS,1); toast("Mantén pulsada una sección y arrástrala para cambiarla de sitio."); }
+  var TIP_LS="jxxvault.tip.mover";
   function foldAll(){
     document.querySelectorAll("main.tab .card, main.tab .foldbox").forEach(function(c){
       var hd=c.querySelector(":scope > .card-h");
@@ -4844,14 +5018,16 @@ dialog.story::backdrop{background:#0B0C10}
   function shortDay(ms){ var d=new Date(ms), n=new Date();
     return d.toDateString()===n.toDateString()?"Hoy":d.toLocaleDateString("es-ES",d.getFullYear()===n.getFullYear()?{day:"numeric",month:"short"}:{day:"numeric",month:"short",year:"numeric"}); }
   // la copia está pendiente si nunca se ha hecho o tiene más de 30 días (y ya hay algo que guardar)
-  function bkOld(){ return !state.bkAt||Date.now()-state.bkAt>30*864e5; }
+  function bkOld(){ return !state.bkAt||Date.now()-state.bkAt>30*864e5||bkMal(); }
   function bkDue(){ return bkOld()&&hayDatos(); }
   function renderSettings(){
     renderSources(); renderAccount(); tkBackupRow();
     var old=bkOld();
-    $("bkLast").textContent=state.bkAt?shortDay(state.bkAt):"Nunca"; $("exportBtn").classList.toggle("warn",old);
-    $("cAutoRow").hidden=!NATIVE; $("cAuto").checked=state.cAuto;
-    $("cAutoS").textContent=!state.cAuto?"Desactivada":copiaErr?"Este móvil no deja guardar en Documentos":(state.cAt?shortDay(state.cAt)+", en ":"Cada día, en ")+"Documentos/Jxxvault, sin fotos";
+    var bt=state.bkTo; $("bkLast").textContent=state.bkAt?shortDay(state.bkAt):"Nunca"; $("exportBtn").classList.toggle("warn",old);
+    $("bkL").textContent=NATIVE?"Guardar una copia":"Descargar una copia";
+    $("bkS").textContent=!NATIVE?"Cifrada con tu contraseña":!bt?"En Drive, por si pierdes el móvil":bkMal()?"No se ha podido actualizar"+(bt.n?" en "+bt.n:"")+". Guárdala otra vez":"Se actualiza sola"+(bt.n==="este móvil"?", pero está en este móvil":bt.n?" en "+bt.n:"");
+    $("cAutoRow").hidden=$("bkHow").hidden=!NATIVE; $("cAuto").checked=state.cAuto;
+    $("cAutoS").textContent=!state.cAuto?"Desactivada":copiaErr?"Este móvil no deja guardar en Documentos":(state.cAt?shortDay(state.cAt)+", en ":"Cada día, en ")+"Documentos/Jxxvault";
     $("undoImp").hidden=!antes; $("undoVal").textContent=antes?shortDay(antes.at):"";
     $("gImpVal").textContent=state.gImp?shortDay(state.gImp.at):"Sin importar";
     $("lockAfterVal").textContent=LOCK_OPTS.filter(function(o){ return o.v===state.lockAfter; })[0].n;
@@ -4880,7 +5056,7 @@ dialog.story::backdrop{background:#0B0C10}
     return LN.cancel({notifications:[{id:1},{id:2}]}).catch(function(){}).then(function(){
       var list=[];
       if(state.nBk){ var at=at10((state.bkAt||Date.now())+(state.bkAt?30:1)*864e5); if(at.getTime()<Date.now()+60000) at=at10(Date.now()+864e5);
-        list.push({id:1,title:"Copia de seguridad",body:state.bkAt?"Hace un mes de tu última copia. Haz una y guárdala en Drive.":"Aún no tienes copia de seguridad. Haz una y guárdala en Drive.",schedule:{at:at,allowWhileIdle:true}}); }
+        list.push({id:1,title:"Copia de seguridad",body:state.bkAt?"Hace un mes de tu última copia. Guarda una en Drive.":"Aún no tienes copia de seguridad. Haz una y guárdala en Drive.",schedule:{at:at,allowWhileIdle:true}}); }
       if(state.nExt) list.push({id:2,title:"Mes nuevo",body:"Importa el extracto de Revolut para cerrar el mes pasado.",schedule:{on:{day:1,hour:10,minute:0},allowWhileIdle:true}});
       return list.length?LN.schedule({notifications:list}):null; }).catch(function(){});
   }
@@ -4929,11 +5105,11 @@ dialog.story::backdrop{background:#0B0C10}
     out.push({c:"#3BC48C",k:"Los días",h:'<p class="st-huge">'+quiet+'<small>'+(quiet===1?"día sin gastar":"días sin gastar")+'</small></p><div class="st-days">'+dots+'</div>'+
       (t[top]>0?'<p class="st-s">El día que más: '+esc(dayName(m+"-"+String(top).padStart(2,"0")).toLowerCase())+', '+esc(money(t[top],0))+'</p>':'')});
     // 6 · tu dinero
-    var inc=monthIncome(m)||0, inv=monthFlows(m).reduce(function(s,x){ return s+x.v; },0), free=inc-M.out-inv;
-    if(inc>0){ var kept=Math.max(inv,0)+Math.max(free,0), base=Math.max(inc,M.out+Math.max(inv,0));
+    var inc=monthIncome(m)||0, S=sumFlows(monthFlows(m)), inv=S.in, free=inc+S.out-M.out-inv;
+    if(inc>0){ var kept=Math.max(inc-M.out,0), base=Math.max(inc+S.out,M.out+inv);
       out.push({c:"#EBE7DC",k:"De lo que entró",h:'<p class="st-huge">'+num(Math.min(kept/inc*100,100),0)+' %<small>lo sigues teniendo</small></p>'+
-        '<div class="mbar"><i class="sp" style="width:'+(M.out/base*100).toFixed(1)+'%"></i><i class="iv" style="width:'+(Math.max(inv,0)/base*100).toFixed(1)+'%"></i></div>'+
-        '<ul class="st-dl"><li><i class="sp"></i>Gastado<b>'+esc(money(M.out,0))+'</b></li><li><i class="iv"></i>Invertido<b>'+esc(money(inv,0))+'</b></li><li><i class="fr"></i>Libre<b>'+esc(money(free,0))+'</b></li></ul>'}); }
+        '<div class="mbar"><i class="sp" style="width:'+(M.out/base*100).toFixed(1)+'%"></i><i class="iv" style="width:'+(inv/base*100).toFixed(1)+'%"></i></div>'+
+        '<ul class="st-dl"><li><i class="sp"></i>Gastado<b>'+esc(money(M.out,0))+'</b></li><li><i class="iv"></i>Invertido<b>'+esc(money(inv,0))+'</b></li>'+(S.out>0?'<li><i class="fr"></i>Sacado de inversión<b>'+esc(money(S.out,0))+'</b></li>':'')+'<li><i class="fr"></i>Libre<b>'+esc(money(free,0))+'</b></li></ul>'}); }
     // 7 · cómo acaba
     var lim=gLimFor(m), left=lim-M.out, fcs=isCur?gForecast(m,M,gFixed(m)):null, fr=fcs?left-fcs.pend:0;   // la misma cuenta que arriba en Mi mes: sin los fijos que faltan
     out.push({c:lim&&left<0?"#FF7A85":"#E3BC4D",k:isCur?"Lo que queda":"Cómo acabó",h:(lim?
@@ -5079,17 +5255,49 @@ dialog.story::backdrop{background:#0B0C10}
         .then(function(u8){ return JSON.parse(new TextDecoder().decode(u8)); })
         .catch(function(){ throw new Error("dañada"); }); });
   }
+  /* Copia fuera del móvil. En la web se descarga. En la APK se elige dónde con el selector de Android (Drive, una carpeta…):
+     CapturaPlugin.guardar() escribe el archivo y dice si se ha guardado de verdad y dónde. Si se quiere, ese mismo archivo se
+     actualiza solo (copiaFuera(), con el permiso que Android guarda para él). También se puede enviar por «Compartir». */
+  var GUARDA=plugin("Captura")&&plugin("Filesystem")?plugin("Captura"):null;
+  function copiaHecha(){ state.bkAt=Date.now(); save(); render(); notifSync(); }
+  function copiaTexto(tk){ var o={data:stateData()}; return (tk?tkExport().then(function(t){ o.tickets=t; }):Promise.resolve()).then(function(){ return backupSeal(o); }).then(function(x){ return JSON.stringify(x); }); }
+  function copiaTmp(txt){ return plugin("Filesystem").writeFile({path:"copia-tmp.json",data:txt,directory:"CACHE",encoding:"utf8"}).then(function(r){ return r.uri; }); }
+  function tmpFuera(){ plugin("Filesystem").deleteFile({path:"copia-tmp.json",directory:"CACHE"}).catch(function(){}); }
+  function noFue(e){ return /cancel/i.test(String(e&&(e.message||e))); }
+  function copiaGuardar(tk,fija){
+    backupMsg(tk?"Preparando la copia con las fotos…":"Preparando la copia…"); extAt=Date.now();
+    return copiaTexto(tk).then(copiaTmp).then(function(uri){ extAt=Date.now(); return GUARDA.guardar({uri:uri,name:"jxxvault-copia"+(fija?"":"-"+dayKey(Date.now()))+".json",fija:fija}); }).then(function(r){
+      extAt=Date.now(); var n=String(r&&r.donde||""), local=n==="este móvil", sola=fija&&r.fija; if(sola) state.bkTo={u:r.uri,n:n,at:Date.now(),tk:tk,err:false}; copiaHecha();
+      backupMsg("Copia guardada"+(n?" en "+n:"")+"."+(sola?" Se actualizará sola.":"")+(local?" Si pierdes el móvil, se pierde con él: guarda otra en Drive.":""));
+    }).catch(function(e){ extAt=Date.now(); backupMsg(noFue(e)?"No se ha guardado ninguna copia.":"No se ha podido guardar ahí. Prueba en otro sitio."); }).then(tmpFuera);
+  }
+  function copiaEnviar(tk){
+    backupMsg("Preparando la copia…");
+    return copiaTexto(tk).then(function(t){ return saveFile("jxxvault-"+dayKey(Date.now())+".json",t,"application/json"); }).then(function(how){ copiaHecha(); backupMsg(how==="shared"?"Copia enviada.":"Copia descargada. Para importarla te pedirá tu contraseña."); })
+      .catch(function(e){ if(!noFue(e)){ backupMsg("No se pudo preparar la copia. Inténtalo otra vez."); return; }   // Android no siempre sabe decir si se envió
+        $("backupMsg").hidden=true; openChoice("¿Has enviado la copia?",[{v:1,n:"Sí"},{v:0,n:"No"}],null,function(v){ if(v) copiaHecha(); backupMsg(v?"Copia enviada.":"No se ha enviado ninguna copia."); }); });
+  }
   $("exportBtn").addEventListener("click",function(){
-    var payload={data:stateData()}, withTk=!$("bkTkRow").hidden&&$("bkTk").checked;
-    backupMsg(withTk?"Preparando la copia con las fotos…":"Preparando la copia…");
-    (withTk?tkExport().then(function(t){ payload.tickets=t; }):Promise.resolve()).then(function(){ return backupSeal(payload); })
-      .then(function(o){ return saveFile("jxxvault-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(o),"application/json"); }).then(function(how){
-      state.bkAt=Date.now(); save(); render(); notifSync();
-      backupMsg((how==="shared"?"Copia cifrada lista.":"Copia cifrada descargada.")+" Para importarla te pedirá tu contraseña.");
-    }).catch(function(e){ backupMsg(/cancel/i.test(String(e&&(e.message||e)))?"No se ha guardado la copia.":"No se pudo preparar la copia. Inténtalo otra vez."); });
+    if(!GUARDA){ copiaEnviar(!$("bkTkRow").hidden&&$("bkTk").checked); return; }
+    var n=tkAll().length, bt=state.bkTo, f=openSheet({title:"Guardar una copia",saveLabel:"Elegir dónde",
+      body:'<p class="lead">Un archivo cifrado con todos tus datos, por si pierdes o cambias de móvil. Solo se abre con tu contraseña.</p>'+
+        (bt?'<p class="muted">Ya tienes una que se actualiza sola'+(bt.n?' en '+esc(bt.n):'')+'. <button type="button" class="tlink" id="bk-no">Dejar de actualizarla</button></p>':'')+
+        '<label class="inline gremember"><input type="checkbox" id="bk-fija"'+(bt&&!bkMal()?'':' checked')+'> <span>Actualizarla sola<small>Al abrir la app, una vez al día</small></span></label>'+
+        (n?'<label class="inline gremember"><input type="checkbox" id="bk-tk"> <span>Con las fotos de los tickets ('+n+')<small>Pesa más: se actualiza una vez por semana</small></span></label>':'')+
+        '<button type="button" class="tlink" id="bk-env">Enviarla por WhatsApp o correo</button>',
+      onSave:function(fm){ var tk=!!n&&fm.querySelector("#bk-tk").checked, fija=fm.querySelector("#bk-fija").checked; setTimeout(function(){ copiaGuardar(tk,fija); },0); }});
+    if(bt) f.querySelector("#bk-no").addEventListener("click",function(){ state.bkTo=null; save(); sheet.close(); render(); backupMsg("Ya no se actualiza sola. El archivo sigue donde estaba."); });
+    f.querySelector("#bk-env").addEventListener("click",function(){ var tk=!!n&&f.querySelector("#bk-tk").checked; sheet.close(); copiaEnviar(tk); });
   });
+  function bkMal(){ var t=state.bkTo; return !!(t&&t.err&&Date.now()-t.at>3*864e5); }   // un día sin conexión no es un problema; tres, sí
+  // el archivo que se eligió, al día: una vez al día (con fotos, a la semana)
+  function copiaFuera(){
+    var t=state.bkTo; if(!GUARDA||!started||!t||!hayDatos()||Date.now()-t.at<(t.tk?7*864e5:20*3600000)) return Promise.resolve(false);
+    return copiaTexto(t.tk).then(copiaTmp).then(function(uri){ return GUARDA.reescribir({uri:uri,destino:t.u}); }).then(function(){ if(state.bkTo!==t) return true; t.at=Date.now(); t.err=false; copiaHecha(); return true; })
+      .catch(function(){ if(state.bkTo===t&&!t.err){ t.err=true; save(); render(); } return false; }).then(function(ok){ tmpFuera(); return ok; });
+  }
   /* Copia automática (solo APK): una al día, al entrar, en Documentos/Jxxvault. Es la misma copia cifrada, sin fotos. Sigue
-     ahí aunque se desinstale la app; se guardan las 3 últimas y la última de cada mes. No sirve si se pierde el móvil: para eso está «Exportar copia». */
+     ahí aunque se desinstale la app; se guardan las 3 últimas y la última de cada mes. No sirve si se pierde el móvil: para eso está la copia fuera del móvil (copiaFuera()). */
   var C_DIR="Jxxvault", copiaErr=false;
   function copiaAuto(ya){
     var FS=plugin("Filesystem"); if(!FS||!started||!state.cAuto||!hayDatos()) return Promise.resolve(false);
@@ -5136,9 +5344,9 @@ dialog.story::backdrop{background:#0B0C10}
       antes=null; return idbReq("readwrite",function(st){ return st.delete("antes"); }).then(tkLimpia); }).catch(function(){ antes=null; });
   }
   function ponDatos(d,tickets){
-    var priv=state.priv||!hayDatos(), auto=state.auto, inbox=state.inbox;
-    state.q={spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}; state.fiatCur="EUR"; state.aOrder=[]; state.days={}; state.pos=[]; state.tx=[]; state.cost={}; state.met=[]; state.imp=null; state.gastos=[]; state.gRules={}; state.gInvR={}; state.gNext={}; state.gImp=null; state.gCats=[]; state.banks=[]; state.gBud={}; state.target={}; state.gLim=0; state.gLimM={}; state.flows=[]; state.fold={};
-    stocks={}; metaTried={}; applySaved(d); state.priv=priv; if(auto.on){ state.auto=auto; state.inbox=inbox; }
+    var priv=state.priv||!hayDatos(), auto=state.auto, inbox=state.inbox, bkTo=state.bkTo;
+    state.q={spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}; state.fiatCur="EUR"; state.aOrder=[]; state.days={}; state.pos=[]; state.tx=[]; state.cost={}; state.met=[]; state.imp=null; state.gastos=[]; state.gRules={}; state.gInvR={}; state.gNext={}; state.gImp=null; state.gCats=[]; state.banks=[]; state.gBud={}; state.target={}; state.gLim=0; state.gLimM={}; state.flows=[]; state.fold={}; state.iGoal=0;
+    stocks={}; metaTried={}; applySaved(d); state.priv=priv; state.bkTo=bkTo; if(auto.on){ state.auto=auto; state.inbox=inbox; }
     if(themeOk(state.theme)) put(TH_LS,state.theme); themeApply(); save(); lastVals={}; render(); loadStocks(); loadEU();
     return tkImport(tickets).then(function(nt){ return save().then(function(){ render(); renderSettings(); return nt; }); });
   }
@@ -5286,7 +5494,7 @@ dialog.story::backdrop{background:#0B0C10}
     if(themeOk(state.theme)) put(TH_LS,state.theme); else state.theme=themeKey();
     themeApply();
     state.priv=hayDatos(); gMonth=ym();            // siempre se abre en Mi mes, en el mes actual y con los importes ocultos (recién creada no hay nada que ocultar)
-    buildRows(); applyMOrder(); wireMCards(); showTab("gastos"); render(); renderAccount(); if(market) liveStatus(); load(); schedule(); tkCleanTmp(); notifSync(); pideAntes(); setTimeout(autoStart,700); setTimeout(copiaAuto,6000);
+    buildRows(); applySecs(); wireSecs(); showTab("gastos"); render(); renderAccount(); if(market) liveStatus(); load(); schedule(); tkCleanTmp(); notifSync(); pideAntes(); setTimeout(autoStart,700); setTimeout(function(){ copiaAuto().then(copiaFuera); },6000); setTimeout(tipMover,2500);
   }
   function acctMsg(t){ var i=$("acctInfo"); i.textContent=t||""; i.hidden=!t; }
   function renderAccount(){

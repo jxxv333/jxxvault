@@ -28,11 +28,11 @@
     out.push({c:"#3BC48C",k:"Los días",h:'<p class="st-huge">'+quiet+'<small>'+(quiet===1?"día sin gastar":"días sin gastar")+'</small></p><div class="st-days">'+dots+'</div>'+
       (t[top]>0?'<p class="st-s">El día que más: '+esc(dayName(m+"-"+String(top).padStart(2,"0")).toLowerCase())+', '+esc(money(t[top],0))+'</p>':'')});
     // 6 · tu dinero
-    var inc=monthIncome(m)||0, inv=monthFlows(m).reduce(function(s,x){ return s+x.v; },0), free=inc-M.out-inv;
-    if(inc>0){ var kept=Math.max(inv,0)+Math.max(free,0), base=Math.max(inc,M.out+Math.max(inv,0));
+    var inc=monthIncome(m)||0, S=sumFlows(monthFlows(m)), inv=S.in, free=inc+S.out-M.out-inv;
+    if(inc>0){ var kept=Math.max(inc-M.out,0), base=Math.max(inc+S.out,M.out+inv);
       out.push({c:"#EBE7DC",k:"De lo que entró",h:'<p class="st-huge">'+num(Math.min(kept/inc*100,100),0)+' %<small>lo sigues teniendo</small></p>'+
-        '<div class="mbar"><i class="sp" style="width:'+(M.out/base*100).toFixed(1)+'%"></i><i class="iv" style="width:'+(Math.max(inv,0)/base*100).toFixed(1)+'%"></i></div>'+
-        '<ul class="st-dl"><li><i class="sp"></i>Gastado<b>'+esc(money(M.out,0))+'</b></li><li><i class="iv"></i>Invertido<b>'+esc(money(inv,0))+'</b></li><li><i class="fr"></i>Libre<b>'+esc(money(free,0))+'</b></li></ul>'}); }
+        '<div class="mbar"><i class="sp" style="width:'+(M.out/base*100).toFixed(1)+'%"></i><i class="iv" style="width:'+(inv/base*100).toFixed(1)+'%"></i></div>'+
+        '<ul class="st-dl"><li><i class="sp"></i>Gastado<b>'+esc(money(M.out,0))+'</b></li><li><i class="iv"></i>Invertido<b>'+esc(money(inv,0))+'</b></li>'+(S.out>0?'<li><i class="fr"></i>Sacado de inversión<b>'+esc(money(S.out,0))+'</b></li>':'')+'<li><i class="fr"></i>Libre<b>'+esc(money(free,0))+'</b></li></ul>'}); }
     // 7 · cómo acaba
     var lim=gLimFor(m), left=lim-M.out, fcs=isCur?gForecast(m,M,gFixed(m)):null, fr=fcs?left-fcs.pend:0;   // la misma cuenta que arriba en Mi mes: sin los fijos que faltan
     out.push({c:lim&&left<0?"#FF7A85":"#E3BC4D",k:isCur?"Lo que queda":"Cómo acabó",h:(lim?

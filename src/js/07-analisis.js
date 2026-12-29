@@ -147,23 +147,34 @@
   function fChip(k,size){ var c=FCL[k]||FCL.otro; return '<span class="gico'+(size?" "+size:"")+'" style="--c:var('+c.c+')">'+(FMARK[k]||FMARK.otro)+'</span>'; }
   function cleanFlows(list){ return (Array.isArray(list)?list:[]).filter(function(f){ return f&&isDay(f.d)&&FCL[f.c]&&isFinite(f.v)&&+f.v!==0; }).slice(-2000)
     .map(function(f){ var o={id:String(f.id||uid()).slice(0,40),d:f.d,c:f.c,v:Math.round(+f.v*100)/100,n:str(f.n,60),src:f.src==="cartera"?"cartera":"manual"}; if(isSym(f.s)) o.s=String(f.s).toUpperCase(); return o; }); }
+  function low1(n){ return n==="ETFs"?n:n.toLowerCase(); }
   function eur(v,cur){ if(v==null||!isFinite(v)) return null; if(cur!=="USD") return v; var r=rate(); return r?v/r:null; }   // a euros
-  function txFlows(m){   // compras y ventas de acciones y ETFs del extracto de Revolut en ese mes
+  function txFlows(m){   // compras y ventas de acciones y ETFs del extracto de Revolut en ese mes (o año)
     var out=[];
-    state.tx.forEach(function(t){ if((t.k!=="B"&&t.k!=="S")||t.d.slice(0,7)!==m) return;
+    state.tx.forEach(function(t){ if((t.k!=="B"&&t.k!=="S")||t.d.slice(0,m.length)!==m) return;
       var a=t.amt>0?t.amt:(t.px||0)*t.q, v=toDisp(a,t); if(v==null||!(v>0)) return;
       var p=state.pos.filter(function(x){return x.sym===t.sym})[0], k=p?p.kind:guessKind(t.sym);
       out.push({d:t.d,c:k,v:t.k==="B"?v:-v,n:(t.k==="B"?"Compra de ":"Venta de ")+(p&&p.name||t.sym),src:"revolut"}); });
     return out;
   }
-  function monthFlows(m){   // todo lo aportado o sacado en el mes, en la moneda elegida
-    var out=state.flows.filter(function(f){return f.d.slice(0,7)===m}).map(function(f){ return {d:f.d,c:f.c,v:conv(f.v,"EUR")||0,n:f.n,src:f.src,f:f}; }).concat(txFlows(m),gFlows(m));
+  // un cambio de cantidad en Cartera que ya está en la cuenta de Revolut: mismo destino, sentido e importe parecido, ±7 días.
+  // Puede ser un movimiento, los de un día o los de esos días juntos (dos retiradas y un solo cambio en Cartera).
+  function enCuenta(c,v,d){ var a=addDays(d,-7), b=addDays(d,7), dia={}, tot=0;
+    function es(x){ return Math.abs(x-v)<=Math.max(1,Math.abs(x)*0.05); }
+    return state.gastos.some(function(g){ if(g.d<a||g.d>b||gInv(g)!==c) return false; var x=eur(gInvAmt(g),g.ccy==="USD"?"USD":"EUR"); if(x==null||(x<0)!==(v<0)) return false; tot+=x; dia[g.d]=(dia[g.d]||0)+x; return es(x); })||
+      (tot!==0&&(es(tot)||Object.keys(dia).some(function(k){ return es(dia[k]); }))); }
+  function monthFlows(m){   // todo lo metido (+) o sacado (−) en el mes (o en el año, «2026»), en la moneda elegida
+    var out=state.flows.filter(function(f){ return f.d.slice(0,m.length)===m&&!(f.src==="cartera"&&enCuenta(f.c,f.v,f.d)); })
+      .map(function(f){ return {d:f.d,c:f.c,v:conv(f.v,"EUR")||0,n:f.n,src:f.src,f:f}; }).concat(txFlows(m),gFlows(m),metFlows(m));
     return out.sort(function(a,z){ return a.d<z.d?1:a.d>z.d?-1:0; });
   }
+  // lo metido y lo sacado van por separado: sacar dinero de una inversión no es «invertir en negativo», es dinero que vuelve
+  function sumFlows(fl){ var S={in:0,out:0,by:{}}; fl.forEach(function(x){ var b=S.by[x.c]=S.by[x.c]||{in:0,out:0,fl:[]}; b.fl.push(x); if(x.v>0){ S.in+=x.v; b.in+=x.v; } else { S.out-=x.v; b.out-=x.v; } }); return S; }
   function addFlow(o){ o.id="f"+uid(); state.flows.push(o); }
   // al cambiar una cantidad en Cartera: ¿es dinero nuevo de este mes (o lo has sacado)?
-  function askFlow(o){   // o: {c, est (euros, con signo, o null), what, s}
+  function askFlow(o){   // o: {c, est (euros, con signo, o null), what, s, si (qué hacer además si es que sí)}
     if(o.est!=null&&Math.abs(o.est)<1) return;
+    if(o.est!=null&&enCuenta(o.c,o.est,dayKey(Date.now()))) return;   // ya cuenta: está en el extracto de la cuenta
     var add=o.est==null?o.add:o.est>0, ml=ymLabel(ym());
     setTimeout(function(){
       var f=openSheet({title:add?"¿Es dinero que has invertido?":"¿Has sacado este dinero?",saveLabel:"Sí, contarlo",
@@ -175,7 +186,7 @@
         onSave:function(fm){ var v=parseNum(fm.querySelector("#af-v").value);
           if(v===null||!isFinite(v)||v<=0) return "Escribe el importe, por ejemplo 500.";
           var rec={d:dayKey(Date.now()),c:o.c,v:(add?1:-1)*Math.round(v*100)/100,n:o.what.slice(0,60),src:"cartera"}; if(o.s) rec.s=o.s;
-          addFlow(rec); save(); }});
+          if(o.si) o.si(); addFlow(rec); save(); }});
       f.querySelector("[data-x]").textContent=add?"No, ya lo tenía":"No, es una corrección";
       if(o.est!=null) f.querySelector("#af-v").value=fmtIn(Math.round(Math.abs(o.est)*100)/100,2);
     },280);
@@ -183,9 +194,11 @@
   function posEur(p,q){ var qt=quoteOf(p.sym); if(qt&&qt.price>0) return eur(qt.price*q,"USD"); if(p.avg>0) return eur(p.avg*q,p.ccy||"USD"); return null; }
   // apuntar o cambiar una aportación a mano
   function openFlow(fl){
-    if(fl&&fl.src==="cuenta"){ var gs=fl.gs.slice().sort(function(a,b){ return a.d<b.d?1:-1; }), key=gKey(gs[0].desc);
-      var f0=openSheet({title:fl.n.replace(/ \(\d+\)$/,""),body:'<p class="lead">'+'<b>'+esc(money(fl.v,2))+'</b> en '+esc(pl(gs.length,"movimiento","movimientos"))+'</p>'+
-        '<ul class="flist">'+gs.slice(0,60).map(function(g){ return '<li><div class="frow"><span class="info"><span class="n">'+esc(dShort(g.d))+'</span></span><span class="a">'+esc(money(conv(gInvAmt(g),g.ccy==="USD"?"USD":"EUR"),2))+'</span></div></li>'; }).join("")+'</ul>'+
+    if(fl&&fl.src==="met"){ openMet(fl.p.k,fl.p); return; }
+    if(fl&&fl.src==="cuenta"){ var gs=fl.gs.slice().sort(function(a,b){ return a.d<b.d?1:-1; }), key=gKey(gs[0].desc), sale=fl.v<0, name=FCL[fl.c].name, auto=INV_AUTO.test(gs[0].desc);
+      var f0=openSheet({title:auto?(sale?"Sacado de "+low1(name):fl.c==="btc"?"Redondeos y compras de bitcoin":"Compras de "+low1(name)):fl.n,
+        body:'<p class="lead">'+(sale?"Has sacado ":"Has metido ")+'<b>'+esc(money(Math.abs(fl.v),2))+'</b> en '+esc(pl(gs.length,"movimiento","movimientos"))+(sale?". Ha vuelto a tu cuenta.":".")+'</p>'+
+        '<ul class="flist">'+gs.slice(0,60).map(function(g){ return '<li><div class="frow"><span class="info"><span class="n">'+esc(dShort(g.d))+'</span></span><span class="a">'+esc(money(Math.abs(conv(gInvAmt(g),g.ccy==="USD"?"USD":"EUR")),2))+'</span></div></li>'; }).join("")+'</ul>'+
         '<button type="button" class="tlink" id="fl-noinv">No es una inversión</button>'});
       f0.querySelector("#fl-noinv").addEventListener("click",function(){ state.gInvR[key]="no"; gs.forEach(function(g){ delete g.inv; }); save(); sheet.close(); render(); });
       return; }
@@ -196,6 +209,7 @@
         '<label class="fl">Día<div class="field"><input type="date" id="fl-d"></div></label></div>'+
         '<div class="seg fit" data-k="'+(out?"out":"in")+'" role="group" aria-label="Tipo"><button type="button" data-v="in" aria-pressed="'+(!out)+'">Meto dinero</button><button type="button" data-v="out" aria-pressed="'+out+'">Saco dinero</button></div>'+
         '<div class="fl"><span>Dónde</span><div class="gpick" role="radiogroup" aria-label="Dónde">'+FCLS.map(function(c){ return '<button type="button" role="radio" data-fc="'+c.k+'" aria-checked="'+(c.k===sel)+'">'+fChip(c.k,"sm")+'<span>'+esc(c.name)+'</span></button>'; }).join("")+'</div></div>'+
+        (isNew?'<button type="button" class="btn" id="fl-met" hidden><svg aria-hidden="true"><use href="#i-plus"/></svg><span></span></button>':'')+
         '<label class="fl">Nota (opcional)<div class="field"><input type="text" id="fl-n" maxlength="60" autocomplete="off" placeholder="Compra de oro…"></div></label>',
       onSave:function(fm){
         var v=parseNum(fm.querySelector("#fl-v").value), d=fm.querySelector("#fl-d").value, n=fm.querySelector("#fl-n").value.trim().slice(0,60), o=fm.querySelector(".seg[data-k]").dataset.k==="out";
@@ -206,7 +220,11 @@
         gMonth=d.slice(0,7); save(); if(isNew) apuntado(o?"Retirada apuntada":"Inversión apuntada","flows",r);
       },
       onDelete:isNew?null:function(){ state.flows=state.flows.filter(function(x){return x!==rec}); save(); }});
-    f.querySelectorAll("[data-fc]").forEach(function(b){ b.addEventListener("click",function(){ sel=b.dataset.fc; f.querySelectorAll("[data-fc]").forEach(function(x){ x.setAttribute("aria-checked",String(x===b)); }); }); });
+    f.querySelectorAll("[data-fc]").forEach(function(b){ b.addEventListener("click",function(){ sel=b.dataset.fc; f.querySelectorAll("[data-fc]").forEach(function(x){ x.setAttribute("aria-checked",String(x===b)); }); metBtn(); }); });
+    // oro y plata: mejor apuntar la pieza, que entra en Cartera y cuenta sola en su mes
+    var mb=f.querySelector("#fl-met"); function metBtn(){ if(!mb) return; mb.hidden=!(METALS.indexOf(sel)>-1&&f.querySelector(".seg[data-k]").dataset.k==="in"); mb.lastChild.textContent="Elegir la moneda o el lingote"; }
+    if(mb){ f.querySelector(".seg[data-k]").addEventListener("change",metBtn);
+      mb.addEventListener("click",function(){ openMet(sel,null,{c:parseNum(f.querySelector("#fl-v").value),d:f.querySelector("#fl-d").value}); }); }
     var today=dayKey(Date.now()); f.querySelector("#fl-d").max=today;
     f.querySelector("#fl-d").value=rec?rec.d:(gMonth===ym()?today:addDays(addMonths(gMonth,1)+"-01",-1));
     if(rec){ f.querySelector("#fl-v").value=fmtIn(Math.abs(rec.v),2); f.querySelector("#fl-n").value=rec.n||""; }
