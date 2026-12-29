@@ -38,7 +38,19 @@
       if(p.t!=="g"){ o.m=/^[a-z]{1,12}$/.test(p.m)?p.m:"otra"; o.n=str(p.n,60).trim()||(p.t==="bar"?"Lingote":"Moneda"); o.z=str(p.z,24); }
       if(+p.c>0&&isFinite(p.c)&&isCur(p.cur)){ o.c=+p.c; o.cur=p.cur; }
       if(typeof p.nt==="string"&&p.nt.trim()) o.nt=p.nt.trim().slice(0,80);
+      if(isDay(p.d)) o.d=p.d;                                                      // día de compra: con lo pagado, cuenta como inversión de su mes
+      if(typeof p.pg==="string"&&p.pg) o.pg=p.pg.slice(0,140);                     // el pago en la cuenta (id del gasto)
       return o; }); }
+  /* Cada pieza con lo pagado y su día es una inversión de ese mes (no hace falta apuntarla aparte). Si se pagó con la cuenta de
+     Revolut, «pg» es ese movimiento: cuenta la pieza y el pago deja de ser gasto (g.inv) sin sumar dos veces. */
+  function metPagos(){ var o={}; state.met.forEach(function(p){ if(p.pg&&p.c>0&&p.d) o[p.pg]=1; }); return o; }
+  function metFlows(m){ return state.met.filter(function(p){ return p.c>0&&p.d&&p.d.slice(0,m.length)===m; }).map(function(p){ return {d:p.d,c:p.k,v:conv(p.c,p.cur)||0,n:metN(p),src:"met",p:p}; }); }
+  function metN(p){ return p.t==="g"?num(p.u,2)+" g de "+ASSET[p.k].name.toLowerCase():p.u===1?p.n:num(p.u,2)+" × "+p.n; }
+  // el pago de una pieza entre los movimientos de la cuenta: mismo importe (al céntimo, «x») o casi, ±10 días
+  function metPago(k,c,d,yo,antes){ var a=addDays(d,-(antes||10)), b=addDays(d,10), us=metPagos(), l=[]; if(yo&&yo.pg) delete us[yo.pg];
+    state.gastos.forEach(function(g){ if(g.k!=="out"||g.d<a||g.d>b||us[g.id]) return; var i=gInv(g); if(i&&i!==k) return;
+      var v=eur(g.amt,g.ccy==="USD"?"USD":"EUR"), dif=v==null?1e9:Math.abs(v-c); if(dif>Math.max(0.01,c*0.01)) return; l.push({g:g,x:dif<0.011,s:dif+Math.abs(dDate(g.d)-dDate(d))/864e7}); });
+    return l.sort(function(p,q){ return p.s-q.s; })[0]||null; }
   function metOf(k){ return state.met.filter(function(p){ return p.k===k; }); }
   function metLoose(k){ return state.met.filter(function(p){ return p.k===k&&p.t==="g"; })[0]||null; }
   // al abrir los datos: lo que se apuntaba en gramos (o viene de una copia antigua) pasa a la lista, con lo que se pagó
@@ -88,7 +100,7 @@
       li.innerHTML='<button type="button" class="srow"><span class="lg"></span><span class="info"><span class="name"></span><span class="sub"><span></span></span></span><span class="val"><span class="v"></span><span class="pill flat"></span></span></button>';
       li.querySelector(".lg").replaceWith(metBadge(p));
       li.querySelector(".name").textContent=metName(p);
-      li.querySelector(".sub span").textContent=metAmt(p);
+      li.querySelector(".sub span").textContent=metAmt(p)+(p.d?", "+dShort(p.d)+(p.d.slice(0,4)===ym().slice(0,4)?"":" "+p.d.slice(0,4)):"");
       if(p.nt){ var nt=document.createElement("span"); nt.textContent=p.nt; li.querySelector(".sub").appendChild(nt); }
       li.querySelector(".v").textContent=v==null?"—":money(v,2);
       var pill=li.querySelector(".pill"); if(gp==null) pill.hidden=true; else { pill.className=pillCls(gp); pill.textContent=pct(gp,1); }
@@ -102,7 +114,7 @@
   }
 
   /* añadir o cambiar una moneda, un lingote o unos gramos */
-  function openMet(k,pc){
+  function openMet(k,pc,pre){   // pre: {c, d} si viene de «Apuntar»
     var a=ASSET[k], isNew=!pc, tp=pc?pc.t:"coin", coins=MET_COINS[k], loose=isNew?metLoose(k):null, low=a.name.toLowerCase(), fino=k==="gold"?"oro fino":"plata fina";
     var sel={coin:null,cz:null,bar:null}, more=false, lt=false;   // coin: modelo u "otra"; cz: su tamaño; bar: índice u "otro"
     if(pc&&pc.t==="coin"){ sel.coin=coins.some(function(c){ return c.m===pc.m; })?pc.m:"otra"; var c1=coinOf(sel.coin); if(c1){ sel.cz=c1.s.findIndex(function(s){ return s.z===pc.z; }); if(sel.cz<0) sel.cz=null; more=!!c1.x; if(sel.cz==null) sel.coin="otra"; } }
@@ -117,14 +129,20 @@
       '<div class="fl" id="m-qw"><label for="m-q">Gramos de '+fino+'</label><div class="field"><input id="m-q" inputmode="decimal" autocomplete="off" placeholder="0"><span class="unit">g</span></div></div>'+
       '<div class="mprev" id="m-prev" aria-live="polite"></div>'+
       (loose?'<label class="inline gremember" id="m-lw"><input type="checkbox" id="m-l" checked> <span></span></label>':'')+
-      '<div class="fl"><label for="m-c">Lo que pagaste en total (opcional)</label><div class="inline"><div class="field"><input id="m-c" inputmode="decimal" autocomplete="off" placeholder="Para ver la ganancia"></div>'+curSeg(pc&&pc.cur||"EUR")+'</div></div>'+
+      '<div class="fl"><label for="m-c">Lo que pagaste en total</label><div class="inline"><div class="field"><input id="m-c" inputmode="decimal" autocomplete="off" placeholder="0"></div>'+curSeg(pc&&pc.cur||"EUR")+'</div>'+
+        '<button type="button" class="tlink" id="m-now" hidden></button></div>'+
+      '<label class="fl">Día de compra<div class="field"><input type="date" id="m-d"></div></label>'+
+      '<label class="inline gremember" id="m-pw" hidden><input type="checkbox" id="m-pg"> <span></span></label>'+
+      '<p class="hint2" id="m-h" aria-live="polite"></p>'+
       '<div class="fl"><label for="m-nt">Nota (opcional)</label><div class="field"><input type="text" id="m-nt" maxlength="80" autocomplete="off" placeholder="Año, marca, dónde la guardas…"></div></div>';
     var f=openSheet({title:isNew?"Añadir "+low:metName(pc),saveLabel:isNew?"Añadir":"Guardar",body:body,
       onSave:function(){
         var r=read(), c=parseNum(q("#m-c").value), cur=f.querySelector(".seg[data-cur]").dataset.cur; if(r.err) return r.err;
         if(c!==null&&(!isFinite(c)||c<0)) return "Escribe lo que pagaste, por ejemplo 1.250, o déjalo vacío.";
-        var o=r.p, was=pc?{g:pc.g*pc.u,c:pc.c>0?eur(pc.c,pc.cur):null}:{g:0,c:null}, now=o.g*o.u, dq=now-was.g, lw=q("#m-l"), used=0;
+        var o=r.p, now=o.g*o.u, dq=pc?now-pc.g*pc.u:0, lw=q("#m-l"), used=0, day=q("#m-d").value, pg=pago&&!q("#m-pw").hidden&&q("#m-pg").checked?pago.g:null;
         if(c>0){ o.c=Math.round(c*100)/100; o.cur=cur; }
+        if(isDay(day)){ if(day>dayKey(Date.now())) return "El día de compra no puede ser futuro."; o.d=day; }
+        if(pg&&o.c>0&&o.d){ o.pg=pg.id; if(gInv(pg)!==k) pg.inv=k; }   // deja de contar como gasto
         var nt=q("#m-nt").value.trim().slice(0,80); if(nt) o.nt=nt;
         if(loose&&tp!=="g"&&lw.checked){   // ya contaba en los gramos: se resta de ahí, y con ello su parte de lo pagado
           var todo=now>loose.u-Math.min(loose.u*0.005,0.2), part=todo?1:now/loose.u; used=Math.min(now,loose.u);   // 31,1 g apuntados son una onza (31,1035)
@@ -134,18 +152,37 @@
         }
         if(pc){ o.id=pc.id; state.met[state.met.indexOf(pc)]=o; }
         else{
-          var same=state.met.filter(function(x){ return x.k===k&&x.t===o.t&&x.m===o.m&&x.n===o.n&&Math.abs(x.g-o.g)<1e-6&&(x.nt||"")===(o.nt||"")&&(x.c>0)===(o.c>0)&&(x.cur||"")===(o.cur||""); })[0];
+          var same=state.met.filter(function(x){ return x.k===k&&x.t===o.t&&x.m===o.m&&x.n===o.n&&Math.abs(x.g-o.g)<1e-6&&(x.nt||"")===(o.nt||"")&&(x.d||"")===(o.d||"")&&!x.pg&&!o.pg&&(x.c>0)===(o.c>0)&&(x.cur||"")===(o.cur||""); })[0];
           if(same){ same.u+=o.u; if(same.c>0) same.c=Math.round((same.c+o.c)*100)/100; }
           else { o.id=uid(); state.met.push(o); }
         }
+        // lo que se preguntó al apuntarla (hasta la versión 37) sobra ahora que la pieza lleva su día
+        if(pc&&o.d&&o.c>0&&!pc.d) state.flows=state.flows.filter(function(x){ return !(x.src==="cartera"&&x.c===k&&(x.n===metN(pc)||x.n===metN(o))); });
         metSync(); save(); if(isNew&&!metOpen[k]) toggleMet(k);
-        var pu=coinUSD(k), paid=o.c>0&&(isNew||was.c!=null)?eur(o.c,o.cur)-(was.c||0):null, net=dq-used;
-        if(Math.abs(net)>Math.max(0.02,used*0.005)) askFlow({c:k,est:paid!=null&&!used&&paid*net>0?paid:pu!=null?eur(net*pu,"USD"):null,paid:paid!=null&&!used&&paid*net>0,add:net>0,what:o.t==="g"?num(Math.abs(net),2)+" g de "+low:pl2(Math.round(Math.abs(dq)/o.g*100)/100,o.n)});
+        if(isNew){ toast((o.t==="g"?"Añadido":o.n+(o.u>1?" × "+o.u:""))+(o.c>0&&o.d?": cuenta en "+(o.d.slice(0,4)===ym().slice(0,4)?MONTHS[+o.d.slice(5,7)-1]:ymLabel(o.d.slice(0,7))):", en Cartera")); return; }
+        if(dq<-0.02) vendida(o,-dq/(pc.g*pc.u),Math.abs(dq));
       },
-      onDelete:isNew?null:function(){ state.met=state.met.filter(function(x){ return x!==pc; }); metSync(); save(); var pu=coinUSD(k);
-        askFlow({c:k,est:pu!=null?eur(-pc.g*pc.u*pu,"USD"):null,add:false,what:pc.t==="g"?num(pc.u,2)+" g de "+low:pl2(pc.u,pc.n)}); },
+      onDelete:isNew?null:function(){ state.met=state.met.filter(function(x){ return x!==pc; }); metSync(); save(); vendida(null,1,pc.g*pc.u); },
       delAsk:pc?"¿Quitar "+(pc.t==="g"?"los gramos sin detallar":pl2(pc.u,pc.n))+"?":""});
+    /* Hay menos: ¿se ha vendido? Si es que sí, la venta cuenta hoy y la compra se queda en su mes (la parte vendida pasa a ser una aportación suelta) */
     function pl2(n,name){ return n===1?name:num(n,2)+" × "+name; }
+    function vendida(o,part,gr){ var pu=coinUSD(k), un=Math.round(gr/pc.g*100)/100;
+      askFlow({c:k,est:pu!=null?eur(-gr*pu,"USD"):null,add:false,what:pc.t==="g"?num(gr,2)+" g de "+low:pl2(un,pc.n),si:function(){
+        if(!(pc.c>0)) return; var ce=eur(pc.c,pc.cur)*part;
+        if(pc.d&&!(pc.pg&&!o)) addFlow({d:pc.d,c:k,v:Math.round(ce*100)/100,n:pc.t==="g"?ASSET[k].name:pc.n,src:"manual"});
+        if(o&&o.c===pc.c){ o.c=Math.round(o.c*(1-part)*100)/100; metSync(); } }}); }
+    var pago=null, pagoTocado=false, diaTocado=!isNew||!!pre;
+    // bajo el precio: qué va a pasar con ese dinero
+    function cuenta(){
+      var c=parseNum(q("#m-c").value), cur=f.querySelector(".seg[data-cur]").dataset.cur, d=q("#m-d").value, r=read(), u=coinUSD(k), h=q("#m-h"), nw=q("#m-now"), ce=c>0?eur(c,cur):null, usada=q("#m-lw")&&!q("#m-lw").hidden&&q("#m-l").checked;
+      if(!diaTocado){   // de entrada, hoy; si hay un pago de ese mismo importe en los 2 últimos meses, su día. Lo que ya tenías sin detallar no es dinero de hoy
+        var hoy=dayKey(Date.now()), ig=ce>0&&!usada?metPago(k,ce,hoy,null,60):null; q("#m-d").value=d=usada?"":ig&&ig.x?ig.g.d:hoy; }
+      nw.hidden=!!(c>0)||r.err||u==null; if(!nw.hidden){ nw._v=eur(r.p.g*r.p.u*u,"USD"); nw.textContent="Poner el precio de ahora: "+new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR"}).format(nw._v); }
+      pago=ce>0&&isDay(d)?metPago(k,ce,d,pc):null; q("#m-pw").hidden=!pago;
+      if(pago){ q("#m-pw span").innerHTML="Es el pago a "+esc(gDesc(pago.g))+"<small>"+esc(money(eur(pago.g.amt,pago.g.ccy==="USD"?"USD":"EUR"),2,"EUR")+", "+dShort(pago.g.d))+". Dejará de contar como gasto</small>"; if(!pagoTocado) q("#m-pg").checked=pc?pc.pg===pago.g.id:pago.x; }
+      var mas=pc&&!r.err&&r.p.g*r.p.u>pc.g*pc.u+0.02&&c===pc.c;
+      h.textContent=mas?"Si has comprado más, añádelo aparte: cada compra lleva su precio y su día.":!(c>0)?"Sin lo que pagaste no se sabe la ganancia ni cuenta como inversión.":!isDay(d)?"Sin el día no cuenta como inversión de ningún mes.":"Cuenta como inversión de "+ymLabel(d.slice(0,7))+".";
+    }
     function q(s){ return f.querySelector(s); }
     function chip(t,on,fn){ var b=document.createElement("button"); b.type="button"; b.textContent=t; b.setAttribute("aria-pressed",String(on)); b.addEventListener("click",fn); return b; }
     // lo que hay escrito: {p: pieza} o {err}
@@ -166,7 +203,8 @@
       if(u===null||!isFinite(u)||u<1||u!==Math.round(u)) return {err:"Escribe cuántas tienes, por ejemplo 3."};
       o.u=u; return {p:o};
     }
-    function prev(){
+    function prev(){ prev0(); cuenta(); }
+    function prev0(){
       var r=read(), pr=q("#m-prev"), u=metPrice(k); pr.textContent=""; if(r.err||tp==="g"){ pr.hidden=true; if(q("#m-lw")) q("#m-lw").hidden=true; return; }
       pr.hidden=false; var b=document.createElement("b"), s=document.createElement("span"), g=r.p.g*r.p.u;
       b.textContent=u==null?num(g,2)+" g":new Intl.NumberFormat("es-ES",{style:"currency",currency:state.cur}).format(g*u); s.textContent=(u==null?"":"a precio spot, "+num(g,2)+" g de "+fino); pr.appendChild(b); pr.appendChild(s);
@@ -185,11 +223,15 @@
       q("#m-gw label").textContent=own?(k==="gold"?"Oro fino":"Plata fina")+" que lleva cada una":"Peso del lingote";
       prev();
     }
-    if(pc){ q("#m-u").value=String(pc.u); q("#m-c").value=pc.c>0?fmtIn(pc.c,2):""; q("#m-nt").value=pc.nt||"";
+    if(pc){ q("#m-u").value=String(pc.u); q("#m-c").value=pc.c>0?fmtIn(pc.c,2):""; q("#m-nt").value=pc.nt||""; q("#m-d").value=pc.d||"";
       if(pc.t==="g") q("#m-q").value=fmtIn(Math.round(pc.u*100)/100);
       if(sel.coin==="otra"||sel.bar==="otro"){ q("#m-n").value=pc.n; if(/ oz$/.test(pc.z||"")){ q('#m-gu [data-v="oz"]').click(); q("#m-g").value=fmtIn(Math.round(pc.g/OZ*1e4)/1e4); } else q("#m-g").value=fmtIn(Math.round(pc.g*1e4)/1e4); } }
     if(loose) q("#m-lw span").textContent="Ya está en mis "+qty(loose.u,2)+" g sin detallar (se resta de ahí)";
-    if(loose) q("#m-l").addEventListener("change",function(){ lt=true; });
+    if(loose) q("#m-l").addEventListener("change",function(){ lt=true; cuenta(); });
+    q("#m-d").max=dayKey(Date.now()); if(pre){ if(pre.c>0) q("#m-c").value=fmtIn(pre.c,2); if(isDay(pre.d)) q("#m-d").value=pre.d; }
+    q("#m-c").addEventListener("input",cuenta); q("#m-q").addEventListener("input",cuenta); f.querySelector(".seg[data-cur]").addEventListener("change",cuenta);
+    q("#m-d").addEventListener("change",function(){ diaTocado=true; cuenta(); }); q("#m-pg").addEventListener("change",function(){ pagoTocado=true; });
+    q("#m-now").addEventListener("click",function(){ q("#m-c").value=fmtIn(Math.round(this._v*100)/100,2); var e=f.querySelector('.seg[data-cur] [data-v="EUR"]'); if(e) e.click(); cuenta(); });
     if(q("#m-det")) q("#m-det").addEventListener("click",function(){ openMet(k); });
     var qm=qtyMoney(q("#m-q"),"g",function(){ return metPrice(k); },2);
     q(".mtp").addEventListener("change",function(){ tp=this.dataset.k; paint(); });

@@ -76,7 +76,7 @@
   function gClassify(desc,type){ return ruleFor(desc,gKey(desc))||gSuggest(desc,type); }
   /* Movimientos de la cuenta que son inversión, no gasto: los redondeos y compras de cripto (Revolut Digital Assets) van a
      bitcoin solos; cualquier otro se puede marcar en su ficha («Es una inversión»), para ese movimiento (g.inv) o para el
-     comercio (state.gInvR[clave]). «no» lo desactiva. No cuentan como gasto: suman en «Inversión y ahorro» (gFlows). */
+     comercio (state.gInvR[clave]). «no» lo desactiva. No cuentan como gasto: suman en «Inversión» (gFlows). */
   var INV_AUTO=/revolut digital assets|digital assets europe/i;
   function cleanGInvR(o){ var out={}; if(o&&typeof o==="object") Object.keys(o).forEach(function(k){ var v=o[k]; if(k.length<=60&&(v==="no"||FCL[v])) out[k]=v; }); return out; }
   /* día de un gasto: «d» es el que cuenta; si lo cambias, «d0» guarda el del extracto (el id no cambia, así que volver a importar no lo duplica).
@@ -89,12 +89,13 @@
   function gInv(g){ if(g.inv==="no") return null; if(g.inv&&FCL[g.inv]) return g.inv;
     var r=state.gInvR[gKey(g.desc)]; if(r==="no") return null; if(r) return r; return INV_AUTO.test(g.desc)?"btc":null; }
   function gInvAmt(g){ return g.k==="out"?g.amt:-g.amt; }   // + metes (sale de la cuenta), − sacas (vuelve); en «excl» e «in» el importe va con su signo
-  function gFlows(m){   // por mes: un apunte por comercio y destino, con todos sus movimientos
-    var by={};
-    state.gastos.forEach(function(g){ if(g.d.slice(0,7)!==m) return; var c=gInv(g); if(!c) return; var k=gKey(g.desc)+"|"+c;
-      var x=by[k]=by[k]||{d:g.d,c:c,v:0,n:"",src:"cuenta",gs:[]}; x.v+=conv(gInvAmt(g),g.ccy==="USD"?"USD":"EUR")||0; if(g.d>x.d) x.d=g.d; x.gs.push(g); });
+  function gFlows(m){   // del mes «2026-11» (o del año «2026»): un apunte por comercio, destino y sentido (metido o sacado), con todos sus movimientos
+    var by={}, deMet=metPagos();
+    state.gastos.forEach(function(g){ if(g.d.slice(0,m.length)!==m) return; var c=gInv(g); if(!c||deMet[g.id]) return;   // el pago de una moneda ya cuenta con la moneda
+      var v=conv(gInvAmt(g),g.ccy==="USD"?"USD":"EUR")||0; if(Math.abs(v)<0.005) return; var k=gKey(g.desc)+"|"+c+(v<0?"-":"+");
+      var x=by[k]=by[k]||{d:g.d,c:c,v:0,n:"",src:"cuenta",gs:[]}; x.v+=v; if(g.d>x.d) x.d=g.d; x.gs.push(g); });
     return Object.keys(by).map(function(k){ var x=by[k], auto=INV_AUTO.test(x.gs[0].desc);
-      x.n=(auto?"Redondeos y compras de cripto":gDesc(x.gs[0]))+(x.gs.length>1?" ("+x.gs.length+")":""); return x; }).filter(function(x){ return Math.abs(x.v)>=0.005; });
+      x.n=auto?(x.v<0?"De vuelta en tu cuenta":x.c==="btc"?"Redondeos y compras":"Compras"):gDesc(x.gs[0]); return x; });
   }
   function gCat(g){ if(g.cat&&gHas(g.cat)) return g.cat; if(g.k==="excl"&&!state.gRules[gKey(g.desc)]) return "excl"; return gClassify(g.desc,g.t); }
   function gSrc(g){ if(g.cat&&gHas(g.cat)) return "manual"; if(g.k==="excl") return "auto"; return ruleFor(g.desc,gKey(g.desc))?"rule":"auto"; }
@@ -195,7 +196,7 @@
   function wireReorder(grid,o){
     if(!grid||grid.dataset.reorder) return; grid.dataset.reorder="1"; o=o||{};
     var SEL=o.sel||"[data-c]", KEY=o.key||function(el){return el.dataset.c};
-    var HOLD=380, SLOP=10, timer=null, start=null, drag=null, justDragged=false, raf=0;
+    var SLOP=10, timer=null, start=null, drag=null, justDragged=false, raf=0;
     function items(){ return [].slice.call(grid.querySelectorAll(SEL)); }
     function itemOf(t){ var el=t; while(el&&el!==grid){ if(el.parentNode&&items().indexOf(el)>-1) return el; el=el.parentNode; } return null; }
     function cancelHold(){ clearTimeout(timer); timer=null; if(start&&start.b) start.b.classList.remove("holding"); start=null; }
@@ -205,7 +206,7 @@
       if(o.handle&&!o.handle(ev.target,b)) return;                 // solo desde el asa (p. ej. la cabecera de la tarjeta)
       start={x:ev.clientX,y:ev.clientY,b:b};
       b.classList.add("holding");   // se encoge un poco mientras esperas: señal de que va a poder moverse
-      timer=setTimeout(function(){ begin(start.b,start.x,start.y); },HOLD);
+      timer=setTimeout(function(){ begin(start.b,start.x,start.y); },o.hold?o.hold(ev.target):380);
     });
     grid.addEventListener("pointermove",function(ev){ if(start&&!drag&&Math.hypot(ev.clientX-start.x,ev.clientY-start.y)>SLOP) cancelHold(); });
     grid.addEventListener("pointercancel",function(){ if(!drag) cancelHold(); });
@@ -217,7 +218,7 @@
     function scroller(){ for(var el=grid.parentNode;el&&el.nodeType===1;el=el.parentNode){ var oy=getComputedStyle(el).overflowY;
         if((oy==="auto"||oy==="scroll")&&el.scrollHeight>el.clientHeight) return el; } return null; }
     function begin(b,x,y){
-      timer=null; b.classList.remove("holding"); if(o.onStart) o.onStart();
+      timer=null; b.classList.remove("holding"); if(o.onStart) o.onStart(b,y);
       var r=b.getBoundingClientRect(), dy=y-r.top; if(dy<0||dy>r.height) dy=r.height/2;
       drag={b:b,dx:x-r.left,dy:dy,x:x,y:y,sc:scroller()};
       b.classList.add("dragging"); grid.classList.add("reordering"); document.body.classList.add("drag-now");
@@ -229,7 +230,7 @@
     function measure(){   // dónde está el elemento sin desplazar (en coordenadas de la página); solo cuando cambia el orden
       var b=drag.b; b.style.transform=""; var r=b.getBoundingClientRect(); drag.bx=r.left+window.scrollX; drag.by=r.top+window.scrollY; }
     function place(){   // deja el elemento bajo el dedo, sin volver a medir
-      drag.b.style.transform="translate3d("+(drag.x-drag.dx-(drag.bx-window.scrollX))+"px,"+(drag.y-drag.dy-(drag.by-window.scrollY))+"px,0) scale(1.03)";
+      drag.b.style.transform="translate3d("+(o.y?0:drag.x-drag.dx-(drag.bx-window.scrollX))+"px,"+(drag.y-drag.dy-(drag.by-window.scrollY))+"px,0)"+(o.y?"":" scale(1.03)");
     }
     function edge(){   // desplazamiento automático cerca de los bordes
       if(!drag) return;
@@ -245,6 +246,7 @@
     function reorder(){
       // elemento bajo el dedo según su sitio en la lista (no según dónde se ve a mitad de animación)
       var g=grid.getBoundingClientRect(), px=drag.x-g.left-grid.clientLeft, py=drag.y-g.top-grid.clientTop, list=items();
+      if(o.y) px=grid.clientWidth/2;
       var t=list.filter(function(el){ return el!==drag.b&&px>=el.offsetLeft&&px<el.offsetLeft+el.offsetWidth&&py>=el.offsetTop&&py<el.offsetTop+el.offsetHeight; })[0];
       if(!t) return;
       var before=list.map(function(el){return el.getBoundingClientRect()});
@@ -262,7 +264,7 @@
       if(!drag) return; var b=drag.b; drag=null; start=null;
       b.classList.remove("dragging"); grid.classList.remove("reordering"); document.body.classList.remove("drag-now"); b.style.transform="";
       justDragged=true; setTimeout(function(){ justDragged=false; },350);
-      if(o.onOrder) o.onOrder(items().map(KEY));
+      if(o.onOrder) o.onOrder(items().map(KEY),b);
     }
   }
 
@@ -393,7 +395,7 @@
     $("gNext").disabled=gMonth>=cur;
     var has=state.gastos.length>0, isCur=gMonth===cur, dom=new Date().getDate(), M=gMonthData(gMonth), P=gMonthData(addMonths(gMonth,-1),isCur?dom:0);   // este mes: se compara con lo que llevabas el mismo día del mes anterior
     if(!has) $("storyBtn").hidden=true;
-    $("gEmpty").hidden=has; $("gBody").hidden=!has;
+    $("gEmpty").hidden=has; ["gMain","gCatCard","gListBox"].forEach(function(k){ $(k).hidden=!has; }); if(!has) $("gFixCard").hidden=true;
     renderMes(has?M:{out:0});
     var inc=monthIncome(gMonth), lim=gLimFor(gMonth), stS=$("mStS"), fx=has?gFixed(gMonth):[], fc=has&&isCur?gForecast(gMonth,M,fx):null;
     // escenario (arriba, sobre el fondo): con límite, lo que te queda y cuánto al día (una sola cuenta: ya sin los fijos que faltan); sin límite, lo gastado

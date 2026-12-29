@@ -1,20 +1,30 @@
   /* ---------- tarjetas plegables ----------
      Cada tarjeta con título se puede minimizar tocando el título o la flecha; se recuerda en state.fold.
      Las tarjetas que se repintan llevan su .card-h; a las fijas (con un <h2> al principio) se les crea al vuelo. */
-  // orden de las tarjetas de Mi mes (Tu mes, Inversión y ahorro, Gastos): se cambia manteniendo pulsada su cabecera
-  var MKEYS=["mes","inv","gastos"];
-  function applyMOrder(){ var box=$("mCards"), o=(state.mOrder||[]).filter(function(k){return MKEYS.indexOf(k)>-1});
-    MKEYS.forEach(function(k){ if(o.indexOf(k)<0) o.push(k); });
-    o.forEach(function(k){ var el=box.querySelector(':scope>[data-m="'+k+'"]'); if(el) box.appendChild(el); }); }
-  function wireMCards(){
-    var box=$("mCards");
-    wireReorder(box,{sel:":scope>[data-m]",key:function(el){return el.dataset.m},
-      handle:function(t,item){ if(!t.closest) return false;
-        if(t.closest(".card-h")) return true;                                     // la cabecera, siempre
-        return !t.closest("button,a,input,select,textarea,label,summary,li,.gc,.rit"); },   // y el resto de la tarjeta, salvo botones y filas
-      onStart:function(){ box.classList.add("compact"); },
-      onOrder:function(keys){ box.classList.remove("compact"); state.mOrder=keys; save(); }});
-  }
+  /* Orden de las secciones de cada pestaña: se cambia manteniendo pulsada una sección y arrastrándola. Mientras se arrastra solo
+     se ven los títulos (.compact), para que quepan todas. En Cartera lo que se ordena son los activos (buildRows). */
+  var SECS={ gastos:["mes","inv","gastos","cats","fijos","lista"], ingresos:["incCard","incHist"],
+    analisis:["cBench","cHist","cmpCard","cDist","cTarget","cMovers","cSect","cXray","cDivs","cReal"] };
+  function cleanSOrder(t,l){ return (Array.isArray(l)?l:[]).filter(function(k,i,a){ return SECS[t].indexOf(k)>-1&&a.indexOf(k)===i; }); }
+  function secOrder(t){   // el orden elegido; una sección nueva entra detrás de la que tiene delante por defecto
+    var def=SECS[t], o=cleanSOrder(t,t==="gastos"?state.mOrder:state.sOrder[t]);
+    def.forEach(function(k,i){ if(o.indexOf(k)<0) o.splice(i?o.indexOf(def[i-1])+1:0,0,k); }); return o; }
+  function applySecs(){ document.querySelectorAll(".secs").forEach(function(box){
+    secOrder(box.dataset.secs).forEach(function(k){ var el=box.querySelector(':scope>[data-m="'+k+'"]'); if(el) box.appendChild(el); }); }); }
+  function wireSecs(){ document.querySelectorAll(".secs").forEach(function(box){
+    wireReorder(box,{y:true,sel:":scope>[data-m]",key:function(el){return el.dataset.m},
+      handle:function(t){ return !!t.closest&&(!!t.closest(".card-h")||!t.closest("input,select,textarea,label,summary")&&!(t.closest("svg")&&!t.closest("button"))); },   // en cualquier parte, menos donde se escribe y en los gráficos
+      hold:function(t){ return t.closest&&t.closest(".card-h")?380:520; },
+      onStart:function(b,y){   // solo títulos, con la que se mueve debajo del dedo
+        box.classList.add("compact"); box.style.paddingBottom="80vh";
+        var r=b.getBoundingClientRect(); window.scrollBy(0,r.top+r.height/2-y); r=b.getBoundingClientRect(); var f=y-(r.top+r.height/2); if(f>1) box.style.paddingTop=f+"px"; },
+      onOrder:function(keys,b){ box.classList.remove("compact"); box.style.paddingBottom=box.style.paddingTop="";
+        if(box.dataset.secs==="gastos") state.mOrder=keys; else state.sOrder[box.dataset.secs]=keys; save();
+        window.scrollBy(0,b.getBoundingClientRect().top-100); }});
+  }); }
+  // una sola vez: que se pueden mover no se ve
+  function tipMover(){ if(!NATIVE||!hayDatos()||get(TIP_LS)) return; put(TIP_LS,1); toast("Mantén pulsada una sección y arrástrala para cambiarla de sitio."); }
+  var TIP_LS="jxxvault.tip.mover";
   function foldAll(){
     document.querySelectorAll("main.tab .card, main.tab .foldbox").forEach(function(c){
       var hd=c.querySelector(":scope > .card-h");
@@ -148,14 +158,16 @@
   function shortDay(ms){ var d=new Date(ms), n=new Date();
     return d.toDateString()===n.toDateString()?"Hoy":d.toLocaleDateString("es-ES",d.getFullYear()===n.getFullYear()?{day:"numeric",month:"short"}:{day:"numeric",month:"short",year:"numeric"}); }
   // la copia está pendiente si nunca se ha hecho o tiene más de 30 días (y ya hay algo que guardar)
-  function bkOld(){ return !state.bkAt||Date.now()-state.bkAt>30*864e5; }
+  function bkOld(){ return !state.bkAt||Date.now()-state.bkAt>30*864e5||bkMal(); }
   function bkDue(){ return bkOld()&&hayDatos(); }
   function renderSettings(){
     renderSources(); renderAccount(); tkBackupRow();
     var old=bkOld();
-    $("bkLast").textContent=state.bkAt?shortDay(state.bkAt):"Nunca"; $("exportBtn").classList.toggle("warn",old);
-    $("cAutoRow").hidden=!NATIVE; $("cAuto").checked=state.cAuto;
-    $("cAutoS").textContent=!state.cAuto?"Desactivada":copiaErr?"Este móvil no deja guardar en Documentos":(state.cAt?shortDay(state.cAt)+", en ":"Cada día, en ")+"Documentos/Jxxvault, sin fotos";
+    var bt=state.bkTo; $("bkLast").textContent=state.bkAt?shortDay(state.bkAt):"Nunca"; $("exportBtn").classList.toggle("warn",old);
+    $("bkL").textContent=NATIVE?"Guardar una copia":"Descargar una copia";
+    $("bkS").textContent=!NATIVE?"Cifrada con tu contraseña":!bt?"En Drive, por si pierdes el móvil":bkMal()?"No se ha podido actualizar"+(bt.n?" en "+bt.n:"")+". Guárdala otra vez":"Se actualiza sola"+(bt.n==="este móvil"?", pero está en este móvil":bt.n?" en "+bt.n:"");
+    $("cAutoRow").hidden=$("bkHow").hidden=!NATIVE; $("cAuto").checked=state.cAuto;
+    $("cAutoS").textContent=!state.cAuto?"Desactivada":copiaErr?"Este móvil no deja guardar en Documentos":(state.cAt?shortDay(state.cAt)+", en ":"Cada día, en ")+"Documentos/Jxxvault";
     $("undoImp").hidden=!antes; $("undoVal").textContent=antes?shortDay(antes.at):"";
     $("gImpVal").textContent=state.gImp?shortDay(state.gImp.at):"Sin importar";
     $("lockAfterVal").textContent=LOCK_OPTS.filter(function(o){ return o.v===state.lockAfter; })[0].n;
@@ -184,7 +196,7 @@
     return LN.cancel({notifications:[{id:1},{id:2}]}).catch(function(){}).then(function(){
       var list=[];
       if(state.nBk){ var at=at10((state.bkAt||Date.now())+(state.bkAt?30:1)*864e5); if(at.getTime()<Date.now()+60000) at=at10(Date.now()+864e5);
-        list.push({id:1,title:"Copia de seguridad",body:state.bkAt?"Hace un mes de tu última copia. Haz una y guárdala en Drive.":"Aún no tienes copia de seguridad. Haz una y guárdala en Drive.",schedule:{at:at,allowWhileIdle:true}}); }
+        list.push({id:1,title:"Copia de seguridad",body:state.bkAt?"Hace un mes de tu última copia. Guarda una en Drive.":"Aún no tienes copia de seguridad. Haz una y guárdala en Drive.",schedule:{at:at,allowWhileIdle:true}}); }
       if(state.nExt) list.push({id:2,title:"Mes nuevo",body:"Importa el extracto de Revolut para cerrar el mes pasado.",schedule:{on:{day:1,hour:10,minute:0},allowWhileIdle:true}});
       return list.length?LN.schedule({notifications:list}):null; }).catch(function(){});
   }

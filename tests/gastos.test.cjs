@@ -39,17 +39,17 @@ const { reveal, ok, browser, page, login, tab, settings, done } = require("./lib
   let shown = await inList();
   if (await p.isVisible("#gExcl")) { await p.click("#gExcl"); await p.waitForTimeout(250); shown = shown || await inList(); await p.click("#gClear"); await p.waitForTimeout(250); }
   ok(!shown, "los redondeos no salen como gasto ni en «no cuentan como gasto»");
-  const fl = await p.evaluate(() => [...document.querySelectorAll("#iBody .frow")].map((b) => b.innerText.replace(/\s+/g, " ")));
-  ok(fl.some((t) => /Redondeos y compras de cripto \(4\).*2,43/.test(t)), "en «Inversión y ahorro»: " + fl.join(" | "));
-  ok(/bitcoin/i.test(await p.locator("#iBody .frow", { hasText: "Redondeos" }).textContent()), "«en bitcoin»");
-  await p.locator("#iBody .frow", { hasText: "Redondeos" }).click(); await p.waitForTimeout(250);
+  await p.click('#iSeg [data-v="mes"]'); await p.waitForTimeout(150); const btc = p.locator('#iBody [data-iv="btc"]');
+  ok(/Bitcoin.*4 movimientos/.test((await btc.textContent()).replace(/\s+/g, " ")), "en «Inversión», bitcoin: " + await btc.textContent());
+  await btc.click(); await p.waitForTimeout(150); const red = p.locator("#iBody [data-fi]", { hasText: "Redondeos" });
+  ok(/\+2,43/.test(await red.textContent()), "al tocarlo, los redondeos: " + await red.textContent()); await red.click(); await p.waitForTimeout(250);
   ok(await p.locator("#sheet .flist li").count() === 4, "su ficha enseña los 4 movimientos");
   await p.click("#fl-noinv"); await p.waitForTimeout(300);
-  ok(!(await p.locator("#iBody .frow", { hasText: "Redondeos" }).count()), "«No es una inversión» los quita");
+  ok(!(await btc.count()), "«No es una inversión» los quita");
   // cualquier movimiento se puede marcar como inversión
   await p.locator("#gList .grow", { hasText: "Cine Central" }).click(); await p.waitForTimeout(250);
   await p.click("#g-inv"); await p.click('#g-invbox [data-fc="etf"]'); await p.waitForTimeout(300);
-  ok(!(await p.locator("#gList .grow", { hasText: "Cine Central" }).count()) && await p.locator("#iBody .frow", { hasText: "Cine Central" }).count() === 1, "«Es una inversión» lo pasa a Inversión y ahorro");
+  ok(!(await p.locator("#gList .grow", { hasText: "Cine Central" }).count()) && await p.locator('#iBody [data-iv="etf"]').count() === 1, "«Es una inversión» lo pasa a Inversión");
   await settings(p);
   const [d] = await Promise.all([p.waitForEvent("download"), p.click("#csvBtn")]);
   const csv = fs.readFileSync(await d.path(), "utf8"), lines = csv.split("\r\n").filter(Boolean);

@@ -145,9 +145,9 @@ body.wall .stage .up{color:var(--up)} body.wall .stage .down{color:var(--down)}
 
 /* secciones: título · cifra · flecha para plegar. Sin caja; una línea fina entre una y otra */
 .card{padding:26px 0;display:flex;flex-direction:column;gap:16px;border-top:1px solid var(--line)}
-.stage+.card,.stage+#mCards>:first-child,.stage+#mCards>#gWrap:first-child .card:first-child,.stage+[hidden]+#mCards>:first-child{border-top:0}
-.stage+.card{padding-top:4px}
-body:not(.wall) .stage+.card,body:not(.wall) .stage+[hidden]+#mCards>:first-child{padding-top:24px}   /* Dinámico: la banda de color acaba en seco y el contenido necesita aire */
+.stage+.card,.stage+.secs>:first-child,.stage+.secs>#gWrap:first-child>.card,.stage+[hidden]+.secs>:first-child,.stage+[hidden]+.secs>#gWrap:first-child>.card{border-top:0}
+.stage+.card,.stage+.secs:not([data-secs="gastos"])>:first-child{padding-top:4px}
+body:not(.wall) .stage+.card,body:not(.wall) .stage+.secs>:first-child,body:not(.wall) .stage+[hidden]+.secs>:first-child{padding-top:24px}   /* Dinámico: la banda de color acaba en seco y el contenido necesita aire */
 .stage+.au-box>.card:first-child{border-top:0}
 .card-h{display:flex;align-items:center;justify-content:flex-start;gap:12px}
 .card-h>h2{margin-right:auto}
@@ -427,13 +427,37 @@ dialog.sheet[open]{animation:rise .2s ease-out}
 .cmp .tot{font-weight:600;border-top:1px solid var(--ink)}
 
 /* Mi mes */
-#mCards{position:relative;display:flex;flex-direction:column}
 #gWrap{display:flex;flex-direction:column}
-#mCards .card-h{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#mCards.reordering>:not(.dragging){opacity:.6}
-#mCards>.dragging{position:relative;z-index:5;pointer-events:none;border-radius:14px;margin:0 -12px;padding-inline:12px;background:var(--on)}
-#mCards.compact>.card>:not(.card-h),#mCards.compact #gEmpty>:not(.card-h),#mCards.compact #gMain>:not(.card-h){display:none!important}
-#mCards.compact>.card,#mCards.compact #gMain,#mCards.compact #gEmpty{gap:0;padding-top:20px;padding-bottom:20px}
+/* secciones que se ordenan arrastrando: mientras se mueve una, solo se ven los títulos */
+.secs{position:relative;display:flex;flex-direction:column}
+.secs.reordering>:not(.dragging){opacity:.55}
+.secs>.dragging{position:relative;z-index:5;pointer-events:none;border-radius:14px;margin:0 -12px;padding-inline:12px;background:var(--on)}
+.secs.compact .card>:not(.card-h){display:none!important}
+.secs.compact>.card,.secs.compact>#gWrap>.card{gap:0;padding-top:15px!important;padding-bottom:15px!important}
+.secs.compact .card-h .hv,.secs.compact .card-h .fsum,.secs.compact .card-h .fold{display:none}
+/* inversión */
+.igoal{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;font-size:var(--fs-base);color:var(--muted)}
+.igoal b{color:var(--ink);font-weight:600}
+.igoal .trk{flex-basis:100%;height:6px;border-radius:3px;background:var(--soft);overflow:hidden}
+.igoal .trk i{display:block;height:100%;border-radius:3px;background:var(--save)}
+#iSeg button{flex:1;min-width:0;padding:0 6px}
+#iBody{display:flex;flex-direction:column;gap:14px}
+#iBody .gc.st{cursor:default}
+#iBody .gc.st:active{background:none}
+#iBody .gc .p small.up{color:var(--up)} #iBody .gc .p small.down{color:var(--down)}
+.iyear{display:flex;gap:2px;margin:0 -2px}
+.iyear button{flex:1;min-width:0;border:0;background:none;padding:6px 0 4px;display:flex;flex-direction:column;align-items:center;cursor:pointer;color:var(--muted);border-radius:var(--r-sm)}
+.iyear button:disabled{cursor:default;opacity:.45}
+.iyear button:active:not(:disabled){background:var(--soft)}
+.iyear .u,.iyear .d{display:flex;width:100%;justify-content:center}
+.iyear .u{height:var(--hu);align-items:flex-end;border-bottom:1px solid var(--line)}
+.iyear .d{height:var(--hd);align-items:flex-start}
+.iyear i{display:block;width:62%;max-width:18px}
+.iyear .u i{background:var(--save);border-radius:3px 3px 0 0;opacity:.6}
+.iyear .d i{background:var(--free);border-radius:0 0 3px 3px}
+.iyear [aria-current="true"] .u i{opacity:1}
+.iyear small{font-size:var(--fs-xs);margin-top:6px}
+.iyear [aria-current="true"] small{color:var(--ink);font-weight:600}
 /* de lo que entró: gastado, invertido y libre */
 .mbar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--free);gap:2px}
 .mbar i{display:block;height:100%}

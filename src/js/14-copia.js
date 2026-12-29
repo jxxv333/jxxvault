@@ -36,17 +36,49 @@
         .then(function(u8){ return JSON.parse(new TextDecoder().decode(u8)); })
         .catch(function(){ throw new Error("dañada"); }); });
   }
+  /* Copia fuera del móvil. En la web se descarga. En la APK se elige dónde con el selector de Android (Drive, una carpeta…):
+     CapturaPlugin.guardar() escribe el archivo y dice si se ha guardado de verdad y dónde. Si se quiere, ese mismo archivo se
+     actualiza solo (copiaFuera(), con el permiso que Android guarda para él). También se puede enviar por «Compartir». */
+  var GUARDA=plugin("Captura")&&plugin("Filesystem")?plugin("Captura"):null;
+  function copiaHecha(){ state.bkAt=Date.now(); save(); render(); notifSync(); }
+  function copiaTexto(tk){ var o={data:stateData()}; return (tk?tkExport().then(function(t){ o.tickets=t; }):Promise.resolve()).then(function(){ return backupSeal(o); }).then(function(x){ return JSON.stringify(x); }); }
+  function copiaTmp(txt){ return plugin("Filesystem").writeFile({path:"copia-tmp.json",data:txt,directory:"CACHE",encoding:"utf8"}).then(function(r){ return r.uri; }); }
+  function tmpFuera(){ plugin("Filesystem").deleteFile({path:"copia-tmp.json",directory:"CACHE"}).catch(function(){}); }
+  function noFue(e){ return /cancel/i.test(String(e&&(e.message||e))); }
+  function copiaGuardar(tk,fija){
+    backupMsg(tk?"Preparando la copia con las fotos…":"Preparando la copia…"); extAt=Date.now();
+    return copiaTexto(tk).then(copiaTmp).then(function(uri){ extAt=Date.now(); return GUARDA.guardar({uri:uri,name:"jxxvault-copia"+(fija?"":"-"+dayKey(Date.now()))+".json",fija:fija}); }).then(function(r){
+      extAt=Date.now(); var n=String(r&&r.donde||""), local=n==="este móvil", sola=fija&&r.fija; if(sola) state.bkTo={u:r.uri,n:n,at:Date.now(),tk:tk,err:false}; copiaHecha();
+      backupMsg("Copia guardada"+(n?" en "+n:"")+"."+(sola?" Se actualizará sola.":"")+(local?" Si pierdes el móvil, se pierde con él: guarda otra en Drive.":""));
+    }).catch(function(e){ extAt=Date.now(); backupMsg(noFue(e)?"No se ha guardado ninguna copia.":"No se ha podido guardar ahí. Prueba en otro sitio."); }).then(tmpFuera);
+  }
+  function copiaEnviar(tk){
+    backupMsg("Preparando la copia…");
+    return copiaTexto(tk).then(function(t){ return saveFile("jxxvault-"+dayKey(Date.now())+".json",t,"application/json"); }).then(function(how){ copiaHecha(); backupMsg(how==="shared"?"Copia enviada.":"Copia descargada. Para importarla te pedirá tu contraseña."); })
+      .catch(function(e){ if(!noFue(e)){ backupMsg("No se pudo preparar la copia. Inténtalo otra vez."); return; }   // Android no siempre sabe decir si se envió
+        $("backupMsg").hidden=true; openChoice("¿Has enviado la copia?",[{v:1,n:"Sí"},{v:0,n:"No"}],null,function(v){ if(v) copiaHecha(); backupMsg(v?"Copia enviada.":"No se ha enviado ninguna copia."); }); });
+  }
   $("exportBtn").addEventListener("click",function(){
-    var payload={data:stateData()}, withTk=!$("bkTkRow").hidden&&$("bkTk").checked;
-    backupMsg(withTk?"Preparando la copia con las fotos…":"Preparando la copia…");
-    (withTk?tkExport().then(function(t){ payload.tickets=t; }):Promise.resolve()).then(function(){ return backupSeal(payload); })
-      .then(function(o){ return saveFile("jxxvault-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(o),"application/json"); }).then(function(how){
-      state.bkAt=Date.now(); save(); render(); notifSync();
-      backupMsg((how==="shared"?"Copia cifrada lista.":"Copia cifrada descargada.")+" Para importarla te pedirá tu contraseña.");
-    }).catch(function(e){ backupMsg(/cancel/i.test(String(e&&(e.message||e)))?"No se ha guardado la copia.":"No se pudo preparar la copia. Inténtalo otra vez."); });
+    if(!GUARDA){ copiaEnviar(!$("bkTkRow").hidden&&$("bkTk").checked); return; }
+    var n=tkAll().length, bt=state.bkTo, f=openSheet({title:"Guardar una copia",saveLabel:"Elegir dónde",
+      body:'<p class="lead">Un archivo cifrado con todos tus datos, por si pierdes o cambias de móvil. Solo se abre con tu contraseña.</p>'+
+        (bt?'<p class="muted">Ya tienes una que se actualiza sola'+(bt.n?' en '+esc(bt.n):'')+'. <button type="button" class="tlink" id="bk-no">Dejar de actualizarla</button></p>':'')+
+        '<label class="inline gremember"><input type="checkbox" id="bk-fija"'+(bt&&!bkMal()?'':' checked')+'> <span>Actualizarla sola<small>Al abrir la app, una vez al día</small></span></label>'+
+        (n?'<label class="inline gremember"><input type="checkbox" id="bk-tk"> <span>Con las fotos de los tickets ('+n+')<small>Pesa más: se actualiza una vez por semana</small></span></label>':'')+
+        '<button type="button" class="tlink" id="bk-env">Enviarla por WhatsApp o correo</button>',
+      onSave:function(fm){ var tk=!!n&&fm.querySelector("#bk-tk").checked, fija=fm.querySelector("#bk-fija").checked; setTimeout(function(){ copiaGuardar(tk,fija); },0); }});
+    if(bt) f.querySelector("#bk-no").addEventListener("click",function(){ state.bkTo=null; save(); sheet.close(); render(); backupMsg("Ya no se actualiza sola. El archivo sigue donde estaba."); });
+    f.querySelector("#bk-env").addEventListener("click",function(){ var tk=!!n&&f.querySelector("#bk-tk").checked; sheet.close(); copiaEnviar(tk); });
   });
+  function bkMal(){ var t=state.bkTo; return !!(t&&t.err&&Date.now()-t.at>3*864e5); }   // un día sin conexión no es un problema; tres, sí
+  // el archivo que se eligió, al día: una vez al día (con fotos, a la semana)
+  function copiaFuera(){
+    var t=state.bkTo; if(!GUARDA||!started||!t||!hayDatos()||Date.now()-t.at<(t.tk?7*864e5:20*3600000)) return Promise.resolve(false);
+    return copiaTexto(t.tk).then(copiaTmp).then(function(uri){ return GUARDA.reescribir({uri:uri,destino:t.u}); }).then(function(){ if(state.bkTo!==t) return true; t.at=Date.now(); t.err=false; copiaHecha(); return true; })
+      .catch(function(){ if(state.bkTo===t&&!t.err){ t.err=true; save(); render(); } return false; }).then(function(ok){ tmpFuera(); return ok; });
+  }
   /* Copia automática (solo APK): una al día, al entrar, en Documentos/Jxxvault. Es la misma copia cifrada, sin fotos. Sigue
-     ahí aunque se desinstale la app; se guardan las 3 últimas y la última de cada mes. No sirve si se pierde el móvil: para eso está «Exportar copia». */
+     ahí aunque se desinstale la app; se guardan las 3 últimas y la última de cada mes. No sirve si se pierde el móvil: para eso está la copia fuera del móvil (copiaFuera()). */
   var C_DIR="Jxxvault", copiaErr=false;
   function copiaAuto(ya){
     var FS=plugin("Filesystem"); if(!FS||!started||!state.cAuto||!hayDatos()) return Promise.resolve(false);
@@ -93,9 +125,9 @@
       antes=null; return idbReq("readwrite",function(st){ return st.delete("antes"); }).then(tkLimpia); }).catch(function(){ antes=null; });
   }
   function ponDatos(d,tickets){
-    var priv=state.priv||!hayDatos(), auto=state.auto, inbox=state.inbox;
-    state.q={spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}; state.fiatCur="EUR"; state.aOrder=[]; state.days={}; state.pos=[]; state.tx=[]; state.cost={}; state.met=[]; state.imp=null; state.gastos=[]; state.gRules={}; state.gInvR={}; state.gNext={}; state.gImp=null; state.gCats=[]; state.banks=[]; state.gBud={}; state.target={}; state.gLim=0; state.gLimM={}; state.flows=[]; state.fold={};
-    stocks={}; metaTried={}; applySaved(d); state.priv=priv; if(auto.on){ state.auto=auto; state.inbox=inbox; }
+    var priv=state.priv||!hayDatos(), auto=state.auto, inbox=state.inbox, bkTo=state.bkTo;
+    state.q={spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}; state.fiatCur="EUR"; state.aOrder=[]; state.days={}; state.pos=[]; state.tx=[]; state.cost={}; state.met=[]; state.imp=null; state.gastos=[]; state.gRules={}; state.gInvR={}; state.gNext={}; state.gImp=null; state.gCats=[]; state.banks=[]; state.gBud={}; state.target={}; state.gLim=0; state.gLimM={}; state.flows=[]; state.fold={}; state.iGoal=0;
+    stocks={}; metaTried={}; applySaved(d); state.priv=priv; state.bkTo=bkTo; if(auto.on){ state.auto=auto; state.inbox=inbox; }
     if(themeOk(state.theme)) put(TH_LS,state.theme); themeApply(); save(); lastVals={}; render(); loadStocks(); loadEU();
     return tkImport(tickets).then(function(nt){ return save().then(function(){ render(); renderSettings(); return nt; }); });
   }

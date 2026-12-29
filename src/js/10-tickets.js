@@ -101,7 +101,7 @@
     if(a.o.ids().length){ tkvFree(); tkView(a.o,Math.min(a.i,a.o.ids().length-1),a.redraw); } else tkv.close(); });
   // copia de seguridad: las fotos van aparte del resto de datos, en «tickets» ({id: {f, t}} en base64)
   function tkAll(){ var ids=[]; state.gastos.forEach(function(g){ ids=ids.concat(tkIds(g)); }); return ids; }
-  function tkBackupRow(){ var n=tkAll().length; $("bkTkRow").hidden=!n; if(n) $("bkTkTxt").textContent="Incluir las fotos de los tickets ("+n+")"; }
+  function tkBackupRow(){ var n=tkAll().length; $("bkTkRow").hidden=!n||!!GUARDA;   /* en la APK se elige al guardar */ if(n) $("bkTkTxt").textContent="Incluir las fotos de los tickets ("+n+")"; }
   function tkExport(){
     var out={};
     return tkAll().reduce(function(p,id){ return p.then(function(){
@@ -128,37 +128,23 @@
 
   // color de la barra del límite: verde → amarillo → naranja → rojo según te acercas
   function limColor(r){ return r>1?"var(--down)":r>=0.85?"var(--near)":r>=0.6?"var(--warn)":"var(--up)"; }
-  // «Tu mes»: lo que ha entrado y a dónde ha ido (gastado, invertido y libre)
+  // «Tu mes»: lo que ha entrado (también lo sacado de una inversión) y a dónde ha ido: gastado, invertido y libre
   function renderMes(M){
-    var m=gMonth, inc=monthIncome(m)||0, sp=M.out||0, fl=monthFlows(m), inv=fl.reduce(function(s,x){return s+x.v},0), free=inc-sp-inv, el=$("mSum"), base=Math.max(inc,sp+Math.max(inv,0));
-    function row(c,l,go,v,neg){ return '<button type="button" class="mt '+c+'" data-go="'+go+'"><i></i><span class="l">'+l+'</span><small>'+(inc>0&&v>0&&c!=="en"?num(v/inc*100,0)+" %":"")+'</small><b'+(neg?' class="neg"':'')+'>'+esc(money(v,0))+'</b></button>'; }
+    var m=gMonth, inc=monthIncome(m)||0, sp=M.out||0, fl=monthFlows(m), S=sumFlows(fl), inv=S.in, hay=inc+S.out, free=hay-sp-inv, el=$("mSum"), base=Math.max(hay,sp+inv);
+    function row(c,l,go,v,neg){ return '<button type="button" class="mt '+c+'" data-go="'+go+'"><i></i><span class="l">'+l+'</span><small>'+(inc>0&&v>0&&c!=="en"?num(v/hay*100,0)+" %":"")+'</small><b'+(neg?' class="neg"':'')+'>'+esc(money(v,0))+'</b></button>'; }
     var h='<div class="card-h"><h2>Tu mes</h2><span class="fsum">'+(inc>0?esc(money(inc,0)):"")+'</span></div>';
-    if(inc>0) h+='<div class="mrows">'+row("en","Ha entrado","ingresos",inc)+'</div>'+
-      '<div class="mbar" role="img" aria-label="Gastado '+esc(money(sp,0))+', invertido y ahorrado '+esc(money(Math.max(inv,0),0))+'"><i class="sp" style="width:'+(sp/base*100).toFixed(1)+'%"></i><i class="iv" style="width:'+(Math.max(inv,0)/base*100).toFixed(1)+'%"></i></div>';
-    h+='<div class="mrows">'+row("sp","Gastado","gMain",sp)+row("iv","Invertido","iSec",inv)+(inc>0?row("fr","Libre","ingresos",free,free<0):"")+'</div>';
+    if(inc>0) h+='<div class="mrows">'+row("en","Ha entrado","ingresos",inc)+(S.out>0?row("en","Sacado de inversión","iSec",S.out):"")+'</div>'+
+      '<div class="mbar" role="img" aria-label="Gastado '+esc(money(sp,0))+', invertido y ahorrado '+esc(money(inv,0))+'"><i class="sp" style="width:'+(sp/base*100).toFixed(1)+'%"></i><i class="iv" style="width:'+(inv/base*100).toFixed(1)+'%"></i></div>';
+    h+='<div class="mrows">'+row("sp","Gastado","gMain",sp)+row("iv","Invertido","iSec",inv)+(inc>0?row("fr","Libre","ingresos",free,free<0):S.out>0?row("fr","Sacado de inversión","iSec",S.out):"")+'</div>';
     if(inc>0&&free<-0.5) h+='<p class="muted">Has usado '+esc(money(-free,0))+' más de lo que ha entrado: ha salido de tus ahorros.</p>';
     if(!(inc>0)) h+='<p class="muted">Apunta lo que ha entrado en '+MONTHS[+m.slice(5)-1]+' para ver qué parte gastas e inviertes.</p><div class="cfoot"><button type="button" class="btn" id="mInc"><svg aria-hidden="true"><use href="#i-plus"/></svg>Ingreso</button></div>';
     el.innerHTML=h;
     if($("mInc")) $("mInc").addEventListener("click",function(){ incMonth=m; openApuntar("inc"); });
     el.querySelectorAll("[data-go]").forEach(function(b){ b.addEventListener("click",function(){
       if(b.dataset.go==="ingresos"){ incMonth=m; showTab("ingresos"); return; }
+      if(b.dataset.go==="iSec"&&state.iv!=="mes"){ state.iv="mes"; save(); renderFlows(fl,S); foldAll(); }   // del número del mes, a su detalle
       var t=$(b.dataset.go); if(t&&t.closest("[hidden]")) t=$("gEmpty"); if(t) t.scrollIntoView({behavior:REDUCED?"auto":"smooth",block:"start"}); }); });
-    renderFlows(fl,inv,inc);
-  }
-  // Inversión y ahorro: cada aportación, y arriba una barra con el reparto si va a más de un sitio
-  var fAll="";   // mes con la lista desplegada entera
-  function renderFlows(fl,inv){
-    var box=$("iBody"), by={}, tv=$("iTot"), N=6;
-    fl.forEach(function(x){ by[x.c]=(by[x.c]||0)+x.v; });
-    tv.textContent=fl.length?signed(inv,0):money(0,0); tv.className="hv"+(!fl.length?" dim":inv<0?" neg":"");
-    if(!fl.length){ box.innerHTML='<p class="muted">Aún nada este mes.</p>'; return; }
-    var ks=FCLS.filter(function(c){ return by[c.k]>0; }), all=fAll===gMonth||fl.length<=N+1, list=fl.slice(0,all?200:N);
-    box.innerHTML=(ks.length>1?'<div class="alloc inv" aria-hidden="true">'+ks.map(function(c){ return '<span style="flex-grow:'+by[c.k].toFixed(2)+';background:var('+c.c+')"></span>'; }).join("")+'</div>':'')+
-      '<ul class="flist">'+list.map(function(x,i){ return '<li><button type="button" class="frow" data-i="'+i+'">'+fChip(x.c)+'<span class="info"><span class="n"></span><span class="s"></span></span><span class="a'+(x.v<0?" down":"")+'">'+esc(money(x.v,2))+'</span></button></li>'; }).join("")+
-      (all?'':'<li><button type="button" class="tlink fmore">Ver las '+fl.length+'</button></li>')+'</ul>';
-    box.querySelectorAll(".frow").forEach(function(b){ var x=fl[+b.dataset.i], nm=x.n||FCL[x.c].name; b.querySelector(".n").textContent=nm;
-      b.querySelector(".s").textContent=[dShort(x.d),nm===FCL[x.c].name?"":FCL[x.c].name].filter(Boolean).join(", "); b.addEventListener("click",function(){ openFlow(x); }); });
-    var mb=box.querySelector(".fmore"); if(mb) mb.addEventListener("click",function(){ fAll=gMonth; renderFlows(fl,inv); });
+    renderFlows(fl,S);
   }
   // límite de gasto mensual: para todos los meses o solo para uno
   function openLimit(){

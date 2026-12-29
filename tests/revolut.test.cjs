@@ -65,6 +65,7 @@ const { ok, browser, page, login, tab, settings, nativeMock, demoFile, done } = 
   ok(await p.textContent("#sheetTitle") === "Apuntar" && await p.isVisible("#n-amt"), "el atajo del icono abre «Apuntar» en Gasto");
   await p.click("#sheet [data-x]");
   // redondeo comprado: a Inversión y ahorro, no a gastos
+  await p.click('#iSeg [data-v="mes"]'); await p.waitForTimeout(150);
   ok(!(await rows("Bitcoin").count()) && /Bitcoin/i.test(await p.textContent("#iBody")), "comprar bitcoin es inversión");
   // importar una copia, que entren un pago y un gasto a mano, y deshacer: vuelve lo de antes sin perder lo nuevo
   await p.evaluate(() => { document.getElementById("backupMsg").textContent = ""; }); await p.setInputFiles("#importFile", demoFile());
