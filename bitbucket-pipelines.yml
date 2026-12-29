@@ -3,6 +3,7 @@
 # - La APK firmada queda en la pestaña «Artifacts» del pipeline (14 días). Si existe la variable segura
 #   BB_DOWNLOADS_TOKEN (token de acceso del repositorio con permiso de escritura), también se sube a «Downloads».
 # - Necesita la variable segura JXX_KEYSTORE_PASSWORD: la contraseña de firma/jxxvault.p12.
+#   Ojo: esa es la firma antigua. Desde la versión 35 se firma con scripts/firmar.sh y JXX_FIRMA: si se activa, hay que cambiarlo.
 #   Sin la misma firma, Android no deja instalar una versión encima de otra (y desinstalar borra los datos).
 image:
   name: cimg/android:2026.10.1-node   # Java 21, Node LTS y Android SDK 36

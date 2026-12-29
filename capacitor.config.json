@@ -2,6 +2,7 @@
   "appId": "com.jxxv.jxxvault",
   "appName": "Jxxvault",
   "webDir": "www",
+  "backgroundColor": "#0B0C10",
   "android": {
     "allowMixedContent": false,
     "captureInput": false,

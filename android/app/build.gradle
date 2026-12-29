@@ -3,7 +3,8 @@ apply plugin: 'com.android.application'
 // Número de versión: en Bitbucket Pipelines es el número de compilación, que siempre crece.
 // Android solo deja instalar una versión encima de otra si este número no baja y la firma es la misma.
 def buildNumber = (System.getenv("BITBUCKET_BUILD_NUMBER") ?: "1") as Integer
-// Firma: el almacén de claves va en firma/jxxvault.p12 y su contraseña en la variable segura JXX_KEYSTORE_PASSWORD.
+// Firma: la APK sale sin firmar y la firma scripts/firmar.sh con JXX_FIRMA. firma/jxxvault.p12 es la firma antigua (hasta la
+// versión 33), de la que se perdió la contraseña: ya no sirve.
 def keystorePath = System.getenv("JXX_KEYSTORE") ?: "../../firma/jxxvault.p12"
 def keystorePassword = System.getenv("JXX_KEYSTORE_PASSWORD")
 
@@ -46,6 +47,13 @@ android {
             applicationIdSuffix ".beta"
             signingConfig signingConfigs.debug
             matchingFallbacks = ['release']
+        }
+    }
+    // JXX_AVISOS=no: sin el servicio que lee los avisos de Revolut (scripts/web.mjs esconde la opción en la app)
+    if (System.getenv("JXX_AVISOS") == "no") {
+        sourceSets {
+            release.manifest.srcFile "src/sinavisos/AndroidManifest.xml"
+            beta.manifest.srcFile "src/sinavisos/AndroidManifest.xml"
         }
     }
 }

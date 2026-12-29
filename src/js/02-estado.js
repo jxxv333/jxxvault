@@ -1,6 +1,6 @@
   /* ---------- state ---------- */
   var state = {q:{spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}, fiatCur:"EUR", cur:"EUR", income:[], snaps:{}, days:{}, tab:"cartera",
-               pos:[], fh:"", cost:{}, tx:[], imp:null, priv:false, pview:"total", rng:{}, gSort:"amt", iSort:"amt", dview:"cls", range:"30", gastos:[], gRules:{}, gInvR:{}, gNext:{}, gImp:null, gCats:[], aOrder:[], banks:[], gBud:{}, target:{}, gLim:0, gLimM:{}, bkAt:0, lockAfter:300000, nBk:false, nExt:false, flows:[], fold:{}, mOrder:[], theme:"", auto:{on:false}, inbox:[]};
+               pos:[], fh:"", cost:{}, tx:[], imp:null, priv:false, pview:"total", rng:{}, gSort:"amt", iSort:"amt", dview:"cls", range:"30", gastos:[], gRules:{}, gInvR:{}, gNext:{}, gImp:null, gCats:[], aOrder:[], banks:[], gBud:{}, target:{}, gLim:0, gLimM:{}, bkAt:0, lockAfter:300000, nBk:false, nExt:false, flows:[], fold:{}, mOrder:[], theme:"", auto:{on:false}, inbox:[], lq:{}, cAuto:true, cAt:0};
   // posiciones: {id, sym, kind:"etf"|"stock", q, name, avg (precio medio en su moneda), ccy, cEur (coste total en € con el cambio de cada compra), logo, ind, ctry, meta}
   function cleanPos(list){ return (Array.isArray(list)?list:[]).filter(function(p){return p&&isSym(p.sym)&&isFinite(p.q)&&p.q>0})
     .map(function(p){
@@ -58,6 +58,8 @@
     state.banks=cleanBanks(saved.banks);
     if(!state.banks.length&&state.q.fiat>0) state.banks=[{id:uid(),name:"Mi cuenta",amount:state.q.fiat,cur:state.fiatCur}];   // saldo único de antes → primera cuenta
     state.income=cleanIncome(saved.income); state.snaps=cleanSnaps(saved.snaps); state.days=cleanSnaps(saved.days,isDay);
+    // un mes sin su foto se completa con la última foto diaria de ese mes
+    Object.keys(state.days).forEach(function(d){ var m=d.slice(0,7), s=state.snaps[m]; if(!s||s.at<state.days[d].at) state.snaps[m]=state.days[d]; });
     if(typeof saved.fh==="string") state.fh=saved.fh.trim().slice(0,80);
     if(Array.isArray(saved.pos)) state.pos=cleanPos(saved.pos);
     else if(state.q.spx>0) state.pos=[{id:uid(),sym:"SPY",kind:"etf",q:state.q.spx,name:"SPDR S&P 500 ETF Trust",ccy:"USD"}];   // versión 0: acciones de SPY
@@ -81,23 +83,35 @@
     state.bkAt=+saved.bkAt>0&&isFinite(saved.bkAt)?+saved.bkAt:0;
     state.lockAfter=LOCK_OPTS.some(function(o){ return o.v===+saved.lockAfter; })&&saved.lockAfter!=null?+saved.lockAfter:300000;
     state.nBk=saved.nBk===true; state.nExt=saved.nExt===true;
-    state.auto=cleanAuto(saved.auto); state.inbox=cleanInbox(saved.inbox);
+    state.auto=cleanAuto(saved.auto); state.inbox=cleanInbox(saved.inbox); state.lq=cleanLQ(saved.lq);
+    state.cAuto=saved.cAuto!==false; state.cAt=+saved.cAt>0&&isFinite(saved.cAt)?+saved.cAt:0;
   }
+  function cleanLQ(o){ var out={}; if(o&&typeof o==="object") Object.keys(o).forEach(function(k){ var a=o[k];
+    if(isSym(k)&&Array.isArray(a)&&+a[0]>0&&isFinite(a[0])&&+a[1]>0) out[k]=[+a[0],+a[1]]; }); return out; }
   function cleanAOrder(a){ var out=[]; (Array.isArray(a)?a:[]).forEach(function(k){ if(ASSET[k]&&out.indexOf(k)<0) out.push(k); }); return out; }
   // activos en el orden que ha elegido la persona; los que no estén en su orden (nuevos) van al final
   function orderedAssets(){ var o=state.aOrder||[];
     return ASSETS.slice().sort(function(a,b){ var i=o.indexOf(a.key), j=o.indexOf(b.key); return (i<0?99+ASSETS.indexOf(a):i)-(j<0?99+ASSETS.indexOf(b):j); }); }
   function stateData(){ syncFiat(); return {banks:state.banks,q:state.q,fiatCur:state.fiatCur,cur:state.cur,income:state.income,snaps:state.snaps,days:state.days,tab:state.tab,
     pos:state.pos,fh:state.fh,cost:state.cost,tx:state.tx,imp:state.imp,priv:state.priv,pview:state.pview,rng:state.rng,gSort:state.gSort,iSort:state.iSort,dview:state.dview,range:state.range,
-    gastos:state.gastos,gRules:state.gRules,gInvR:state.gInvR,gNext:state.gNext,gImp:state.gImp,gCats:state.gCats,gBud:state.gBud,target:state.target,gLim:state.gLim,gLimM:state.gLimM,flows:state.flows,fold:state.fold,mOrder:state.mOrder,aOrder:state.aOrder,theme:state.theme,bkAt:state.bkAt,lockAfter:state.lockAfter,nBk:state.nBk,nExt:state.nExt,auto:state.auto,inbox:state.inbox}; }
+    gastos:state.gastos,gRules:state.gRules,gInvR:state.gInvR,gNext:state.gNext,gImp:state.gImp,gCats:state.gCats,gBud:state.gBud,target:state.target,gLim:state.gLim,gLimM:state.gLimM,flows:state.flows,fold:state.fold,mOrder:state.mOrder,aOrder:state.aOrder,theme:state.theme,bkAt:state.bkAt,lockAfter:state.lockAfter,nBk:state.nBk,nExt:state.nExt,auto:state.auto,inbox:state.inbox,lq:state.lq,cAuto:state.cAuto,cAt:state.cAt}; }
+  var saveFail=false;
+  // si el almacenamiento está lleno, primero se sueltan las cachés (precios públicos, se vuelven a pedir)
+  function putData(rec){
+    if(put(ENC,rec)) return true;
+    try{ localStorage.removeItem(LS_MKT); localStorage.removeItem("micartera.yhist.v1"); }catch(e){}
+    return put(ENC,rec);
+  }
+  function saved_(ok){ saveFail=!ok;
+    if(!ok) toast("No se ha podido guardar. Libera espacio en el móvil y exporta una copia."); }
   function save(){
     if(!DEK||!REC) return saveQ;
     var text=JSON.stringify(stateData()), dek=DEK, rec=REC;
     saveQ=saveQ.then(function(){
       var iv=rnd(12);
       return SUB.encrypt({name:"AES-GCM",iv:iv},dek,new TextEncoder().encode(text)).then(function(ct){
-        rec.iv=b64(iv); rec.ct=b64(new Uint8Array(ct)); put(ENC,rec); });
-    }).catch(function(){});
+        rec.iv=b64(iv); rec.ct=b64(new Uint8Array(ct)); saved_(putData(rec)); });
+    }).catch(function(){ saved_(false); });
     return saveQ;
   }
 
@@ -137,7 +151,8 @@
   function dayClock(t){var d=new Date(t);return d.toDateString()===new Date().toDateString()?clock(t):d.toLocaleString("es-ES",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
   function when(ms){ var d=new Date(ms), hm=d.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
     return d.toDateString()===new Date().toDateString()?"hoy a las "+hm:d.toLocaleDateString("es-ES",{weekday:"short",day:"numeric",month:"short"})+", "+hm; }
-  function dLabel(d,short){ var p=d.split("-"); return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString("es-ES",short?{day:"numeric",month:"short",year:"2-digit"}:{day:"numeric",month:"long",year:"numeric"}); }
+  var DF_S=new Intl.DateTimeFormat("es-ES",{day:"numeric",month:"short",year:"2-digit"}), DF_L=new Intl.DateTimeFormat("es-ES",{day:"numeric",month:"long",year:"numeric"});
+  function dLabel(d,short){ var p=d.split("-"); return (short?DF_S:DF_L).format(new Date(+p[0],+p[1]-1,+p[2])); }
   function parseNum(raw){
     raw=String(raw==null?"":raw).trim().replace(/\s/g,"").replace(/[€$%]/g,"");
     if(!raw) return null;

@@ -4,7 +4,7 @@
      convierten en gastos (t «NOTIF») y se borran de la cola. Lo que no se entiende va a «Por revisar». Al importar el
      extracto, el movimiento del banco sustituye al del aviso y hereda tu nombre, descripción, categoría, fotos y día.
      También llega aquí lo que entra desde fuera: un extracto «compartido» con Jxxvault y el atajo «Apuntar gasto». */
-  var CAPT=plugin("Captura"), syncing=false, reloading=false, autoPerm=null, autoLast=0;
+  var CAPT=plugin("Captura"), AVIS=!!CAPT&&!window.JXX_SIN_AVISOS, syncing=false, reloading=false, autoPerm=null, autoLast=0;
   function cleanAuto(o){ o=o&&typeof o==="object"?o:{};
     var key=function(v){ return typeof v==="string"&&v.length>100&&v.length<4000?v:""; }, pub=key(o.pub), priv=key(o.priv), out={on:o.on===true&&!!pub&&!!priv};
     if(out.on){ out.pub=pub; out.priv=priv; }
@@ -93,7 +93,7 @@
 
   /* ---- recoger la cola ---- */
   function autoSync(){
-    if(!CAPT||!started||reloading||syncing||!state.auto.on) return Promise.resolve(0);
+    if(!AVIS||!started||reloading||syncing||!state.auto.on) return Promise.resolve(0);
     syncing=true;
     return CAPT.estado().then(function(st){
       autoPerm=!!st.permiso; autoLast=+st.ultimo||0;
@@ -129,8 +129,8 @@
   function renderAuto(){
     var box=$("auBox"); if(!box) return;
     var h="", inbox=state.inbox;
-    if(CAPT&&state.auto.on&&autoPerm===false) h+='<section class="card au-warn"><p class="lead">Revolut automático está parado: falta el acceso a notificaciones.</p><div class="actions"><button type="button" class="btn primary" data-auto>Arreglar</button></div></section>';
-    if(CAPT&&!state.auto.on&&!state.auto.hide) h+='<section class="card au-promo"><span class="au-ic"><svg aria-hidden="true"><use href="#i-zap"/></svg></span><div><h2>Revolut automático</h2><p class="muted">Tus pagos se apuntan solos, sin subir extractos.</p></div><div class="actions"><button type="button" class="btn primary" data-auto>Activar</button><button type="button" class="btn" data-auhide>Ahora no</button></div></section>';
+    if(AVIS&&state.auto.on&&autoPerm===false) h+='<section class="card au-warn"><p class="lead">Revolut automático está parado: falta el acceso a notificaciones.</p><div class="actions"><button type="button" class="btn primary" data-auto>Arreglar</button></div></section>';
+    if(AVIS&&!state.auto.on&&!state.auto.hide) h+='<section class="card au-promo"><span class="au-ic"><svg aria-hidden="true"><use href="#i-zap"/></svg></span><div><h2>Revolut automático</h2><p class="muted">Tus pagos se apuntan solos, sin subir extractos.</p></div><div class="actions"><button type="button" class="btn primary" data-auto>Activar</button><button type="button" class="btn" data-auhide>Ahora no</button></div></section>';
     if(inbox.length) h+='<section class="card au-inbox"><div class="card-h"><h2 class="sech spend">Por revisar</h2><span class="hv s">'+pl(inbox.length,"aviso","avisos")+'</span></div><ul>'+
       inbox.map(function(x,i){ return '<li><span class="t">'+esc(x.title||"Revolut")+' <small>'+esc(hm(x.at))+'</small></span><span class="x">'+esc(x.text)+'</span><span class="b"><button type="button" class="btn" data-inadd="'+i+'">Es un gasto</button><button type="button" class="tlink" data-indrop="'+i+'">Descartar</button></span></li>'; }).join("")+'</ul></section>';
     box.innerHTML=h; box.hidden=!h;
@@ -204,5 +204,6 @@
 
   /* ---- aviso breve abajo ---- */
   var toastT=0;
-  function toast(t){ var el=$("toast"); el.textContent=t; el.hidden=false; el.style.animation="none"; void el.offsetWidth; el.style.animation="";
-    clearTimeout(toastT); toastT=setTimeout(function(){ el.hidden=true; },3800); }
+  function toast(t,undo){ var el=$("toast"); el.textContent=t; el.hidden=false; el.style.animation="none"; void el.offsetWidth; el.style.animation="";
+    if(undo){ var b=document.createElement("button"); b.type="button"; b.textContent="Deshacer"; b.addEventListener("click",function(){ el.hidden=true; undo(); }); el.appendChild(b); }
+    clearTimeout(toastT); toastT=setTimeout(function(){ el.hidden=true; },undo?8000:3800); }

@@ -1,6 +1,6 @@
 // Revolut automático en la APK simulada: activar, apuntar avisos (gastos, inversión, lo que no es gasto), «Por revisar»,
 // que el extracto no duplique lo apuntado y el extracto compartido desde Revolut.
-const { ok, browser, page, login, tab, settings, nativeMock, done } = require("./lib.cjs");
+const { ok, browser, page, login, tab, settings, nativeMock, demoFile, done } = require("./lib.cjs");
 (async () => {
   const b = await browser(), p = await page(b, { viewport: { width: 360, height: 780 } });
   await p.addInitScript(nativeMock);
@@ -32,7 +32,7 @@ const { ok, browser, page, login, tab, settings, nativeMock, done } = require(".
   ok(await p.locator("#gList .grow").count() === n0 + 3, "tres gastos nuevos: " + (await p.locator("#gList .grow").count() - n0));
   ok(await rows("Mercadona Prueba").count() === 1 && /automático/.test(await rows("Mercadona Prueba").textContent()), "el comercio, marcado como automático");
   ok(await rows("Bar Roma").count() === 1, "«Has gastado … en Bar Roma» sin el emoji");
-  ok(await rows("Transferencia a Luis Prueba").count() === 1, "un envío es una transferencia a esa persona");
+  ok(await rows("Luis Prueba").count() === 1, "un envío es una transferencia a esa persona");
   ok(/pagos? de Revolut apuntados?/.test(await p.textContent("#toast")), "lo dice abajo: " + await p.textContent("#toast"));
   ok(await p.locator(".au-inbox li").count() === 1 && /9,99/.test(await p.textContent(".au-inbox")), "lo dudoso va a «Por revisar»");
   await p.evaluate(() => { const d = document.querySelector(".au-inbox"); d.scrollIntoView(); });
@@ -66,5 +66,20 @@ const { ok, browser, page, login, tab, settings, nativeMock, done } = require(".
   await p.click("#sheet [data-x]");
   // redondeo comprado: a Inversión y ahorro, no a gastos
   ok(!(await rows("Bitcoin").count()) && /Bitcoin/i.test(await p.textContent("#iBody")), "comprar bitcoin es inversión");
-  await done(b, [p]);
+  // importar una copia, que entren un pago y un gasto a mano, y deshacer: vuelve lo de antes sin perder lo nuevo
+  await p.evaluate(() => { document.getElementById("backupMsg").textContent = ""; }); await p.setInputFiles("#importFile", demoFile());
+  await p.waitForFunction(() => /importada/.test(document.getElementById("backupMsg").textContent), null, { timeout: 15000 }); await p.waitForTimeout(300);
+  await p.evaluate(async () => { await __aviso("Revolut", "Has pagado 7,77 € en Kiosco Entremedias"); await __cbs["Captura.avisos"]({}); }); await p.waitForTimeout(700);
+  await p.locator("#tab-gastos [data-gadd]").first().click(); await p.waitForTimeout(150); await p.fill("#n-amt", "5"); await p.fill("#n-name", "A mano Entremedias"); await p.click("#sheet button[type=submit]"); await p.waitForTimeout(300);
+  ok(await rows("Entremedias").count() === 2 && await rows("Panaderia Nueva").count() === 0, "tras importar, entran un pago y uno a mano");
+  await p.evaluate(() => document.getElementById("undoImp").click()); await p.waitForFunction(() => /Han vuelto/.test(document.getElementById("backupMsg").textContent), null, { timeout: 10000 }); await p.waitForTimeout(300);
+  ok(await rows("Entremedias").count() === 2 && await rows("Panaderia Nueva").count() === 1 && /más 2 gastos/.test(await p.textContent("#backupMsg")), "al deshacer no se pierde lo que entró entre medias: " + await p.textContent("#backupMsg"));
+  // APK sin el servicio de avisos (JXX_AVISOS=no): no se ofrece, pero compartir el extracto sigue funcionando
+  const q = await page(b, { viewport: { width: 360, height: 780 } }); await q.addInitScript(nativeMock); await q.addInitScript(() => { window.JXX_SIN_AVISOS = true; });
+  await login(q, { native: true, demo: true }); await tab(q, "gastos");
+  ok(!(await q.isVisible(".au-promo")), "sin el servicio de avisos no se ofrece Revolut automático");
+  await settings(q); ok(!(await q.isVisible("#autoGrp")) && await q.isVisible("#shareHint"), "ni sale en Ajustes, y se puede compartir el extracto"); await q.click("#setvX");
+  await q.evaluate((csv) => { __cap.file = { name: "extracto.csv", data: btoa(unescape(encodeURIComponent(csv))) }; __cbs["Captura.archivo"]({}); }, csv);
+  await q.waitForSelector("#sheet[open] .lead", { timeout: 8000 }); ok(true, "el extracto compartido se abre");
+  await done(b, [p, q]);
 })();

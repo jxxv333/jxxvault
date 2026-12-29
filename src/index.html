@@ -3,6 +3,8 @@
 <head>
 <!-- index.html se genera desde src/ con «npm run build»: los cambios se hacen en src/, no aquí. -->
 <meta charset="utf-8">
+<!-- La app solo puede hablar con los servicios de precios y logos (CLAUDE.md, regla 4): aunque algo fallara, nada tuyo puede salir a otro sitio. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://assets.parqet.com https://financialmodelingprep.com https://finnhub.io https://*.finnhub.io; connect-src 'self' https://api.coingecko.com https://finnhub.io https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Jxxvault</title>
 <meta name="description" content="Tu patrimonio en privado: acciones, ETFs, oro, plata, bitcoin y efectivo con precio en directo, rentabilidad y análisis.">
@@ -117,6 +119,7 @@
     <section class="card" id="cXray"></section>
     <section class="card" id="cDivs"></section>
     <section class="card" id="cReal"></section>
+    <section class="card" id="cMore" hidden></section>
   </main>
 
   <!-- ============ GASTOS ============ -->
@@ -181,8 +184,9 @@
       <div class="chips isort" id="iSort" role="group" aria-label="Ordenar"></div>
       <ul class="list" id="incList"></ul>
       <div class="cfoot"><button type="button" class="btn" data-incadd><svg aria-hidden="true"><use href="#i-plus"/></svg>Ingreso</button></div></section>
-    <section class="card" id="incHist"><div class="card-h"><h2>Últimos meses</h2></div>
-      <div class="bars" id="incBars"></div></section>
+    <section class="card" id="incHist"><div class="card-h"><h2>Entra y sale</h2></div>
+      <div class="keyrow" id="incKey"><span><i style="background:var(--fiat)"></i>Entró</span><span><i style="background:var(--spend)"></i>Gastaste</span><span>Te quedó</span></div>
+      <div class="bars" id="incBars"></div><p class="muted" id="incAvg" hidden></p></section>
   </main>
 
 </div>
@@ -247,8 +251,10 @@
     </div><p class="snote" id="notifMsg" hidden></p></section>
     <section class="sgrp"><h3>Copia de seguridad</h3><div class="slist">
       <button type="button" class="setr" id="exportBtn"><span class="si"><svg aria-hidden="true"><use href="#i-upload"/></svg></span><span class="sl">Exportar copia<small>Cifrada con tu contraseña</small></span><span class="sv" id="bkLast"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <label class="setr sw" id="cAutoRow" hidden><span class="si"><svg aria-hidden="true"><use href="#i-refresh"/></svg></span><span class="sl">Copia automática<small id="cAutoS"></small></span><input type="checkbox" id="cAuto"></label>
       <label class="setr sw" id="bkTkRow" hidden><span class="si"><svg aria-hidden="true"><use href="#i-camera"/></svg></span><span class="sl" id="bkTkTxt">Incluir las fotos de los tickets</span><input type="checkbox" id="bkTk" checked></label>
       <button type="button" class="setr" id="importBtn"><span class="si"><svg aria-hidden="true"><use href="#i-download"/></svg></span><span class="sl">Importar copia</span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button type="button" class="setr" id="undoImp" hidden><span class="si"><svg aria-hidden="true"><use href="#i-undo"/></svg></span><span class="sl">Deshacer importación</span><span class="sv" id="undoVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button type="button" class="setr" id="csvBtn"><span class="si"><svg aria-hidden="true"><use href="#i-file"/></svg></span><span class="sl">Exportar gastos<small>Para Excel · sin cifrar</small></span><span class="sv" id="csvVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
     </div><input type="file" id="importFile" accept="application/json,.json" hidden><p class="snote" id="backupMsg" hidden></p></section>
     <section class="sgrp"><h3>Extractos de Revolut</h3><div class="slist">

@@ -1,6 +1,7 @@
 package com.jxxv.jxxvault;
 
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.webkit.WebView;
 import androidx.core.content.pm.ShortcutInfoCompat;
@@ -21,6 +22,8 @@ public class MainActivity extends BridgeActivity {
             wv.setVerticalScrollBarEnabled(false);
             wv.setHorizontalScrollBarEnabled(false);
         }
+        // Al cambiar de app, la miniatura de «recientes» no enseña tus importes (las capturas de pantalla siguen funcionando).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false);
         atajos();
     }
 

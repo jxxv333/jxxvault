@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Versión sin «Revolut automático» (JXX_AVISOS=no): quita el servicio que lee los avisos. Android puede no dejar instalar
+     a mano una app que pide leer notificaciones. Lo demás es igual, también compartir el extracto. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <service android:name="com.jxxv.jxxvault.RevolutListenerService" tools:node="remove" />
+    </application>
+</manifest>
