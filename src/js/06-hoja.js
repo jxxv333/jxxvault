@@ -186,13 +186,13 @@
     }).catch(function(){ finish([]); if(seq===sugSeq) sugMsg("No se pudo buscar ahora mismo. Revisa la conexión."); });
   }
 
-  /* oro, plata y bitcoin */
+  /* bitcoin (el oro y la plata tienen su lista: 05b-metales.js) */
   function openCoin(k){
     var a=ASSET[k], b=book(), it=b.items.filter(function(x){return x.key===k})[0]||{}, pu=coinUSD(k), u=pu==null?null:conv(pu,"USD"), c=market&&market.by[a.id], cst=state.cost[k];
     var head='<div class="shead"><span class="mark" style="--c:var('+a.c+')">'+esc(a.sym)+'</span><div class="info"><span class="name" id="sheetTitle">'+esc(a.name)+'</span>'+
-      '<span class="sub"><span>'+(a.grams?"Precio por gramo y por onza":"Precio por bitcoin")+'</span></span></div></div>'+
-      '<div class="price-l"><span class="p">'+esc(u==null?"—":money(u,a.grams?2:0))+(a.grams?'<span style="font-size:.5em"> /g</span>':'')+'</span>'+
-      (c&&typeof c.pct==="number"?'<span class="'+pillCls(c.pct)+'">'+esc(pct(c.pct))+' 24 h</span>':'')+(a.grams&&u!=null?'<span class="muted">'+esc(money(u*OZ,0))+' /oz</span>':'')+'</div>'+
+      '<span class="sub"><span>'+"Precio por bitcoin"+'</span></span></div></div>'+
+      '<div class="price-l"><span class="p">'+esc(u==null?"—":money(u,0))+'</span>'+
+      (c&&typeof c.pct==="number"?'<span class="'+pillCls(c.pct)+'">'+esc(pct(c.pct))+' 24 h</span>':'')+'</div>'+
       (c?'<p class="srcline">CoinGecko ('+esc(COIN_SRC[k])+') · '+esc(hm(c.t||market.at))+'</p>':'');
     var body='<div class="cchart" id="cchart"></div>'+(it.val!=null?'<div class="stats">'+statCell("Valor",esc(money(it.val,2)))+statCell("Peso en la cartera",b.tot>0?esc(num(it.val/b.tot*100,1))+" %":"—")+
         statCell("Invertido",it.cost!=null?esc(money(it.cost,2)):"—")+statCell("Ganancia",it.gain!=null?gainSpan(it.gain,it.gp,true):"—")+'</div>':'')+
@@ -203,13 +203,13 @@
       if(n===null) n=0; if(!isFinite(n)||n<0) return "Escribe un número igual o mayor que 0, por ejemplo 12,5.";
       if(co!==null&&(!isFinite(co)||co<0)) return "Escribe lo que pagaste, por ejemplo 1.250, o déjalo vacío.";
       var oldQ=state.q[k]||0; state.q[k]=Math.round(n*1e8)/1e8;
-      var dq=state.q[k]-oldQ, puF=coinUSD(k); if(Math.abs(dq)>1e-9) askFlow({c:k,est:puF!=null?eur(dq*puF,"USD"):null,add:dq>0,what:num(Math.abs(dq),a.grams?2:8)+" "+a.unit+" de "+a.name.toLowerCase()});
+      var dq=state.q[k]-oldQ, puF=coinUSD(k); if(Math.abs(dq)>1e-9) askFlow({c:k,est:puF!=null?eur(dq*puF,"USD"):null,add:dq>0,what:num(Math.abs(dq),8)+" "+a.unit+" de "+a.name.toLowerCase()});
       if(co) state.cost[k]={v:Math.round(co*100)/100,cur:f.querySelector(".seg[data-cur]").dataset.cur}; else delete state.cost[k];
       save(); }});
     f.querySelector("#c-q").value=state.q[k]?fmtIn(state.q[k]):""; f.querySelector("#c-cost").value=cst?fmtIn(cst.v,2):"";
-    var qm=qtyMoney(f.querySelector("#c-q"),a.unit,function(){ var pu=coinUSD(k); return pu==null?null:conv(pu,"USD"); },a.grams?2:8);
+    var qm=qtyMoney(f.querySelector("#c-q"),a.unit,function(){ var pu=coinUSD(k); return pu==null?null:conv(pu,"USD"); },8);
     mountChart(f.querySelector("#cchart"),function(r){return coinSeries(k,r)},{key:k,color:a.c,title:"Evolución del precio de "+a.name,
-      fmt:function(v){return money(v,a.grams?2:(v>=1000?0:2))+(a.grams?" /g":"")}});
+      fmt:function(v){return money(v,v>=1000?0:2)}});
   }
   function openBank(bk){
     var isNew=!bk, cur=bk?bk.cur:"EUR";

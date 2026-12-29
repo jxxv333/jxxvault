@@ -1,0 +1,199 @@
+  /* ---------- oro y plata: monedas y lingotes ----------
+     state.met es la lista de lo que tienes: {id, k ("gold"|"silver"), t ("coin"|"bar"|"g"), m (modelo del catálogo u "otra"), n (nombre
+     entero), z (tamaño, corto), g (gramos de metal FINO de cada una), u (cuántas), c y cur (lo que pagaste en total, opcional), nt (nota)}.
+     t "g" son gramos sin detallar (g=1): ahí va lo que se apuntaba antes. Todo vale su metal fino a precio spot, sin prima.
+     state.q y state.cost se calculan de esta lista (metSync) y los siguen usando el resto de la app y las versiones anteriores. */
+  function metOz(){ var N={"1":1,"1/2":1/2,"1/4":1/4,"1/10":1/10,"1/20":1/20,"1/25":1/25,"2":2,"5":5,"10":10,"100":100};
+    return [].slice.call(arguments).map(function(x){ return {z:x+" oz",g:N[x]*OZ}; }); }
+  function metG(){ return [].slice.call(arguments).map(function(x){ return {z:x>=1000?num(x/1000,1)+" kg":num(x,1)+" g",g:x}; }); }
+  // el peso es el del oro o la plata que llevan: un Krugerrand de 1 oz pesa 33,9 g, pero tiene 31,1 g de oro. x: 1 = va en «Más monedas»
+  var MET_COINS={
+    gold:[
+      {m:"krug",n:"Krugerrand",s:metOz("1","1/2","1/4","1/10")}, {m:"maple",n:"Maple Leaf",s:metOz("1","1/2","1/4","1/10","1/20").concat(metG(1))},
+      {m:"phil",n:"Filarmónica",s:metOz("1","1/2","1/4","1/10","1/25")}, {m:"brit",n:"Britannia",s:metOz("1","1/2","1/4","1/10")},
+      {m:"kang",n:"Canguro",s:metOz("1","1/2","1/4","1/10")}, {m:"eagle",n:"American Eagle",s:metOz("1","1/2","1/4","1/10")},
+      {m:"buff",n:"Buffalo",s:metOz("1")}, {m:"sov",n:"Soberano",s:[{z:"Entero",g:7.3224,n:"Soberano",b:"1 £"},{z:"Medio",g:3.6612,n:"Medio soberano",b:"½ £"}]},
+      {m:"panda",n:"Panda",x:1,s:metG(30,15,8,3,1).concat(metOz("1","1/2","1/4","1/10","1/20"))}, {m:"lib",n:"Libertad",x:1,s:metOz("1","1/2","1/4","1/10","1/20")},
+      {m:"lunar",n:"Lunar",x:1,s:metOz("1","1/2","1/4","1/10","1/20")},
+      {m:"fr",n:"Francos",x:1,s:[{z:"20 francos",g:5.8064,n:"20 francos",b:"20 F"},{z:"10 francos",g:2.9032,n:"10 francos",b:"10 F"}]},
+      {m:"pes",n:"Pesetas (Alfonso)",x:1,s:[{z:"25 pesetas",g:7.2581,n:"25 pesetas",b:"25 pta"},{z:"20 pesetas",g:5.8064,n:"20 pesetas",b:"20 pta"}]},
+      {m:"cent",n:"Centenario",x:1,s:[{z:"50 pesos",g:37.5,n:"Centenario 50 pesos",b:"50 $"}]}, {m:"cor",n:"100 coronas",x:1,s:[{z:"100 coronas",g:30.4878,n:"100 coronas",b:"100 K"}]},
+      {m:"duc",n:"Ducados",x:1,s:[{z:"4 ducados",g:13.77,n:"4 ducados",b:"4 D"},{z:"1 ducado",g:3.4424,n:"1 ducado",b:"1 D"}]}, {m:"de",n:"Double Eagle",x:1,s:[{z:"20 dólares",g:30.0926,n:"Double Eagle 20 $",b:"20 $"}]}
+    ],
+    silver:[
+      {m:"maple",n:"Maple Leaf",s:metOz("1")}, {m:"phil",n:"Filarmónica",s:metOz("1")}, {m:"brit",n:"Britannia",s:metOz("1")}, {m:"krug",n:"Krugerrand",s:metOz("1")},
+      {m:"eagle",n:"American Eagle",s:metOz("1")}, {m:"kang",n:"Canguro",s:metOz("1")}, {m:"kook",n:"Kookaburra",s:metOz("1","2","10").concat(metG(1000))},
+      {m:"arca",n:"Arca de Noé",s:metOz("1/4","1/2","1","5","10").concat(metG(1000))},
+      {m:"koala",n:"Koala",x:1,s:metOz("1").concat(metG(1000))}, {m:"lunar",n:"Lunar",x:1,s:metOz("1/2","1","2","5","10").concat(metG(1000))},
+      {m:"panda",n:"Panda",x:1,s:metG(30).concat(metOz("1"))}, {m:"lib",n:"Libertad",x:1,s:metOz("1/20","1/10","1/4","1/2","1","2","5")},
+      {m:"eur",n:"12, 20 o 30 €",x:1,s:[{z:"18 g de ley 925",g:16.65,n:"Moneda de 12, 20 o 30 €",b:"€"}]},
+      {m:"pes",n:"Pesetas",x:1,s:[{z:"2.000 pesetas",g:16.65,n:"2.000 pesetas",b:"2000"},{z:"100 pesetas (1966)",g:15.2,n:"100 pesetas",b:"100"},{z:"Duro (5 pesetas)",g:22.5,n:"Duro de plata",b:"5 pta"}]},
+      {m:"dol",n:"Dólar Morgan o Peace",x:1,s:[{z:"1 dólar",g:24.057,n:"Dólar Morgan o Peace",b:"1 $"}]}, {m:"tal",n:"Tálero María Teresa",x:1,s:[{z:"1 tálero",g:23.389,n:"Tálero María Teresa",b:"1 T"}]}
+    ]
+  };
+  var MET_BARS={ gold:metG(1,2,2.5,5,10,20).concat(metOz("1"),metG(50,100,250,500,1000)), silver:metOz("1").concat(metG(50,100,250),metOz("10"),metG(500,1000),metOz("100"),metG(5000)) };
+  var METALS=["gold","silver"], metOpen={};
+  function cleanMet(list){ return (Array.isArray(list)?list:[]).filter(function(p){ return p&&(p.k==="gold"||p.k==="silver")&&/^(coin|bar|g)$/.test(p.t)&&+p.g>0&&isFinite(p.g)&&+p.u>0&&isFinite(p.u); }).slice(0,500)
+    .map(function(p){ var o={id:String(p.id||uid()).slice(0,40),k:p.k,t:p.t,g:p.t==="g"?1:+p.g,u:+p.u};
+      if(p.t!=="g"){ o.m=/^[a-z]{1,12}$/.test(p.m)?p.m:"otra"; o.n=str(p.n,60).trim()||(p.t==="bar"?"Lingote":"Moneda"); o.z=str(p.z,24); }
+      if(+p.c>0&&isFinite(p.c)&&isCur(p.cur)){ o.c=+p.c; o.cur=p.cur; }
+      if(typeof p.nt==="string"&&p.nt.trim()) o.nt=p.nt.trim().slice(0,80);
+      return o; }); }
+  function metOf(k){ return state.met.filter(function(p){ return p.k===k; }); }
+  function metLoose(k){ return state.met.filter(function(p){ return p.k===k&&p.t==="g"; })[0]||null; }
+  // al abrir los datos: lo que se apuntaba en gramos (o viene de una copia antigua) pasa a la lista, con lo que se pagó
+  function metLoad(list){
+    state.met=cleanMet(list);
+    METALS.forEach(function(k){ var l=metOf(k), sum=l.reduce(function(s,p){ return s+p.g*p.u; },0), rest=(state.q[k]||0)-sum, c=state.cost[k];
+      if(rest<=0.005) return;
+      var g=metLoose(k); if(g){ g.u+=rest; return; }
+      g={id:uid(),k:k,t:"g",g:1,u:rest}; if(!l.length&&c){ g.c=c.v; g.cur=c.cur; } state.met.push(g); });
+    metSync();
+  }
+  function metSync(){   // total en gramos y lo pagado (solo si se sabe de todo)
+    METALS.forEach(function(k){ var l=metOf(k), g=0, c=0, all=l.length>0, cur=l.length&&l.every(function(p){ return p.cur===l[0].cur; })?l[0].cur:"EUR", r=(market&&market.rate)||1.15;
+      l.forEach(function(p){ g+=p.g*p.u; if(!(p.c>0)) all=false; else c+=p.cur===cur?p.c:cur==="EUR"?p.c/r:p.c*r; });
+      state.q[k]=Math.round(g*1e8)/1e8;
+      if(all) state.cost[k]={v:Math.round(c*100)/100,cur:cur}; else delete state.cost[k]; });
+  }
+  // lo pagado que se conoce y qué parte del metal cubre: la ganancia solo se calcula sobre esa parte
+  function metCost(k){ var c=null, g=0, t=0; metOf(k).forEach(function(p){ t+=p.g*p.u; if(!(p.c>0)) return; var v=conv(p.c,p.cur); if(v==null) return; c=(c||0)+v; g+=p.g*p.u; }); return {c:c,part:t>0?g/t:1}; }
+  function metName(p){ return p.t==="g"?"Sin detallar":p.n; }
+  // spot de verdad (CoinGecko, loadSpot()); si falta, es viejo o no cuadra con el token de oro o plata, null y se usa el token
+  function metSpot(k){ var s=market&&market.spot, c=market&&market.by[ASSET[k].id]; if(!s||!(s[k]>0)||market.at-s.at>6*3600000) return null;
+    return c&&c.price>0&&Math.abs(s[k]/c.price-1)>0.1?null:{v:s[k],at:s.at}; }
+  function metPrice(k){ var pu=coinUSD(k); return pu==null?null:conv(pu,"USD"); }   // un gramo fino
+  function metAmt(p){ return (p.t==="g"?"":qty(p.u,0)+(p.u===1&&!state.priv?" unidad · ":" unidades · "))+qty(p.g*p.u,2)+" g"; }
+  // la marca redonda (moneda) o cuadrada (lingote) lleva el tamaño: 1/4, 10 g, ½ £…
+  function metBadge(p){ var s=document.createElement("span"), z=p.t==="g"?"g":p.z||"";
+    if(p.t==="coin"){ var c=MET_COINS[p.k].filter(function(x){ return x.m===p.m; })[0], sz=c&&c.s.filter(function(x){ return x.z===p.z; })[0]; if(sz&&sz.b) z=sz.b; }
+    s.className="logo met"+(p.t==="bar"?" bar":""); s.style.setProperty("--c","var("+ASSET[p.k].c+")"); s.textContent=z||ASSET[p.k].sym; if(z.length>4) s.classList.add("sm"); return s; }
+
+  /* la tarjeta de cada metal se abre en Cartera: gráfico, cifras, tu lista y añadir */
+  function toggleMet(k){
+    var open=!metOpen[k]; metOpen[k]=open; $("f-"+k).hidden=!open; $("a-"+k).querySelector(".row").setAttribute("aria-expanded",String(open));
+    if(open){ $("f-"+k).dataset.v=""; renderMet(k,book()); }
+  }
+  function metChart(k){ mountChart($("f-"+k).querySelector(".bchart"),function(r){ return coinSeries(k,r); },{key:k,color:ASSET[k].c,title:"Evolución del precio de "+ASSET[k].name,fmt:function(v){ return money(v,2)+" /g"; }});
+  }
+  function renderMet(k,b){
+    var box=$("f-"+k), vw=state.cur+state.priv; if(box.dataset.v!==vw){ box.dataset.v=vw; metChart(k); }   // al abrir y al cambiar de moneda
+    var a=ASSET[k], l=metOf(k), u=metPrice(k), it=b.items.filter(function(x){ return x.key===k; })[0]||{}, g=state.q[k]||0, noC=l.filter(function(p){ return !(p.c>0); }).length;
+    box.querySelector(".stats").innerHTML=statCell("Onza a precio spot",u==null?"—":esc(money(u*OZ,2)))+statCell("Gramo",u==null?"—":esc(money(u,2)))+
+      (g>0?statCell(a.name+" fin"+(k==="gold"?"o":"a"),esc(qty(g,2))+" g <small>("+esc(qty(g/OZ,2))+" oz)</small>")+statCell("Ganancia",it.gain!=null?gainSpan(it.gain,it.gp,true):"—"):"");
+    var ul=box.querySelector(".subs"); ul.textContent="";
+    if(!l.length){ var e0=document.createElement("li"); e0.className="empty"; e0.textContent="Añade tus monedas y lingotes y aquí verás qué tienes."; ul.appendChild(e0); }
+    l.slice().sort(function(x,y){ return (x.t==="g")-(y.t==="g")||y.g*y.u-x.g*x.u; }).forEach(function(p){
+      var li=document.createElement("li"), v=u==null?null:u*p.g*p.u, c=p.c>0?conv(p.c,p.cur):null, gp=v!=null&&c>0?(v/c-1)*100:null;
+      li.innerHTML='<button type="button" class="srow"><span class="lg"></span><span class="info"><span class="name"></span><span class="sub"><span></span><span class="src"></span></span></span><span class="val"><span class="v"></span><span class="pill flat"></span></span></button>';
+      li.querySelector(".lg").replaceWith(metBadge(p));
+      li.querySelector(".name").textContent=metName(p);
+      li.querySelector(".sub span").textContent=metAmt(p);
+      li.querySelector(".src").textContent=p.nt||"";
+      li.querySelector(".v").textContent=v==null?"—":money(v,2);
+      var pill=li.querySelector(".pill"); if(gp==null) pill.hidden=true; else { pill.className=pillCls(gp); pill.textContent=pct(gp,1); }
+      li.querySelector(".srow").addEventListener("click",function(){ openMet(k,p); });
+      ul.appendChild(li);
+    });
+    var ft=box.querySelector(".pfoot"), sp=metSpot(k), c0=market&&market.by[a.id], n=[]; ft.textContent="";
+    if(l.length) n.push("Cuenta el metal fino a precio spot, sin la prima de la moneda."+(noC&&noC<l.length?" La ganancia es solo de lo que tiene precio de compra.":""));
+    if(sp) n.push("Spot de CoinGecko · "+hm(sp.at)); else if(c0) n.push("Precio de "+COIN_SRC[k]+" (CoinGecko) · "+hm(c0.t||market.at));
+    n.forEach(function(t){ var p=document.createElement("p"); p.textContent=t; ft.appendChild(p); });
+  }
+
+  /* añadir o cambiar una moneda, un lingote o unos gramos */
+  function openMet(k,pc){
+    var a=ASSET[k], isNew=!pc, tp=pc?pc.t:"coin", coins=MET_COINS[k], loose=isNew?metLoose(k):null, low=a.name.toLowerCase(), fino=k==="gold"?"oro fino":"plata fina";
+    var sel={coin:null,cz:null,bar:null}, more=false, lt=false;   // coin: modelo u "otra"; cz: su tamaño; bar: índice u "otro"
+    if(pc&&pc.t==="coin"){ sel.coin=coins.some(function(c){ return c.m===pc.m; })?pc.m:"otra"; var c1=coinOf(sel.coin); if(c1){ sel.cz=c1.s.findIndex(function(s){ return s.z===pc.z; }); if(sel.cz<0) sel.cz=null; more=!!c1.x; if(sel.cz==null) sel.coin="otra"; } }
+    if(pc&&pc.t==="bar"){ var bi=MET_BARS[k].findIndex(function(s){ return Math.abs(s.g-pc.g)<1e-6; }); sel.bar=bi<0?"otro":bi; }
+    function coinOf(m){ return coins.filter(function(c){ return c.m===m; })[0]||null; }
+    var body=(isNew?'':'<div hidden>')+'<div class="seg mtp" data-k="'+tp+'" role="group" aria-label="Qué es">'+[["coin","Moneda"],["bar","Lingote"],["g","Gramos"]].map(function(x){ return '<button type="button" data-v="'+x[0]+'" aria-pressed="'+(x[0]===tp)+'">'+x[1]+'</button>'; }).join("")+'</div>'+(isNew?'':'</div>')+(tp==="g"&&!isNew?'<button type="button" class="tlink" id="m-det">Detallar en monedas o lingotes</button>':'')+
+      '<div class="fl" data-p="coin"><span>Moneda</span><div class="chips" id="m-coins" role="group" aria-label="Moneda"></div></div>'+
+      '<div class="fl" id="m-szw"><span>Tamaño</span><div class="chips" id="m-sizes" role="group" aria-label="Tamaño"></div></div>'+
+      '<div class="fl" id="m-nw"><label for="m-n">Nombre</label><div class="field"><input type="text" id="m-n" maxlength="40" autocomplete="off" placeholder="Ej. Lince ibérico"></div></div>'+
+      '<div class="fl" id="m-gw"><label for="m-g"></label><div class="inline"><div class="field"><input id="m-g" inputmode="decimal" autocomplete="off" placeholder="31,1"></div><div class="seg" data-k="g" id="m-gu" role="group" aria-label="Unidad"><button type="button" data-v="g" aria-pressed="true">g</button><button type="button" data-v="oz" aria-pressed="false">oz</button></div></div></div>'+
+      '<div class="fl" id="m-uw"><label for="m-u">Cuántas</label><div class="step"><button type="button" data-d="-1" aria-label="Una menos">−</button><input id="m-u" inputmode="numeric" autocomplete="off" value="1"><button type="button" data-d="1" aria-label="Una más">+</button></div></div>'+
+      '<div class="fl" id="m-qw"><label for="m-q">Gramos de '+fino+'</label><div class="field"><input id="m-q" inputmode="decimal" autocomplete="off" placeholder="0"><span class="unit">g</span></div></div>'+
+      '<div class="mprev" id="m-prev" aria-live="polite"></div>'+
+      (loose?'<label class="inline gremember" id="m-lw"><input type="checkbox" id="m-l" checked> <span></span></label>':'')+
+      '<div class="fl"><label for="m-c">Lo que pagaste en total (opcional)</label><div class="inline"><div class="field"><input id="m-c" inputmode="decimal" autocomplete="off" placeholder="Para ver la ganancia"></div>'+curSeg(pc&&pc.cur||"EUR")+'</div></div>'+
+      '<div class="fl"><label for="m-nt">Nota (opcional)</label><div class="field"><input type="text" id="m-nt" maxlength="80" autocomplete="off" placeholder="Año, marca, dónde la guardas…"></div></div>';
+    var f=openSheet({title:isNew?"Añadir "+low:metName(pc),saveLabel:isNew?"Añadir":"Guardar",body:body,
+      onSave:function(){
+        var r=read(), c=parseNum(q("#m-c").value), cur=f.querySelector(".seg[data-cur]").dataset.cur; if(r.err) return r.err;
+        if(c!==null&&(!isFinite(c)||c<0)) return "Escribe lo que pagaste, por ejemplo 1.250, o déjalo vacío.";
+        var o=r.p, was=pc?{g:pc.g*pc.u,c:pc.c>0?eur(pc.c,pc.cur):null}:{g:0,c:null}, now=o.g*o.u, dq=now-was.g, lw=q("#m-l"), used=0;
+        if(c>0){ o.c=Math.round(c*100)/100; o.cur=cur; }
+        var nt=q("#m-nt").value.trim().slice(0,80); if(nt) o.nt=nt;
+        if(loose&&tp!=="g"&&lw.checked){   // ya contaba en los gramos: se resta de ahí, y con ello su parte de lo pagado
+          var todo=now>loose.u-Math.min(loose.u*0.005,0.2), part=todo?1:now/loose.u; used=Math.min(now,loose.u);   // 31,1 g apuntados son una onza (31,1035)
+          if(loose.c>0){ var mv=loose.c*part; if(!o.c){ o.c=Math.round(mv*100)/100; o.cur=loose.cur; } loose.c-=mv; }
+          loose.u=part===1?0:loose.u-used; if(!(loose.c>0.005)){ delete loose.c; delete loose.cur; }
+          if(loose.u<0.005) state.met=state.met.filter(function(x){ return x!==loose; });
+        }
+        if(pc){ o.id=pc.id; state.met[state.met.indexOf(pc)]=o; }
+        else{
+          var same=state.met.filter(function(x){ return x.k===k&&x.t===o.t&&x.m===o.m&&x.n===o.n&&Math.abs(x.g-o.g)<1e-6&&(x.nt||"")===(o.nt||"")&&(x.c>0)===(o.c>0)&&(x.cur||"")===(o.cur||""); })[0];
+          if(same){ same.u+=o.u; if(same.c>0) same.c=Math.round((same.c+o.c)*100)/100; }
+          else { o.id=uid(); state.met.push(o); }
+        }
+        metSync(); save(); if(isNew&&!metOpen[k]) toggleMet(k);
+        var pu=coinUSD(k), paid=o.c>0&&(isNew||was.c!=null)?eur(o.c,o.cur)-(was.c||0):null, net=dq-used;
+        if(Math.abs(net)>Math.max(0.02,used*0.005)) askFlow({c:k,est:paid!=null&&!used&&paid*net>0?paid:pu!=null?eur(net*pu,"USD"):null,paid:paid!=null&&!used&&paid*net>0,add:net>0,what:o.t==="g"?num(Math.abs(net),2)+" g de "+low:pl2(Math.round(Math.abs(dq)/o.g*100)/100,o.n)});
+      },
+      onDelete:isNew?null:function(){ state.met=state.met.filter(function(x){ return x!==pc; }); metSync(); save(); var pu=coinUSD(k);
+        askFlow({c:k,est:pu!=null?eur(-pc.g*pc.u*pu,"USD"):null,add:false,what:pc.t==="g"?num(pc.u,2)+" g de "+low:pl2(pc.u,pc.n)}); },
+      delAsk:pc?"¿Quitar "+(pc.t==="g"?"los gramos sin detallar":pl2(pc.u,pc.n))+"?":""});
+    function pl2(n,name){ return n===1?name:num(n,2)+" × "+name; }
+    function q(s){ return f.querySelector(s); }
+    function chip(t,on,fn){ var b=document.createElement("button"); b.type="button"; b.textContent=t; b.setAttribute("aria-pressed",String(on)); b.addEventListener("click",fn); return b; }
+    // lo que hay escrito: {p: pieza} o {err}
+    function read(){
+      var o={k:k,t:tp}, u=parseNum(q("#m-u").value), w=parseNum(q("#m-g").value); if(w>0&&q("#m-gu").dataset.k==="oz") w*=OZ;
+      if(tp==="g"){ var n=qm.get(); if(n===null||!isFinite(n)||n<=0) return {err:"Escribe cuántos gramos tienes, por ejemplo 31,1."}; o.g=1; o.u=Math.round(n*1e6)/1e6; return {p:o}; }
+      if(tp==="coin"){
+        if(!sel.coin) return {err:"Elige la moneda."};
+        var c=coinOf(sel.coin); o.m=sel.coin;
+        if(c){ var s=c.s[sel.cz]; if(!s) return {err:"Elige el tamaño."}; o.n=s.n||c.n+" "+s.z; o.z=s.z; o.g=s.g; }
+        else { var nm=q("#m-n").value.trim().slice(0,40); if(!nm) return {err:"Ponle un nombre a la moneda."}; if(!(w>0)||!isFinite(w)) return {err:"Escribe cuánto "+fino+" lleva cada una, por ejemplo 31,1 g."}; o.n=nm; o.z=wz(); o.g=w; }
+      }else{
+        if(sel.bar==null) return {err:"Elige el tamaño del lingote."}; o.m="lingote";
+        if(sel.bar==="otro"){ if(!(w>0)||!isFinite(w)) return {err:"Escribe el peso del lingote, por ejemplo 20."}; o.z=wz(); o.g=w; } else { o.z=MET_BARS[k][sel.bar].z; o.g=MET_BARS[k][sel.bar].g; }
+        o.n="Lingote de "+o.z;
+      }
+      function wz(){ return num(parseNum(q("#m-g").value),2)+" "+q("#m-gu").dataset.k; }
+      if(u===null||!isFinite(u)||u<1||u!==Math.round(u)) return {err:"Escribe cuántas tienes, por ejemplo 3."};
+      o.u=u; return {p:o};
+    }
+    function prev(){
+      var r=read(), pr=q("#m-prev"), u=metPrice(k); pr.textContent=""; if(r.err||tp==="g"){ pr.hidden=true; if(q("#m-lw")) q("#m-lw").hidden=true; return; }
+      pr.hidden=false; var b=document.createElement("b"), s=document.createElement("span"), g=r.p.g*r.p.u;
+      b.textContent=u==null?num(g,2)+" g":new Intl.NumberFormat("es-ES",{style:"currency",currency:state.cur}).format(g*u); s.textContent=(u==null?"":"a precio spot · "+num(g,2)+" g de "+fino); pr.appendChild(b); pr.appendChild(s);
+      if(q("#m-lw")){ q("#m-lw").hidden=false; if(!lt) q("#m-l").checked=g<=loose.u*1.005; }
+    }
+    function paint(){
+      f.querySelector('[data-p="coin"]').hidden=tp!=="coin"; q("#m-qw").hidden=tp!=="g"; q("#m-uw").hidden=tp==="g";
+      if(q("#m-lw")) q("#m-lw").hidden=tp==="g";
+      var bx=q("#m-coins"), sz=q("#m-sizes"), c=coinOf(sel.coin), own=tp==="coin"&&sel.coin==="otra", ownB=tp==="bar"&&sel.bar==="otro"; bx.textContent=""; sz.textContent="";
+      coins.forEach(function(x){ if(x.x&&!more) return; bx.appendChild(chip(x.n,sel.coin===x.m,function(){ sel.coin=x.m; sel.cz=x.s.length===1?0:null; paint(); })); });
+      if(!more) bx.appendChild(chip("Más…",false,function(){ more=true; paint(); }));
+      bx.appendChild(chip("Otra",own,function(){ sel.coin="otra"; paint(); q("#m-n").focus(); }));
+      if(tp==="coin"&&c) c.s.forEach(function(s,i){ sz.appendChild(chip(s.z,sel.cz===i,function(){ sel.cz=i; paint(); })); });
+      if(tp==="bar"){ MET_BARS[k].forEach(function(s,i){ sz.appendChild(chip(s.z,sel.bar===i,function(){ sel.bar=i; paint(); })); }); sz.appendChild(chip("Otro peso",ownB,function(){ sel.bar="otro"; paint(); q("#m-g").focus(); })); }
+      q("#m-szw").hidden=!(tp==="bar"||tp==="coin"&&c); q("#m-nw").hidden=!own; q("#m-gw").hidden=!(own||ownB);
+      q("#m-gw label").textContent=own?(k==="gold"?"Oro fino":"Plata fina")+" que lleva cada una":"Peso del lingote";
+      prev();
+    }
+    if(pc){ q("#m-u").value=String(pc.u); q("#m-c").value=pc.c>0?fmtIn(pc.c,2):""; q("#m-nt").value=pc.nt||"";
+      if(pc.t==="g") q("#m-q").value=fmtIn(Math.round(pc.u*100)/100);
+      if(sel.coin==="otra"||sel.bar==="otro"){ q("#m-n").value=pc.n; if(/ oz$/.test(pc.z||"")){ q('#m-gu [data-v="oz"]').click(); q("#m-g").value=fmtIn(Math.round(pc.g/OZ*1e4)/1e4); } else q("#m-g").value=fmtIn(Math.round(pc.g*1e4)/1e4); } }
+    if(loose) q("#m-lw span").textContent="Ya está en mis "+qty(loose.u,2)+" g sin detallar (se resta de ahí)";
+    if(loose) q("#m-l").addEventListener("change",function(){ lt=true; });
+    if(q("#m-det")) q("#m-det").addEventListener("click",function(){ openMet(k); });
+    var qm=qtyMoney(q("#m-q"),"g",function(){ return metPrice(k); },2);
+    q(".mtp").addEventListener("change",function(){ tp=this.dataset.k; paint(); });
+    q("#m-gu").addEventListener("change",prev); ["#m-u","#m-g","#m-n"].forEach(function(s){ q(s).addEventListener("input",prev); });
+    q(".step").addEventListener("click",function(ev){ var b=ev.target.closest("[data-d]"); if(!b) return; var i=q("#m-u"), n=parseNum(i.value); i.value=String(Math.max(1,(n>0&&isFinite(n)?Math.round(n):0)+Number(b.dataset.d))); prev(); });
+    paint();
+  }
