@@ -1,6 +1,6 @@
   /* ---------- state ---------- */
   var state = {q:{spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}, fiatCur:"EUR", cur:"EUR", income:[], snaps:{}, days:{}, tab:"cartera",
-               pos:[], fh:"", cost:{}, tx:[], imp:null, priv:false, pview:"total", rng:{}, gSort:"amt", iSort:"amt", dview:"cls", range:"30", gastos:[], gRules:{}, gInvR:{}, gNext:{}, gImp:null, gCats:[], aOrder:[], banks:[], gBud:{}, target:{}, gLim:0, gLimM:{}, bkAt:0, lockAfter:300000, nBk:false, nExt:false, flows:[], fold:{}, mOrder:[], theme:"", auto:{on:false}, inbox:[], lq:{}, cAuto:true, cAt:0};
+               pos:[], fh:"", cost:{}, tx:[], imp:null, priv:false, pview:"total", rng:{}, gSort:"amt", iSort:"amt", dview:"cls", range:"30", gastos:[], gRules:{}, gInvR:{}, gNext:{}, gImp:null, gCats:[], aOrder:[], banks:[], gBud:{}, target:{}, gLim:0, gLimM:{}, bkAt:0, lockAfter:300000, nBk:false, nExt:false, flows:[], fold:{}, mOrder:[], theme:"", auto:{on:false}, inbox:[], lq:{}, cAuto:true, cAt:0, met:[]};
   // posiciones: {id, sym, kind:"etf"|"stock", q, name, avg (precio medio en su moneda), ccy, cEur (coste total en € con el cambio de cada compra), logo, ind, ctry, meta}
   function cleanPos(list){ return (Array.isArray(list)?list:[]).filter(function(p){return p&&isSym(p.sym)&&isFinite(p.q)&&p.q>0})
     .map(function(p){
@@ -64,7 +64,7 @@
     if(Array.isArray(saved.pos)) state.pos=cleanPos(saved.pos);
     else if(state.q.spx>0) state.pos=[{id:uid(),sym:"SPY",kind:"etf",q:state.q.spx,name:"SPDR S&P 500 ETF Trust",ccy:"USD"}];   // versión 0: acciones de SPY
     state.q.spx=0;
-    state.cost=cleanCost(saved.cost); state.tx=cleanTx(saved.tx);
+    state.cost=cleanCost(saved.cost); metLoad(saved.met); state.tx=cleanTx(saved.tx);
     if(saved.imp&&typeof saved.imp==="object") state.imp={at:+saved.imp.at||0,file:str(saved.imp.file,80),from:isDay(saved.imp.from)?saved.imp.from:"",to:isDay(saved.imp.to)?saved.imp.to:"",n:+saved.imp.n||0};
     state.priv=saved.priv===true;
     if(["day","total","30","180","365"].indexOf(saved.pview)>-1) state.pview=saved.pview;
@@ -94,7 +94,7 @@
     return ASSETS.slice().sort(function(a,b){ var i=o.indexOf(a.key), j=o.indexOf(b.key); return (i<0?99+ASSETS.indexOf(a):i)-(j<0?99+ASSETS.indexOf(b):j); }); }
   function stateData(){ syncFiat(); return {banks:state.banks,q:state.q,fiatCur:state.fiatCur,cur:state.cur,income:state.income,snaps:state.snaps,days:state.days,tab:state.tab,
     pos:state.pos,fh:state.fh,cost:state.cost,tx:state.tx,imp:state.imp,priv:state.priv,pview:state.pview,rng:state.rng,gSort:state.gSort,iSort:state.iSort,dview:state.dview,range:state.range,
-    gastos:state.gastos,gRules:state.gRules,gInvR:state.gInvR,gNext:state.gNext,gImp:state.gImp,gCats:state.gCats,gBud:state.gBud,target:state.target,gLim:state.gLim,gLimM:state.gLimM,flows:state.flows,fold:state.fold,mOrder:state.mOrder,aOrder:state.aOrder,theme:state.theme,bkAt:state.bkAt,lockAfter:state.lockAfter,nBk:state.nBk,nExt:state.nExt,auto:state.auto,inbox:state.inbox,lq:state.lq,cAuto:state.cAuto,cAt:state.cAt}; }
+    gastos:state.gastos,gRules:state.gRules,gInvR:state.gInvR,gNext:state.gNext,gImp:state.gImp,gCats:state.gCats,gBud:state.gBud,target:state.target,gLim:state.gLim,gLimM:state.gLimM,flows:state.flows,fold:state.fold,mOrder:state.mOrder,aOrder:state.aOrder,theme:state.theme,bkAt:state.bkAt,lockAfter:state.lockAfter,nBk:state.nBk,nExt:state.nExt,auto:state.auto,inbox:state.inbox,lq:state.lq,cAuto:state.cAuto,cAt:state.cAt,met:state.met}; }
   var saveFail=false;
   // si el almacenamiento está lleno, primero se sueltan las cachés (precios públicos, se vuelven a pedir)
   function putData(rec){

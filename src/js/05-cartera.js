@@ -1,11 +1,11 @@
   /* ---------- cuentas de la cartera (todo en la moneda elegida) ---------- */
-  function coinUSD(k){ var a=ASSET[k], c=market&&market.by[a.id]; if(!c||typeof c.price!=="number") return null; return a.grams?c.price/OZ:c.price; }
+  function coinUSD(k){ var a=ASSET[k], c=market&&market.by[a.id], sp=a.grams?metSpot(k):null; if(sp) return sp.v/OZ; if(!c||typeof c.price!=="number") return null; return a.grams?c.price/OZ:c.price; }
   function posCost(p){ if(state.cur==="EUR"&&p.cEur>0) return p.cEur; if(p.avg>0) return conv(p.avg*p.q,p.ccy||"USD"); return null; }
   function assetCost(k){ var c=state.cost[k]; return c&&c.v>0?conv(c.v,c.cur):null; }
   function book(){
-    var items=[], tot=0, chg=0, gain=0, cost=0, missCost=0, miss=0, eq=0, priced=false;
+    var items=[], tot=0, chg=0, gain=0, cost=0, missCost=0, miss=0, eq=0, priced=false, part=false;
     function add(it){ if(it.val!=null){ tot+=it.val; priced=true; if(it.dch!=null) chg+=it.dch;
-        if(it.cost!=null){ it.gain=it.val-it.cost; it.gp=it.cost>0?it.gain/it.cost*100:null; gain+=it.gain; cost+=it.cost; } else if(it.type!=="fiat") missCost++; }
+        if(it.cost!=null){ if(it.part<1) part=true; it.gain=it.val*(it.part==null?1:it.part)-it.cost; it.gp=it.cost>0?it.gain/it.cost*100:null; gain+=it.gain; cost+=it.cost; } else if(it.type!=="fiat") missCost++; }
       else miss++; items.push(it); }
     state.pos.forEach(function(p){
       var qt=quoteOf(p.sym), pu=qt?conv(qt.price,"USD"):null, val=pu==null?null:pu*p.q, dp=qt&&typeof qt.pct==="number"?qt.pct:null;
@@ -14,12 +14,12 @@
     });
     COINS.forEach(function(a){
       var k=a.key, q=state.q[k]||0; if(!(q>0)) return;
-      var pu=coinUSD(k), c=market&&market.by[a.id], pd=pu==null?null:conv(pu,"USD"), val=pd==null?null:pd*q, dp=c&&typeof c.pct==="number"?c.pct:null;
-      add({type:"coin",key:k,name:a.name,cls:k,price:pd,val:val,cost:assetCost(k),dp:dp,dch:val!=null&&dp!=null?val-val/(1+dp/100):null});
+      var pu=coinUSD(k), c=market&&market.by[a.id], pd=pu==null?null:conv(pu,"USD"), val=pd==null?null:pd*q, dp=c&&typeof c.pct==="number"?c.pct:null, mc=a.grams?metCost(k):null;
+      add({type:"coin",key:k,name:a.name,cls:k,price:pd,val:val,cost:mc?mc.c:assetCost(k),part:mc?mc.part:1,dp:dp,dch:val!=null&&dp!=null?val-val/(1+dp/100):null});
     });
     if(state.banks.some(function(x){return x.amount>0})) add({type:"fiat",key:"fiat",name:"Efectivo",cls:"fiat",val:fiatVal(),cost:null,dp:null,dch:null});
     if(state.q.dep>0) add({type:"fiat",key:"dep",name:"Fianza alquiler",cls:"dep",val:conv(state.q.dep,"EUR"),cost:null,dp:null,dch:null});
-    return {items:items,tot:tot,chg:chg,gain:gain,cost:cost,missCost:missCost,miss:miss,eq:eq,priced:priced};
+    return {items:items,tot:tot,chg:chg,gain:gain,cost:cost,missCost:missCost,miss:miss,part:part,eq:eq,priced:priced};
   }
 
   /* ---------- logos ----------
@@ -90,13 +90,19 @@
             '</div>');
           li.querySelector("[data-addbank]").addEventListener("click",function(){ openBank(null); });
         }
-        li.querySelector(".row").addEventListener("click",function(){ if(a.key==="fiat") toggleFiat(); else if(a.key==="dep") openDep(); else openCoin(a.key); });
+        if(a.grams){
+          var rm=li.querySelector(".row"); rm.setAttribute("aria-expanded","false"); rm.setAttribute("aria-controls","f-"+a.key);
+          li.insertAdjacentHTML("beforeend",'<div class="panel" id="f-'+a.key+'" hidden><div class="bchart"></div><div class="stats"></div><ul class="subs" aria-label="Monedas y lingotes de '+a.name.toLowerCase()+'"></ul>'+
+            '<div class="pbtns"><button type="button" class="add" data-addmet>+ Añadir moneda o lingote</button></div><div class="pfoot"></div></div>');
+          li.querySelector("[data-addmet]").addEventListener("click",function(){ openMet(a.key); });
+        }
+        li.querySelector(".row").addEventListener("click",function(){ if(a.key==="fiat") toggleFiat(); else if(a.key==="dep") openDep(); else if(a.grams) toggleMet(a.key); else openCoin(a.key); });
       }
       li.querySelector(".name").textContent=a.name;
       ul.appendChild(li);
     });
     wireReorder(ul,{sel:":scope>li",key:function(el){return el.id.slice(2)},
-      onStart:function(){ if(openKey==="spx") togglePanel(); if(fiatOpen) toggleFiat(); },
+      onStart:function(){ if(openKey==="spx") togglePanel(); if(fiatOpen) toggleFiat(); METALS.forEach(function(k){ if(metOpen[k]) toggleMet(k); }); },
       onOrder:function(keys){ state.aOrder=keys; save(); }});
   }
   function togglePanel(){
@@ -199,13 +205,15 @@
         var line1=a.grams?money(u,2)+" /g":money(u,u>=1000?0:2)+" por "+a.per;
         sub.innerHTML='<span></span>'+(it&&it.gain!=null?'<span>'+gainSpan(it.gain,it.gp,false,true)+'</span>':'');
         sub.firstChild.textContent=line1;
-        var p=coin.pct; if(!retPill(pill,a.key,function(r){ return coinSeries(a.key,r); })){ pill.className=pillCls(typeof p==="number"?p:null); pill.textContent=typeof p==="number"?pct(p)+" 24 h":"—"; }
+        var p=coin&&coin.pct; if(!retPill(pill,a.key,function(r){ return coinSeries(a.key,r); })){ pill.className=pillCls(typeof p==="number"?p:null); pill.textContent=typeof p==="number"?pct(p)+" 24 h":"—"; }
         var val=u*q; v.textContent=money(val,2);
         if(q>0){ var prev=lastVals[a.key+state.cur]; if(prev!=null&&Math.abs(prev-val)>0.004&&!state.priv) flash(v,val>prev); lastVals[a.key+state.cur]=val; }
-        spark(li.querySelector(".spark"),coin.spark,a.c);
+        spark(li.querySelector(".spark"),coin&&coin.spark,a.c);
       }
-      li.querySelector(".src").textContent=coin?"CoinGecko · "+hm(coin.t||mk.at):"";
+      var sp=a.grams?metSpot(a.key):null;
+      li.querySelector(".src").textContent=sp?"Spot · CoinGecko · "+hm(sp.at):coin?"CoinGecko · "+hm(coin.t||mk.at):"";
       if(q>0){ qEl.textContent=qty(q,a.dec)+" "+a.unit; qEl.className="q"; } else { qEl.textContent="Toca para añadir"; qEl.className="q hint"; }
+      if(a.grams&&metOpen[a.key]) renderMet(a.key,b);
     });
     // efectivo: saldo manual, sin precio ni cambio de 24 h
     var fl=$("a-fiat"), nb=state.banks.length, fv=fiatVal(), allUsd=nb&&state.banks.every(function(x){return x.cur==="USD"});
@@ -233,7 +241,7 @@
       var base=b.tot-b.chg, pp=base>0?b.chg/base*100:0;
       auraKey.cartera=!b.priced?"flat":pp>0.05?"up":pp<-0.05?"down":"flat";
       kt.innerHTML=b.priced?'<span class="'+cls(b.chg)+'">'+esc(signed(b.chg,2))+' <small>('+esc(pct(pp))+')</small></span>':"—";
-      if(b.cost>0){ kg.innerHTML=gainSpan(b.gain,b.gain/b.cost*100,true); if(b.missCost) kh.textContent="La ganancia no cuenta "+pl(b.missCost,"activo","activos")+" sin precio de compra."; }
+      if(b.cost>0){ kg.innerHTML=gainSpan(b.gain,b.gain/b.cost*100,true); if(b.part) kh.textContent="La ganancia no cuenta lo que no tiene precio de compra."; else if(b.missCost) kh.textContent="La ganancia no cuenta "+pl(b.missCost,"activo","activos")+" sin precio de compra."; }
       else{ kg.textContent="—"; kh.textContent="Para ver la ganancia, añade el precio de compra o importa tu extracto."; }
     }
     // reparto por tipo de activo
@@ -382,7 +390,9 @@
     var a=ASSET[k];
     return coinHist(a.id,range).then(function(hh){
       if(!hh) return {err:"CoinGecko no ha devuelto el histórico. Inténtalo en un momento."};
-      var pts=[]; hh.t.forEach(function(t,i){ var v=toCur(hh.p[i]/(a.grams?OZ:1),"USD",t); if(v!=null) pts.push({t:t,v:v}); });
+      // el histórico es el del token de oro o plata: se ajusta al spot de ahora para que no haya un salto al final
+      var c0=market&&market.by[a.id], sp=a.grams?metSpot(k):null, aj=sp&&c0&&c0.price>0?sp.v/c0.price:1;
+      var pts=[]; hh.t.forEach(function(t,i){ var v=toCur(hh.p[i]*aj/(a.grams?OZ:1),"USD",t); if(v!=null) pts.push({t:t,v:v}); });
       var live=coinUSD(k); if(live!=null) pts.push({t:Date.now(),v:conv(live,"USD")});
       return {pts:pts,hourly:range==="1"||range==="7"||range==="30",note:""};
     });

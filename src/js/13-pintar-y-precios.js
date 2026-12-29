@@ -48,6 +48,14 @@
   function liveStatus(){ if(!market) return; var age=Date.now()-market.at;
     setStatus(age<150000?"live":"stale",(age<150000?"En directo · ":"Último dato · ")+dayClock(market.at)) }
   function thin(arr){ if(!Array.isArray(arr)) return null; var out=[],step=Math.max(1,Math.floor(arr.length/48)); for(var i=0;i<arr.length;i+=step) out.push(arr[i]); if(out[out.length-1]!==arr[arr.length-1]) out.push(arr[arr.length-1]); return out; }
+  /* Precio spot del oro y la plata: CoinGecko da cuánto vale un bitcoin en dólares y en onzas (XAU, XAG); al dividirlos sale la onza en dólares */
+  var spotAt=0;
+  function loadSpot(){
+    if(Date.now()-spotAt<(market&&market.spot?5*60000:55000)) return; spotAt=Date.now();
+    fetch("https://api.coingecko.com/api/v3/exchange_rates",{cache:"no-store"}).then(function(r){ if(!r.ok) throw new Error("http "+r.status); return r.json(); }).then(function(j){
+      function v(c){ var x=j&&j.rates&&j.rates[c]; return x&&+x.value>0?+x.value:null; } var u=v("usd"), g=v("xau"), s=v("xag"); if(!u||!g||!s||!market) return;
+      market.spot={gold:u/g,silver:u/s,at:Date.now()}; put(LS_MKT,market); render(); }).catch(function(){});
+  }
   function load(){
     if(!started) return; loadEU(); loadStocks(); loadSpxSpark();
     if(inflight) return; inflight=true;
@@ -61,7 +69,7 @@
       if(!Array.isArray(list)) throw new Error("formato");
       var by={}; list.forEach(function(c){by[c.id]={price:c.current_price,pct:c.price_change_percentage_24h,spark:thin(c.sparkline_in_7d&&c.sparkline_in_7d.price),t:Date.parse(c.last_updated)||null}});
       var fx=by[FX_ID]&&by[FX_ID].price, r=fx>0.5&&fx<2?fx:(market&&market.rate)||null; delete by[FX_ID];
-      market={base:"USD",at:Date.now(),rate:r,by:by}; put(LS_MKT,market); liveStatus(); render();
+      var sp0=market&&market.spot; market={base:"USD",at:Date.now(),rate:r,by:by}; if(sp0) market.spot=sp0; put(LS_MKT,market); liveStatus(); render(); loadSpot();
     }).catch(function(e){
       var have=!!market;
       if(e&&e.busy) setStatus(have?"stale":"error","CoinGecko pide esperar un poco. Reintento en un minuto.");

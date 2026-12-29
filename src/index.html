@@ -256,7 +256,7 @@
       <button type="button" class="setr" id="importBtn"><span class="si"><svg aria-hidden="true"><use href="#i-download"/></svg></span><span class="sl">Importar copia</span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button type="button" class="setr" id="undoImp" hidden><span class="si"><svg aria-hidden="true"><use href="#i-undo"/></svg></span><span class="sl">Deshacer importación</span><span class="sv" id="undoVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button type="button" class="setr" id="csvBtn"><span class="si"><svg aria-hidden="true"><use href="#i-file"/></svg></span><span class="sl">Exportar gastos<small>Para Excel · sin cifrar</small></span><span class="sv" id="csvVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
-    </div><input type="file" id="importFile" accept="application/json,.json" hidden><p class="snote" id="backupMsg" hidden></p></section>
+    </div><input type="file" id="importFile" hidden><p class="snote" id="backupMsg" hidden></p></section>
     <section class="sgrp"><h3>Extractos de Revolut</h3><div class="slist">
       <button type="button" class="setr" id="impBtn2"><span class="si"><svg aria-hidden="true"><use href="#i-candle"/></svg></span><span class="sl">Inversiones</span><span class="sv" id="impVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button type="button" class="setr" data-gimp><span class="si"><svg aria-hidden="true"><use href="#i-receipt"/></svg></span><span class="sl">Cuenta (gastos)</span><span class="sv" id="gImpVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
@@ -284,6 +284,7 @@
 /* @include js/03-cifrado.js */
 /* @include js/04-precios.js */
 /* @include js/05-cartera.js */
+/* @include js/05b-metales.js */
 /* @include js/06-hoja.js */
 /* @include js/07-analisis.js */
 /* @include js/08-revolut.js */

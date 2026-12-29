@@ -171,7 +171,7 @@
           '<p class="muted" style="margin:0">'+(add?"Si es dinero nuevo de "+esc(ml)+", cuenta como inversión. Si ya lo tenías, elige «No».":
             "Si lo has vendido o sacado en "+esc(ml)+", cuenta como retirada. Si solo corriges la cantidad, elige «No».")+'</p>'+
           '<div class="fl"><label for="af-v">'+(add?"Dinero que has metido":"Dinero que has sacado")+'</label><div class="field"><input id="af-v" inputmode="decimal" autocomplete="off" placeholder="500"><span class="unit">€</span></div>'+
-          (o.est!=null?'<span class="hintline" style="margin:0">Calculado con el precio de ahora. Cámbialo si fue otra cantidad.</span>':'')+'</div>',
+          (o.est!=null?'<span class="hintline" style="margin:0">'+(o.paid?"Lo que has puesto que pagaste.":"Calculado con el precio de ahora. Cámbialo si fue otra cantidad.")+'</span>':'')+'</div>',
         onSave:function(fm){ var v=parseNum(fm.querySelector("#af-v").value);
           if(v===null||!isFinite(v)||v<=0) return "Escribe el importe, por ejemplo 500.";
           var rec={d:dayKey(Date.now()),c:o.c,v:(add?1:-1)*Math.round(v*100)/100,n:o.what.slice(0,60),src:"cartera"}; if(o.s) rec.s=o.s;
