@@ -1,8 +1,8 @@
 name: APK
 # Compila la app de verdad al subir una rama de versión (v35, v36…): el número de la rama es el de la versión.
-# La firma con el secreto JXX_KEYSTORE_PASSWORD (Settings → Secrets and variables → Actions), que nadie puede leer, y la deja
+# La firma con el secreto JXX_FIRMA (el contenido de jxxvault-firma.txt; Settings → Secrets and variables → Actions), que nadie puede leer, y la deja
 # en un borrador de «Releases», que solo ve quien puede escribir en el repositorio. Sin el secreto, compila y avisa.
-# Solo el paso de firmar recibe la contraseña: ni npm ni Gradle la ven.
+# Solo el paso de firmar recibe la firma: ni npm ni Gradle la ven.
 on:
   push:
     branches: ["v[0-9]+"]
@@ -36,9 +36,9 @@ jobs:
       - name: Firmar
         id: firmar
         env:
-          JXX_KEYSTORE_PASSWORD: ${{ secrets.JXX_KEYSTORE_PASSWORD }}
+          JXX_FIRMA: ${{ secrets.JXX_FIRMA }}
         run: |
-          if [ -z "$JXX_KEYSTORE_PASSWORD" ]; then echo "::notice::Compila bien. Falta el secreto JXX_KEYSTORE_PASSWORD para firmarla."; exit 0; fi
+          if [ -z "$JXX_FIRMA" ]; then echo "::notice::Compila bien. Falta el secreto JXX_FIRMA para firmarla."; exit 0; fi
           bash scripts/firmar.sh sin-firmar.apk "jxxvault-${GITHUB_REF_NAME#v}.apk"
           echo "lista=si" >> "$GITHUB_OUTPUT"
       - name: Dejarla en un borrador de Releases
