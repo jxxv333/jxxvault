@@ -20,6 +20,7 @@
 </head>
 <body class="locked">
 <!-- @include iconos.svg -->
+<!-- @include marcas.svg -->
 
 <div class="lock" id="lock">
   <div class="aura" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
@@ -62,6 +63,8 @@
       <p class="hl">Patrimonio</p>
       <div class="big" id="total">—</div>
       <p class="chg" id="pLabel"></p>
+      <button type="button" class="jart" id="jarT" hidden></button>
+      <button type="button" class="jar" id="jar" hidden></button>
     </section>
     <section class="card" id="cChart">
       <div class="pchart" id="pchart"></div>
@@ -152,7 +155,7 @@
     </div>
       <section class="card" id="gCatCard" data-m="cats"><div class="card-h"><h2>Por categoría</h2><span class="hv s" id="gCatN"></span></div><div class="gcats" id="gCats"></div>
         <div class="cfoot"><button type="button" class="btn" id="gBudBtn">Presupuestos</button><button type="button" class="btn" id="gEditCats">Editar categorías</button></div></section>
-      <section class="card" id="gFixCard" data-m="fijos" hidden><div class="card-h"><h2>Gastos fijos</h2><span class="hv s" id="gFixTot"></span></div><ul class="fix" id="gFix"></ul><p class="muted" id="gFixNote"></p></section>
+      <section class="card" id="gFixCard" data-m="fijos" hidden><div class="card-h"><h2>Suscripciones y fijos</h2><span class="hv s" id="gFixTot"></span></div><div id="gFix"></div></section>
       <section class="card" id="gListBox" data-m="lista"><div class="card-h"><h2 id="gListH">Todos los gastos</h2><span class="hv s" id="gListN"></span></div>
         <div class="gfind"><label class="field"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="gQ" placeholder="Buscar en todos los meses" autocomplete="off" enterkeyhint="search" aria-label="Buscar gastos"></label>
           <div class="gfilt"><div class="chips" id="gSort" role="group" aria-label="Ordenar"></div><div class="chips" id="gAmt" role="group" aria-label="Importe"><button type="button" data-a="20" aria-pressed="false">+20 €</button><button type="button" data-a="50" aria-pressed="false">+50 €</button><button type="button" data-a="100" aria-pressed="false">+100 €</button></div></div></div>
@@ -277,10 +280,12 @@
 /* @include js/04-precios.js */
 /* @include js/05-cartera.js */
 /* @include js/05b-metales.js */
+/* @include js/05c-tarro.js */
 /* @include js/06-hoja.js */
 /* @include js/07-analisis.js */
 /* @include js/08-revolut.js */
 /* @include js/09-gastos.js */
+/* @include js/09a-marcas.js */
 /* @include js/09b-automatico.js */
 /* @include js/10-tickets.js */
 /* @include js/10b-ritmo.js */

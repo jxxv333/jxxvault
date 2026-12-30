@@ -82,6 +82,7 @@
   /* día de un gasto: «d» es el que cuenta; si lo cambias, «d0» guarda el del extracto (el id no cambia, así que volver a importar no lo duplica).
      state.gNext[clave]: lo de ese comercio de los 3 últimos días del mes cuenta el día 1 del mes siguiente (dr marca los que movió la regla). */
   function cleanGNext(o){ var out={}; if(o&&typeof o==="object") Object.keys(o).forEach(function(k){ if(k.length<=60&&o[k]) out[k]=1; }); return out; }
+  function cleanGFixR(o){ var out={}; if(o&&typeof o==="object") Object.keys(o).forEach(function(k){ if(k.length<=60&&(o[k]==="no"||+o[k]>0&&isFinite(o[k]))) out[k]=o[k]==="no"?"no":+o[k]; }); return out; }
   function lateDay(d){ var p=d.split("-"), n=new Date(+p[0],+p[1],0).getDate(); return +p[2]>=n-2; }
   function nextFirst(d){ return addMonths(d.slice(0,7),1)+"-01"; }
   function gNextApply(k){ state.gastos.forEach(function(x){ if(!x.d0&&gKey(x.desc)===k&&x.k!=="in"&&!gManual(x)&&lateDay(x.d)){ x.d0=x.d; x.d=nextFirst(x.d); x.dr=1; } }); }
@@ -467,7 +468,7 @@
     list.forEach(function(x){
       if(byDay&&x.g.d!==lastDay){ lastDay=x.g.d; var hd=document.createElement("li"), tv=dayTot[x.g.d]; hd.className="gday"; hd.innerHTML='<span>'+esc(dayName(x.g.d))+'</span><span>'+esc((tv<0?"+":"")+money(Math.abs(tv),2))+'</span>'; ul.appendChild(hd); }
       var li=document.createElement("li"), c=gcat(x.c);
-      li.innerHTML='<button type="button" class="grow">'+gChip(c)+'<span class="info"><span class="name"></span><span class="sub"><span></span></span></span><span class="v"></span></button>';
+      li.innerHTML='<button type="button" class="grow">'+gIco(x.g,x.c)+'<span class="info"><span class="name"></span><span class="sub"><span></span></span></span><span class="v"></span></button>';
       li.querySelector(".name").textContent=gDesc(x.g);
       li.dataset.d=x.g.d;
       // bajo el nombre: la fecha (si la lista no va por días) y la categoría; debajo, lo que es, si lo has descrito
@@ -494,7 +495,7 @@
   function openGasto(g,viewAt){
     var c=gCat(g), k=gKey(g.desc), person=k.charAt(0)==="@", sel=c==="excl"||c==="sin"?null:c, man=gManual(g), noti=g.t==="NOTIF", canAmt=g.k==="out", gc=g.ccy==="USD"?"USD":"EUR",
         sameL=state.gastos.filter(function(x){return x!==g&&gKey(x.desc)===k&&x.k!=="in"}), same=sameL.length, autoEx=c==="excl"&&g.k==="excl",
-        mixed=MULTI.test(k)||sameL.some(function(x){ return gCat(x)!==c; }), allOn=!man&&!mixed;
+        fijo=gFixed(g.d.slice(0,7)).some(function(x){ return x.k===k; }), mixed=MULTI.test(k)||sameL.some(function(x){ return gCat(x)!==c; }), allOn=!man&&!mixed;
     var hero='<div class="gh"><b class="gh-v">'+esc((gVal(g)<0?"+":"")+money(Math.abs(gVal(g)),2))+'</b><span class="gh-s">'+esc(dayLong(g.d))+(c==="sin"?", sin categoría":c==="excl"?", no cuenta como gasto":"")+(noti?", apuntado solo":man?", apuntado a mano":"")+'</span></div>';
     var cats='<div class="fl" id="g-cathost"><span>Categoría</span>'+pickerHTML(sel)+'</div>'+
       (k?'<label class="inline gremember"><input type="checkbox" id="g-all"'+(allOn?' checked':'')+'> <span>Siempre para '+esc(person?"esta persona":gLimpio(g.desc)||"este comercio")+(same?'<small>También en '+(same===1?"su otro gasto":"sus otros "+same+" gastos")+'</small>':'')+'</span></label>':'');
@@ -509,6 +510,7 @@
     var body=hero+cats+note+'<div class="fl"><span>Tickets</span><div class="tks" id="g-tks"></div></div>'+day+amt+name+
       (autoEx?'<p class="muted">Parece un cambio de divisa o un traspaso a una hucha. Si es un gasto, elige su categoría.</p>':
         '<button type="button" class="tlink" id="g-excl">'+(c==="excl"?"Volver a contarlo como gasto":"No es un gasto")+'</button>')+
+      (canAmt&&k&&!fijo?'<button type="button" class="tlink" id="g-fix">Se cobra todos los meses</button>':'')+
       '<button type="button" class="tlink" id="g-inv">Es una inversión o ahorro</button>'+
       '<div class="fl" id="g-invbox" hidden><span>¿A dónde va?</span><div class="gpick" role="radiogroup" aria-label="A dónde va">'+FCLS.map(function(x){ return '<button type="button" role="radio" data-fc="'+x.k+'" aria-checked="false">'+fChip(x.k,"sm")+'<span>'+esc(x.name)+'</span></button>'; }).join("")+'</div></div>';
     var f=openSheet({head:'<h2 id="sheetTitle"></h2>',body:body,
@@ -558,6 +560,7 @@
     f.querySelectorAll("#g-invbox [data-fc]").forEach(function(b){ b.addEventListener("click",function(){ var to=b.dataset.fc, all=f.querySelector("#g-all");
       if(all&&all.checked&&k){ state.gInvR[k]=to; state.gastos.forEach(function(x){ if(gKey(x.desc)===k) delete x.inv; }); } else g.inv=to;
       save(); sheet.close(); render(); }); });
+    var fi=f.querySelector("#g-fix"); if(fi) fi.addEventListener("click",function(){ ponFijo(k,g.my!=null?g.my:g.amt,gDesc(g)); });
     var ex=f.querySelector("#g-excl");
     if(ex) ex.addEventListener("click",function(){
       if(c==="excl"){ if(state.gRules[k]&&state.gRules[k].c==="excl") delete state.gRules[k]; delete g.cat; save(); sheet.close(); render(); return; }

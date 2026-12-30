@@ -183,23 +183,35 @@
     f.querySelectorAll(".gbud input").forEach(function(inp){ var v=state.gBud[inp.dataset.k]; if(v>0) inp.value=fmtIn(v,v%1?2:0); });
   }
   /* Gastos fijos: lo que se cobra casi todos los meses, una vez, con un importe parecido y por las mismas fechas (alquiler, seguro,
-     suscripciones). En suscripciones y facturas basta con que se repita: la fecha y el importe bailan más. Así el cine de cada mes no cuenta. */
+     suscripciones). En suscripciones y facturas basta con que se repita: la fecha y el importe bailan más. Así el cine de cada mes no cuenta.
+     A una suscripción conocida (MARCAS) le bastan dos meses, y la persona puede decir que algo lo es o que no (state.gFixR: importe o "no"). */
   var GFIJA={subs:1,hogar:1};
+  function casi(a,z){ return Math.abs(a-z)<=Math.max(0.02,z*0.005); }
   function gFixed(m){
     var ms=[0,1,2,3].map(function(i){return addMonths(m,-i)}), by={};
     state.gastos.forEach(function(g){ var mm=g.d.slice(0,7); if(ms.indexOf(mm)<0||g.k!=="out"||gInv(g)) return; var c=gCat(g); if(c==="excl") return;
-      var k=gKey(g.desc)||g.desc, o=by[k]||(by[k]={n:gDesc(g),c:c,m:{},amts:[],days:[],paid:0}); o.m[mm]=(o.m[mm]||0)+gVal(g); o.amts.push(gVal(g)); if(g.n) o.n=g.n;
-      if(mm===m) o.paid=+g.d.slice(8); else o.days.push(+g.d.slice(8)); });
+      var k=gKey(g.desc)||g.desc; if(state.gFixR[k]==="no") return;
+      (by[k]||(by[k]=[])).push({g:g,c:c,m:mm,d:+g.d.slice(8),v:gVal(g)}); });
     var out=[];
-    Object.keys(by).forEach(function(k){ var o=by[k], months=Object.keys(o.m), fija=GFIJA[o.c];
-      if(months.length<3||o.amts.length/months.length>(fija?2:1.34)) return;
-      var mn=Math.min.apply(null,o.amts), mx=Math.max.apply(null,o.amts); if(!(mn>0)||mx/mn>(fija?1.8:1.3)) return;
-      var v=months.map(function(x){return o.m[x]}).sort(function(a,z){return a-z}), med=v[Math.floor(v.length/2)];
-      var ds=o.days.sort(function(a,z){return a-z}), day=ds.length?ds[Math.floor(ds.length/2)]:o.paid;
-      if(!fija&&ds.concat(o.paid||[]).some(function(d){ var x=Math.abs(d-day); return Math.min(x,31-x)>4; })) return;
-      out.push({n:o.n,c:o.c,v:med,last:o.m[m]>0,day:day,paid:o.paid}); });
+    Object.keys(by).forEach(function(k){ var l=by[k].sort(function(a,z){ return a.g.d<z.g.d?1:a.g.d>z.g.d?-1:0; }), r=state.gFixR[k], o=l[0], mk=gMarca(o.g), sus=!!(mk&&mk[3]), fija=GFIJA[o.c]||sus;   // de lo más nuevo a lo más viejo
+      if(r>0&&(MULTI.test(k)||l.some(function(x,i){ return i&&l[i-1].m===x.m; }))) l=l.filter(function(x){ return Math.abs(x.v-r)<=r*0.25; });   // «Amazon» es muchas cosas: solo lo de ese importe
+      var tot={}; l.forEach(function(x){ tot[x.m]=(tot[x.m]||0)+x.v; });
+      var months=ms.filter(function(x){ return tot[x]>0; }); if(!months.length||ms.indexOf(months[0])>1) return;
+      var am=l.map(function(x){ return x.v; }), mn=Math.min.apply(null,am), mx=Math.max.apply(null,am), here=l.filter(function(x){ return x.m===m; }), paid=here.length?here[0].d:0;
+      var ds=l.filter(function(x){ return x.m!==m; }).map(function(x){ return x.d; }).sort(function(a,z){return a-z}), day=ds.length?ds[Math.floor(ds.length/2)]:paid;
+      if(!(r>0)){
+        if(months.length<(sus?2:3)||l.length/months.length>(fija?2:1.34)) return;
+        if(!(mn>0)||mx/mn>(fija?1.8:1.3)) return;
+        if(!fija&&ds.concat(paid||[]).some(function(d){ var x=Math.abs(d-day); return Math.min(x,31-x)>4; })) return; }
+      // con un precio fijo, el de ahora (y el de antes, si ha subido); si baila cada mes, el del medio
+      var a=months.map(function(x){ return tot[x]; }), i=1; while(i<a.length&&casi(a[i],a[0])) i++;
+      var antes=a.slice(i), plano=antes.every(function(x){ return casi(x,antes[0]); }), v=plano?a[0]:a.slice().sort(function(x,z){return x-z})[Math.floor(a.length/2)];
+      out.push({k:k,g:o.g,n:gDesc(o.g),c:o.c,v:v,last:tot[m]>0,day:day,paid:paid,sub:o.c==="subs"||(sus&&o.c!=="hogar"),
+        antes:plano&&antes.length&&(i>1||antes.length>1)&&a[0]>antes[0]?antes[0]:0}); });
     return out.sort(function(a,z){return z.v-a.v});
   }
+  function ponFijo(k,v,n){ var o=state.gFixR[k]; function vuelve(){ if(o==null) delete state.gFixR[k]; else state.gFixR[k]=o; save(); render(); }
+    state.gFixR[k]=v; save(); sheet.close(); render(); toast(v==="no"?n+" ya no sale en los fijos":n+" ya sale en los fijos",vuelve); }
   $("gPrev").addEventListener("click",function(){ gMonth=addMonths(gMonth,-1); gFilter=null; renderGastos(); foldAll(); });
   $("gNext").addEventListener("click",function(){ gMonth=addMonths(gMonth,1); gFilter=null; renderGastos(); foldAll(); });
   $("gClear").addEventListener("click",function(){ gFilter=null; renderGastos(); });
