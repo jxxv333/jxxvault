@@ -28,3 +28,5 @@ label{font-size:13px;color:var(--muted);display:grid;gap:4px}.fila{display:flex;
 .op{border-bottom:1px solid var(--line)}.op>button{width:100%;border:0;background:none;padding:10px 0;display:flex;justify-content:space-between;gap:12px;text-align:left;border-radius:0}.op span{min-width:0}.op small{display:block;color:var(--muted)}.op b{white-space:nowrap;text-align:right}
 .op .marco{padding-bottom:10px}svg.g .compra{fill:var(--s1);stroke:var(--surface);stroke-width:2}svg.g .venta{fill:var(--s2);stroke:var(--surface);stroke-width:2}
 .ahora{border-left:4px solid var(--brass)}
+.lista>li.op{display:block;padding:0}
+@media (max-width:350px){table{font-size:10.5px}section{padding:18px 12px}}
