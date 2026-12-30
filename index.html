@@ -866,24 +866,6 @@ body.still .aura,body.still .aura *{animation:none!important}
 .fixg{display:flex;justify-content:space-between;gap:10px;padding:16px 0 4px;font-size:var(--fs-sm);font-weight:500;color:var(--muted)}
 .fijo-l button{display:flex;justify-content:space-between;gap:12px;width:100%;border:0;background:transparent;padding:9px 0;font-size:var(--fs-base);color:var(--ink);cursor:pointer;text-align:left}
 .fijo-l b{font-weight:600}
-/* el tarro (Cartera) */
-.stage.tj{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;align-items:start}
-.stage.tj>*{grid-column:1}
-.stage.tl .big{font-size:clamp(32px,9.4vw,44px)}
-.stage.tj .jar{grid-column:2;grid-row:1/5;align-self:center}
-.jar{border:0;background:none;padding:0;color:inherit;cursor:pointer;line-height:0}
-.jar .tarro{width:88px;height:102px}
-.jart{border:0;background:none;padding:8px 0;margin:0 0 -8px;color:rgba(255,255,255,.78);font-size:var(--fs-base);text-align:left;cursor:pointer}
-.jart[hidden],.jar[hidden]{display:none}
-.tarro .cae{animation:cae .5s cubic-bezier(.3,.7,.4,1) both}
-@keyframes cae{from{transform:translateY(-90px);opacity:0}40%{opacity:1}to{transform:none;opacity:1}}
-.tarro-g{display:flex;justify-content:center;color:var(--ink)}
-.tarro-g .tarro{width:168px;height:195px}
-.tarro-l{list-style:none;margin:0;padding:0;font-size:var(--fs-base)}
-.tarro-l li{display:grid;grid-template-columns:12px minmax(0,1fr) auto 90px;gap:10px;align-items:center;padding:6px 0}
-.tarro-l i{width:12px;height:12px;border-radius:50%}
-.tarro-l small{font-size:var(--fs-sm);color:var(--muted)}
-.tarro-l b{text-align:right;font-weight:600}
 
 /* resumen del mes en historias: carteles de un color, con el texto en tinta */
 dialog.story{--ink:#0B0C10;--sc:#E3BC4D;color-scheme:light;position:fixed;top:0;left:0;border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;color:var(--ink);
@@ -1166,8 +1148,6 @@ dialog.story::backdrop{background:#0B0C10}
       <p class="hl">Patrimonio</p>
       <div class="big" id="total">—</div>
       <p class="chg" id="pLabel"></p>
-      <button type="button" class="jart" id="jarT" hidden></button>
-      <button type="button" class="jar" id="jar" hidden></button>
     </section>
     <section class="card" id="cChart">
       <div class="pchart" id="pchart"></div>
@@ -1444,7 +1424,7 @@ dialog.story::backdrop{background:#0B0C10}
   var extAt=0;   // la app abrió algo fuera (elegir archivo, cámara, Compartir, la huella): al volver de eso no se bloquea
   /* ---------- state ---------- */
   var state = {q:{spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}, fiatCur:"EUR", cur:"EUR", income:[], snaps:{}, days:{}, tab:"cartera",
-               pos:[], fh:"", cost:{}, tx:[], imp:null, priv:false, pview:"total", rng:{}, gSort:"amt", iSort:"amt", dview:"cls", range:"30", gastos:[], gRules:{}, gInvR:{}, gNext:{}, gImp:null, gCats:[], aOrder:[], banks:[], gBud:{}, target:{}, gLim:0, gLimM:{}, bkAt:0, lockAfter:300000, nBk:false, nExt:false, flows:[], fold:{}, mOrder:[], sOrder:{}, iv:"todo", iGoal:0, meta:0, metaV:0, gFixR:{}, gView:"cal", theme:"", auto:{on:false}, inbox:[], lq:{}, cAuto:true, cAt:0, bkTo:null, met:[]};
+               pos:[], fh:"", cost:{}, tx:[], imp:null, priv:false, pview:"total", rng:{}, gSort:"amt", iSort:"amt", dview:"cls", range:"30", gastos:[], gRules:{}, gInvR:{}, gNext:{}, gImp:null, gCats:[], aOrder:[], banks:[], gBud:{}, target:{}, gLim:0, gLimM:{}, bkAt:0, lockAfter:300000, nBk:false, nExt:false, flows:[], fold:{}, mOrder:[], sOrder:{}, iv:"todo", iGoal:0, gFixR:{}, gView:"cal", theme:"", auto:{on:false}, inbox:[], lq:{}, cAuto:true, cAt:0, bkTo:null, met:[]};
   // posiciones: {id, sym, kind:"etf"|"stock", q, name, avg (precio medio en su moneda), ccy, cEur (coste total en € con el cambio de cada compra), logo, ind, ctry, meta}
   function cleanPos(list){ return (Array.isArray(list)?list:[]).filter(function(p){return p&&isSym(p.sym)&&isFinite(p.q)&&p.q>0})
     .map(function(p){
@@ -1520,7 +1500,6 @@ dialog.story::backdrop{background:#0B0C10}
     state.gLim=+saved.gLim>0&&isFinite(saved.gLim)?Math.round(+saved.gLim*100)/100:0; state.gLimM=cleanGLimM(saved.gLimM); state.flows=cleanFlows(saved.flows);
     state.mOrder=cleanSOrder("gastos",saved.mOrder); state.sOrder={}; if(saved.sOrder&&typeof saved.sOrder==="object") ["analisis","ingresos"].forEach(function(t){ var o=cleanSOrder(t,saved.sOrder[t]); if(o.length) state.sOrder[t]=o; });
     state.iv=["todo","ano","mes"].indexOf(saved.iv)>-1?saved.iv:"todo"; state.iGoal=+saved.iGoal>0&&isFinite(saved.iGoal)?Math.round(+saved.iGoal*100)/100:0;
-    state.meta=+saved.meta>0&&isFinite(saved.meta)?Math.round(+saved.meta*100)/100:0; state.metaV=+saved.metaV>0&&isFinite(saved.metaV)?Math.round(+saved.metaV):0;
     state.fold={}; if(saved.fold&&typeof saved.fold==="object") Object.keys(saved.fold).forEach(function(k){ if(/^[a-z0-9-]{1,40}$/i.test(k)&&saved.fold[k]===true) state.fold[k]=true; });
     if(saved.gImp&&typeof saved.gImp==="object") state.gImp={at:+saved.gImp.at||0,file:str(saved.gImp.file,80),from:isDay(saved.gImp.from)?saved.gImp.from:"",to:isDay(saved.gImp.to)?saved.gImp.to:"",n:+saved.gImp.n||0};
     if(TABS.indexOf(saved.tab)>-1) state.tab=saved.tab;
@@ -1541,7 +1520,7 @@ dialog.story::backdrop{background:#0B0C10}
     return ASSETS.slice().sort(function(a,b){ var i=o.indexOf(a.key), j=o.indexOf(b.key); return (i<0?99+ASSETS.indexOf(a):i)-(j<0?99+ASSETS.indexOf(b):j); }); }
   function stateData(){ syncFiat(); return {banks:state.banks,q:state.q,fiatCur:state.fiatCur,cur:state.cur,income:state.income,snaps:state.snaps,days:state.days,tab:state.tab,
     pos:state.pos,fh:state.fh,cost:state.cost,tx:state.tx,imp:state.imp,priv:state.priv,pview:state.pview,rng:state.rng,gSort:state.gSort,iSort:state.iSort,dview:state.dview,range:state.range,
-    gastos:state.gastos,gRules:state.gRules,gInvR:state.gInvR,gNext:state.gNext,gFixR:state.gFixR,gView:state.gView,gImp:state.gImp,gCats:state.gCats,gBud:state.gBud,target:state.target,gLim:state.gLim,gLimM:state.gLimM,flows:state.flows,fold:state.fold,mOrder:state.mOrder,sOrder:state.sOrder,iv:state.iv,iGoal:state.iGoal,meta:state.meta,metaV:state.metaV,aOrder:state.aOrder,theme:state.theme,bkAt:state.bkAt,lockAfter:state.lockAfter,nBk:state.nBk,nExt:state.nExt,auto:state.auto,inbox:state.inbox,lq:state.lq,cAuto:state.cAuto,cAt:state.cAt,bkTo:state.bkTo,met:state.met}; }
+    gastos:state.gastos,gRules:state.gRules,gInvR:state.gInvR,gNext:state.gNext,gFixR:state.gFixR,gView:state.gView,gImp:state.gImp,gCats:state.gCats,gBud:state.gBud,target:state.target,gLim:state.gLim,gLimM:state.gLimM,flows:state.flows,fold:state.fold,mOrder:state.mOrder,sOrder:state.sOrder,iv:state.iv,iGoal:state.iGoal,aOrder:state.aOrder,theme:state.theme,bkAt:state.bkAt,lockAfter:state.lockAfter,nBk:state.nBk,nExt:state.nExt,auto:state.auto,inbox:state.inbox,lq:state.lq,cAuto:state.cAuto,cAt:state.cAt,bkTo:state.bkTo,met:state.met}; }
   var saveFail=false;
   // si el almacenamiento está lleno, primero se sueltan las cachés (precios públicos, se vuelven a pedir)
   function putData(rec){
@@ -2295,7 +2274,7 @@ dialog.story::backdrop{background:#0B0C10}
       var s=document.createElement("span"); s.style.flexGrow=String(val); s.style.background="var("+c.c+")"; alloc.appendChild(s);
     });
     alloc.hidden=!(b.tot>0);
-    renderHero(); renderTarro();
+    renderHero();
   }
 
   /* ---------- dibujo común de los gráficos de línea ----------
@@ -2720,51 +2699,6 @@ dialog.story::backdrop{background:#0B0C10}
     q(".step").addEventListener("click",function(ev){ var b=ev.target.closest("[data-d]"); if(!b) return; var i=q("#m-u"), n=parseNum(i.value); i.value=String(Math.max(1,(n>0&&isFinite(n)?Math.round(n):0)+Number(b.dataset.d))); prev(); });
     paint();
   }
-  /* ---------- el tarro ----------
-     Un tarro de monedas junto al patrimonio: se llena según lo cerca que estás de la próxima meta, y cada moneda es del color de un tipo
-     de activo, en la proporción que tienes. La meta la pone la app (la siguiente cifra redonda) o la persona (state.meta, en euros).
-     T_POS: dónde queda cada moneda [x, y, giro, inclinación], de abajo arriba, calculado dejándolas caer. */
-  var T_POS=[[49.4,114.7,-37,85],[74.7,114.7,-33,77],[36.9,114.7,88,70],[62.1,114.7,46,54],[87.3,113.2,28,70],[24.5,113.1,-46,58],[43.1,103.9,-1,76],[55.6,103.9,-7,60],[68.2,103.8,-2,70],[80.7,103.5,-69,76],[30.6,103.2,57,70],[17.5,103.1,11,56],[94.6,103,49,64],[61.8,93,-71,74],[49.3,92.9,-20,55],[87.1,92.9,2,91],[74.4,92.8,-19,53],[24,92.6,61,87],[36.8,92.6,41,57],[94.7,83,-39,57],[17.3,82.1,-34,91],[68.1,82.1,34,73],[80.8,82,-14,71],[55.6,82,-10,82],[42.9,81.9,-87,84],[30.2,81.8,51,46],[88.6,72.2,51,69],[74.4,71.2,21,45],[23.4,71.2,62,94],[61.9,71.2,72,57],[49.3,71.1,-60,63],[36.7,71.1,-4,95],[82.1,61.3,45,68],[94.7,61.2,-57,73],[29.9,60.5,19,95],[68.2,60.4,-33,49],[17.3,60.3,-6,93],[55.6,60.3,60,49],[43,60.2,14,81],[88.4,50.4,65,70],[75.9,50.4,-24,54],[36.3,49.6,74,78],[23.7,49.5,-65,73],[61.9,49.4,-28,77],[49.3,49.4,61,46],[94.7,39.6,11,89],[82.1,39.6,55,84],[69.5,39.5,-61,56],[42.6,38.7,44,84],[17.3,38.7,-73,81],[30,38.6,63,64],[55.5,38.5,-28,70],[88.4,28.7,-55,49],[75.8,28.6,4,85],[63.3,28.6,87,72],[48.9,27.8,82,89]];
-  var T_PASOS=[1,1.5,2,2.5,3,4,5,6,7.5], tarroVisto=false;
-  function metaAuto(v){ var p=100; for(;;){ for(var i=0;i<T_PASOS.length;i++) if(T_PASOS[i]*p>v+0.005) return T_PASOS[i]*p; p*=10; } }
-  // {tot, meta, mia, f: lleno (0-1), l: [{k, name, c, v}] de más a menos}
-  function tarro(){
-    var by={}, tot=0, b=book(); b.items.forEach(function(it){ if(it.val>0){ by[it.cls]=(by[it.cls]||0)+it.val; tot+=it.val; } });
-    var mia=state.meta>0?conv(state.meta,"EUR"):null, meta=mia||metaAuto(tot);
-    return {tot:tot,falta:b.miss>0,meta:meta,mia:mia!=null,f:Math.min(1,tot/meta),l:CLASSES.filter(function(c){ return by[c.k]>0; }).map(function(c){ return {k:c.k,name:c.name,c:c.c,v:by[c.k]}; }).sort(function(a,z){ return z.v-a.v; })};
-  }
-  function tarroSVG(T,cae){
-    var n=T.tot>0?Math.max(T.l.length,Math.round(T.f*T_POS.length)):0, out="", i=0, k=0, hasta=0, ac=0;
-    T.l.forEach(function(x,z){ ac+=x.v; hasta=Math.max(k+1,z===T.l.length-1?n:Math.round(ac/T.tot*n)); for(;k<Math.min(hasta,n-(T.l.length-1-z));k++){
-      var p=T_POS[k], ry=(7.4*p[3]/100).toFixed(1);
-      out+='<g transform="translate('+p[0]+' '+p[1]+') rotate('+p[2]+')"><g'+(cae?' class="cae" style="animation-delay:'+(k*14)+'ms"':'')+'><g fill="var('+x.c+')"><ellipse cy="1.9" rx="7.4" ry="'+ry+'"/><ellipse cy="1.9" rx="7.4" ry="'+ry+'" fill="#0B0C10" opacity=".42"/><ellipse rx="7.4" ry="'+ry+'"/></g>'+
-        '<ellipse rx="5" ry="'+(ry*0.66).toFixed(1)+'" fill="none" stroke="#0B0C10" stroke-opacity=".34" stroke-width="1"/></g></g>'; } });
-    return '<svg class="tarro" viewBox="0 0 112 130" aria-hidden="true">'+out+
-      '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="2.2" d="M27 13v5c0 4-19 5-19 19v66a22 22 0 0 0 22 22h52a22 22 0 0 0 22-22V37c0-14-19-15-19-19v-5"/><rect stroke-width="2.2" x="22" y="5" width="68" height="8" rx="4"/><path stroke-width="2.4" opacity=".5" d="M17 44v34M17 87v5"/></g></svg>';
-  }
-  function renderTarro(){
-    var b=$("jar"), t=$("jarT"), T=tarro(), hay=T.tot>0; b.hidden=!hay; t.hidden=!hay||state.priv; b.closest(".stage").classList.toggle("tj",hay); b.closest(".stage").classList.toggle("tl",T.tot>=1e6);   // un millón no cabe al lado con la letra grande
-    if(!hay) return;
-    var cae=!tarroVisto&&state.tab==="cartera"&&!still(); if(state.tab==="cartera") tarroVisto=true;
-    var v=T.l.map(function(x){ return x.k+Math.round(x.v/T.tot*56); }).join()+Math.round(T.f*56); if(b.dataset.v!==v){ b.dataset.v=v; b.innerHTML=tarroSVG(T,cae); }
-    b.setAttribute("aria-label","Tu tarro"+(state.priv?"":", al "+Math.round(T.f*100)+" % de la meta"));
-    t.textContent=T.f>=1?"Meta cumplida: "+money(T.meta,0):"Faltan "+money(T.meta-T.tot,0)+" para "+money(T.meta,0);
-    // al pasar una cifra redonda por primera vez, se dice; la primera vez que se ve el tarro solo se apunta
-    var e=conv(1,"EUR"), u=T.mia||!e?0:Math.round(T.meta/e); if(state.cur!=="EUR"||!u||T.falta||state.tab!=="cartera"||state.priv) return;   // sin todos los precios, el total aún no es el de verdad
-    if(state.metaV&&u>state.metaV) toast("Has llenado el tarro de "+money(state.metaV,0)+". Ahora, a por "+money(u,0)+".");
-    if(u>state.metaV){ state.metaV=u; save(); }
-  }
-  function openTarro(){
-    if(state.priv){ revealAmounts(openTarro); return; }
-    var T=tarro(), f=openSheet({title:"Tu tarro",saveLabel:"Guardar",
-      body:'<div class="tarro-g">'+tarroSVG(T,!still())+'</div><p class="lead">'+(T.f>=1?'Has llegado a tu meta de <b>'+esc(money(T.meta,0))+'</b>.':'Llevas <b>'+esc(money(T.tot,0))+'</b> de '+esc(money(T.meta,0))+', el '+esc(num(T.f*100,0))+' %.')+'</p>'+
-        '<ul class="tarro-l">'+T.l.map(function(x){ return '<li><i style="background:var('+x.c+')"></i><span>'+esc(x.name)+'</span><small>'+esc(peso(x.v/T.tot*100))+'</small><b>'+esc(money(x.v,0))+'</b></li>'; }).join("")+'</ul>'+
-        '<div class="fl"><label for="jr-v">Tu meta</label><div class="field"><input id="jr-v" inputmode="decimal" autocomplete="off" placeholder="'+esc(num(metaAuto(T.tot/(conv(1,"EUR")||1)),0))+'"><span class="unit">€</span></div>'+
-        '<p class="hint2">Vacía, la app pone la siguiente cifra redonda.</p></div>',
-      onSave:function(fm){ var s=fm.querySelector("#jr-v").value.trim(), v=s?parseNum(s):0; if(v===null||!isFinite(v)||v<0) return "Escribe tu meta, por ejemplo 50.000, o déjala vacía."; state.meta=Math.round(v*100)/100; save(); render(); }});
-    if(state.meta>0) f.querySelector("#jr-v").value=fmtIn(state.meta,2);
-  }
-  $("jar").addEventListener("click",openTarro); $("jarT").addEventListener("click",openTarro);
   /* ---------- hoja inferior ---------- */
   var sheet=$("sheet");
   sheet.addEventListener("click",function(e){ if(e.target===sheet) sheet.close(); });
@@ -5580,7 +5514,7 @@ dialog.story::backdrop{background:#0B0C10}
   }
   function ponDatos(d,tickets){
     var priv=state.priv||!hayDatos(), auto=state.auto, inbox=state.inbox, bkTo=state.bkTo;
-    state.q={spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}; state.fiatCur="EUR"; state.aOrder=[]; state.days={}; state.pos=[]; state.tx=[]; state.cost={}; state.met=[]; state.imp=null; state.gastos=[]; state.gRules={}; state.gInvR={}; state.gNext={}; state.gFixR={}; state.gImp=null; state.gCats=[]; state.banks=[]; state.gBud={}; state.target={}; state.gLim=0; state.gLimM={}; state.flows=[]; state.fold={}; state.iGoal=0; state.meta=0; state.metaV=0;
+    state.q={spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}; state.fiatCur="EUR"; state.aOrder=[]; state.days={}; state.pos=[]; state.tx=[]; state.cost={}; state.met=[]; state.imp=null; state.gastos=[]; state.gRules={}; state.gInvR={}; state.gNext={}; state.gFixR={}; state.gImp=null; state.gCats=[]; state.banks=[]; state.gBud={}; state.target={}; state.gLim=0; state.gLimM={}; state.flows=[]; state.fold={}; state.iGoal=0;
     stocks={}; metaTried={}; applySaved(d); state.priv=priv; state.bkTo=bkTo; if(auto.on){ state.auto=auto; state.inbox=inbox; }
     if(themeOk(state.theme)) put(TH_LS,state.theme); themeApply(); save(); lastVals={}; render(); loadStocks(); loadEU();
     return tkImport(tickets).then(function(nt){ return save().then(function(){ render(); renderSettings(); return nt; }); });

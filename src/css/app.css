@@ -844,24 +844,6 @@ body.still .aura,body.still .aura *{animation:none!important}
 .fixg{display:flex;justify-content:space-between;gap:10px;padding:16px 0 4px;font-size:var(--fs-sm);font-weight:500;color:var(--muted)}
 .fijo-l button{display:flex;justify-content:space-between;gap:12px;width:100%;border:0;background:transparent;padding:9px 0;font-size:var(--fs-base);color:var(--ink);cursor:pointer;text-align:left}
 .fijo-l b{font-weight:600}
-/* el tarro (Cartera) */
-.stage.tj{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;align-items:start}
-.stage.tj>*{grid-column:1}
-.stage.tl .big{font-size:clamp(32px,9.4vw,44px)}
-.stage.tj .jar{grid-column:2;grid-row:1/5;align-self:center}
-.jar{border:0;background:none;padding:0;color:inherit;cursor:pointer;line-height:0}
-.jar .tarro{width:88px;height:102px}
-.jart{border:0;background:none;padding:8px 0;margin:0 0 -8px;color:rgba(255,255,255,.78);font-size:var(--fs-base);text-align:left;cursor:pointer}
-.jart[hidden],.jar[hidden]{display:none}
-.tarro .cae{animation:cae .5s cubic-bezier(.3,.7,.4,1) both}
-@keyframes cae{from{transform:translateY(-90px);opacity:0}40%{opacity:1}to{transform:none;opacity:1}}
-.tarro-g{display:flex;justify-content:center;color:var(--ink)}
-.tarro-g .tarro{width:168px;height:195px}
-.tarro-l{list-style:none;margin:0;padding:0;font-size:var(--fs-base)}
-.tarro-l li{display:grid;grid-template-columns:12px minmax(0,1fr) auto 90px;gap:10px;align-items:center;padding:6px 0}
-.tarro-l i{width:12px;height:12px;border-radius:50%}
-.tarro-l small{font-size:var(--fs-sm);color:var(--muted)}
-.tarro-l b{text-align:right;font-weight:600}
 
 /* resumen del mes en historias: carteles de un color, con el texto en tinta */
 dialog.story{--ink:#0B0C10;--sc:#E3BC4D;color-scheme:light;position:fixed;top:0;left:0;border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;color:var(--ink);
