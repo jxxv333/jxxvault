@@ -6,6 +6,7 @@ const { ok, PW, browser, page, login, reveal, tab, demo, tmp, ymOff, done } = re
   const b = await browser(), p = await page(b, { viewport: { width: 360, height: 780 } });
   await login(p, { demo: true }); await tab(p, "gastos"); await reveal(p);
   await p.click('#tab-gastos [data-act="lim"]'); await p.waitForTimeout(200); await p.fill("#l-amt", "1000"); await p.click("#sheet button[type=submit]"); await p.waitForTimeout(300);
+  await p.click('[data-rm="rit"]'); await p.waitForTimeout(200);
   ok(await p.locator(".rit-svg path.cur").count() === 1 && await p.locator(".rit-svg path.prev").count() === 1, "gráfico: este mes y el anterior");
   ok(await p.locator("#gStats .rst").count() === 2, "dos cifras debajo: cómo acabarás y frente al mes pasado");
   const lim = await p.evaluate(() => document.querySelector(".rit-svg .lim") ? document.querySelector(".rit-leg").textContent : "");

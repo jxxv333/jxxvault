@@ -16,7 +16,7 @@
     if(cats.length) out.push({c:"#FF8A73",k:"En qué se te va",h:'<ul class="st-cats">'+cats.map(function(x){ return '<li style="--c:'+x.c.c+'">'+gChip(x.c,"sm")+'<span class="n">'+esc(x.c.n)+'</span><b>'+esc(money(x.v,0))+'</b><i><u style="width:'+Math.min(x.v/Math.max(M.out,x.v)*100,100).toFixed(1)+'%"></u></i><small>'+esc(num(x.v/Math.max(M.out,x.v)*100,0))+' %</small></li>'; }).join("")+'</ul>'});
     // 3 · el más grande
     var big=M.items.filter(function(x){ return x.v>0; }).sort(function(a,b){ return b.v-a.v; })[0];
-    if(big){ var bc=gcat(big.c); out.push({c:"#B9A0F2",k:"Tu gasto más grande",big:big.v,h:'<div class="st-who">'+gChip(bc,"lg")+'<p class="st-l">'+esc(gDesc(big.g))+'</p><p class="st-s">'+esc(dayLong(big.g.d))+'</p></div>'}); }
+    if(big){ var bc=gcat(big.c); out.push({c:"#B9A0F2",k:"Tu gasto más grande",big:big.v,h:'<div class="st-who">'+gIco(big.g,big.c,"lg")+'<p class="st-l">'+esc(gDesc(big.g))+'</p><p class="st-s">'+esc(dayLong(big.g.d))+'</p></div>'}); }
     // 4 · donde más veces
     var often=Object.keys(M.byM).map(function(k){ return M.byM[k]; }).filter(function(x){ return x.c>=2&&x.v>0; }).sort(function(a,b){ return b.c-a.c||b.v-a.v; })[0];
     if(often) out.push({c:"#7C9BF2",k:"Donde más has ido",h:'<p class="st-huge">'+often.c+'<small>veces</small></p><p class="st-l">'+esc(often.n1)+'</p><p class="st-s">'+esc(money(often.v,0))+' en total, unos '+esc(money(often.v/often.c,often.v/often.c<10?2:0))+' cada vez</p>'});
