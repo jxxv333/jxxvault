@@ -235,7 +235,7 @@
       var s=document.createElement("span"); s.style.flexGrow=String(val); s.style.background="var("+c.c+")"; alloc.appendChild(s);
     });
     alloc.hidden=!(b.tot>0);
-    renderHero(); renderTarro();
+    renderHero();
   }
 
   /* ---------- dibujo común de los gráficos de línea ----------

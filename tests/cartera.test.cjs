@@ -1,6 +1,7 @@
 // Cartera: cada activo se puede apuntar en su unidad o en euros, y cada uno recuerda el periodo de su rentabilidad.
 // Los precios de CoinGecko se simulan (bitcoin a 50.000 $, hace 6 meses a 40.000 $; 1 € = 1,08 $) para no depender de la red.
-const { ok, browser, page, login, reveal, tab, done } = require("./lib.cjs");
+const fs = require("fs"), path = require("path");
+const { ok, browser, page, login, reveal, tab, demo, tmp, done } = require("./lib.cjs");
 (async () => {
   const b = await browser(), p = await page(b);
   const now = Date.now(), spark = Array.from({ length: 24 }, (_, i) => 49000 + i * 40);
@@ -42,5 +43,14 @@ const { ok, browser, page, login, reveal, tab, done } = require("./lib.cjs");
   await p.evaluate(() => lockNow.click()); await p.waitForSelector("#lockBtn");
   await login(p); await tab(p, "cartera"); await p.waitForTimeout(1200);
   ok(await p.textContent("#a-btc .pill") === "+25,0 % 6M", "tras volver a entrar, bitcoin sigue en 6M");
-  await done(b, [p]);
+  // una copia de la 39, con la meta del tarro que ya no existe, se importa igual; y un millón largo cabe en una línea a 360 px
+  const d = demo(); d.data.q = { spx: 0, gold: 0, btc: 0, silver: 0, fiat: 0, dep: 1000 }; d.data.pos = []; d.data.met = []; d.data.cost = {}; d.data.meta = 8000; d.data.metaV = 5000;
+  d.data.banks = [{ id: "b1", name: "Banco inventado", amount: 1234567.89, cur: "EUR" }];
+  const f = path.join(tmp, "cartera39.json"); fs.writeFileSync(f, JSON.stringify(d));
+  const g = await page(b, { viewport: { width: 360, height: 780 } });
+  await login(g); await g.setInputFiles("#importFile", f); await g.waitForFunction(() => /importada/.test(document.getElementById("backupMsg").textContent)); await tab(g, "cartera"); await reveal(g); await g.waitForTimeout(400);
+  const m = await g.evaluate(() => { const r = document.createRange(); r.selectNodeContents(total); const w = r.getBoundingClientRect(); return { txt: total.textContent, linea: w.height / parseFloat(getComputedStyle(total).lineHeight), der: Math.round(w.right), fuera: document.documentElement.scrollWidth, arriba: document.querySelector("#tab-cartera .stage").innerText }; });
+  ok(/^1\.235\.567,89/.test(m.txt) && m.linea < 1.5 && m.der <= 360 && m.fuera <= 360, "un millón largo, en una línea: " + JSON.stringify([m.txt, m.linea, m.der, m.fuera]));
+  ok(!/Faltan|meta/i.test(m.arriba) && await g.locator("#tab-cartera .stage svg").count() === 0, "junto al patrimonio solo va la cifra");
+  await done(b, [p, g]);
 })();
