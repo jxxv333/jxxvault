@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- Comparte origen con Jxxvault: solo ejecuta código propio y solo habla con los precios públicos de Binance. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://data-api.binance.vision; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Bot de criptos · dinero ficticio</title>
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main>
+  <header><h1>Bot de criptos</h1><p class="ficticio">Dinero ficticio, precios reales.</p></header>
+  <section>
+    <div class="fila">
+      <label>Qué quieres ver<select id="periodo"><option value="vivo">Mi prueba en directo</option><option value="180">Los últimos 6 meses</option><option value="365">El último año</option><option value="todo">Desde enero de 2023</option></select></label>
+      <label>Dinero ficticio<select id="capital"><option value="200">$200</option><option value="1000" selected>$1.000</option><option value="5000">$5.000</option></select></label>
+    </div>
+    <div class="botones"><button id="empezar" class="principal" hidden>Empezar mi prueba</button></div>
+    <p id="estado" class="nota" role="status"></p>
+    <div id="todo" hidden>
+      <p id="veredicto" class="veredicto"></p>
+      <div class="grande"><span id="eq"></span><span id="eqg"></span></div>
+      <div class="leyenda"><span class="s1">El bot</span><span class="s2">Comprar bitcoin y guardar</span></div>
+      <div class="marco" id="graf"></div>
+      <div class="desliza"><table><thead><tr><th></th><th>El bot</th><th>Bitcoin</th><th>Las 24</th></tr></thead><tbody id="tabla"></tbody></table></div>
+      <p id="azar" class="nota"></p>
+    </div>
+  </section>
+  <section id="sAhora" hidden><h2>Qué hace ahora</h2><p id="ahora" class="veredicto ahora"></p><ul id="pos" class="lista"></ul></section>
+  <section id="sOps" hidden><h2>Compras y ventas</h2><p class="nota">Toca una operación para ver en el gráfico dónde compró y dónde vendió.</p><ul id="ops" class="lista"></ul><div class="botones"><button id="mas">Ver más</button></div></section>
+  <section><h2>Cómo decide</h2><ul id="reglas" class="reglas"></ul></section>
+  <div class="botones"><button id="borrar" hidden>Borrar mi prueba</button></div>
+  <p class="nota">Precios públicos de Binance. Que algo funcionara en el pasado no garantiza que vuelva a hacerlo.</p>
+</main>
+<script type="module" src="pagina.mjs"></script>
+</body>
+</html>

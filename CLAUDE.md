@@ -30,6 +30,12 @@ Todo cambio se hace pensando en ese paso final. Si algo nuevo choca con estas re
 - **Un enlace externo** con `target="_blank"` (registro en Finnhub).
 - `confirm()`, los selectores de archivo (`<input type="file">`), `localStorage`, IndexedDB y `DecompressionStream` funcionan en el WebView de Capacitor.
 
-## Carpeta `simulador/`
+## Carpeta `bot/`
 
-Experimento aparte de Jxxvault: simula un bot de memecoins con dinero **ficticio** y precios reales. No forma parte de la app ni va en la APK. Nunca debe tener wallet, claves ni órdenes reales. Comparte origen con la app en GitHub Pages, así que mantiene su CSP estricta y pinta los datos externos solo con `textContent`. Pruebas: `node --test simulador/pruebas.test.mjs`.
+Bot de criptos con dinero **ficticio** y precios públicos de Binance, aparte de Jxxvault. No va en la APK.
+
+- `motor.mjs` es una función pura de las velas de 4 horas: las operaciones se recalculan al abrir la página, así que no hay servidor. Cambiar las reglas cambia también lo ya hecho en las pruebas en marcha.
+- No retocar las reglas para mejorar el histórico: cualquier cambio se valida con precios posteriores.
+- El objetivo final del usuario es conectarlo a una cuenta real. Eso no puede vivir en esta página: necesita un proceso aparte, con claves sin permiso de retirada y nunca en este repo público.
+- Comparte origen con la app en GitHub Pages: mantener la CSP estricta y pintar todo con `textContent`.
+- Pruebas: `node --test bot/pruebas.test.mjs`.
