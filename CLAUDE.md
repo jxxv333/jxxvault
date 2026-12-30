@@ -29,3 +29,14 @@ Todo cambio se hace pensando en ese paso final. Si algo nuevo choca con estas re
 - **Service worker:** se registra al final del script (`navigator.serviceWorker.register`). Hay que saltarlo en la APK.
 - **Un enlace externo** con `target="_blank"` (registro en Finnhub).
 - `confirm()`, los selectores de archivo (`<input type="file">`), `localStorage`, IndexedDB y `DecompressionStream` funcionan en el WebView de Capacitor.
+
+## Carpeta `bot/`
+
+Bots de inversión con dinero **ficticio** y precios públicos, aparte de Jxxvault. No van en la APK. Dos bots: criptos (`motor.mjs`, velas de Binance) y bolsa (`bolsa.mjs`, Nasdaq con freno; histórico en `bolsa.json` más `h/SPY.json` y `h/QQQ.json` de la rama `datos`).
+
+- `motor.mjs` es una función pura de las velas de 4 horas: las operaciones se recalculan al abrir la página, así que no hay servidor. Cambiar las reglas cambia también lo ya hecho en las pruebas en marcha.
+- No retocar las reglas para mejorar el histórico: cualquier cambio se valida con precios posteriores.
+- El objetivo final del usuario es conectarlo a una cuenta real. Eso no puede vivir en esta página: necesita un proceso aparte, con claves sin permiso de retirada y nunca en este repo público.
+- Comparte origen con la app en GitHub Pages: mantener la CSP estricta y pintar todo con `textContent`.
+- Ya se probaron 1.210 variantes (criptos, S&P 500 y S&P 600) eligiendo con unos años y examinando con otros: ninguna llega al 10% mensual en el examen. Los años de examen ya están gastados; una idea nueva solo se puede validar con precios futuros.
+- Pruebas: `node --test bot/pruebas.test.mjs`.
