@@ -3,19 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- Comparte origen con Jxxvault: solo ejecuta código propio y solo habla con los precios públicos de Binance. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://data-api.binance.vision; base-uri 'none'; form-action 'none'">
+<!-- Comparte origen con Jxxvault: solo ejecuta código propio y solo habla con las fuentes de precios. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://data-api.binance.vision https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<title>Bot de criptos · dinero ficticio</title>
+<title>Bot de inversión · dinero ficticio</title>
 <link rel="icon" href="../icon-192.png">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
 <main>
-  <header><h1>Bot de criptos</h1><p class="ficticio">Dinero ficticio, precios reales.</p></header>
+  <header><h1>Bot de inversión</h1><p class="ficticio">Dinero ficticio, precios reales.</p></header>
   <section>
     <div class="fila">
-      <label>Qué quieres ver<select id="periodo"><option value="vivo">Mi prueba en directo</option><option value="180">Los últimos 6 meses</option><option value="365">El último año</option><option value="todo">Desde enero de 2023</option></select></label>
+      <label>Bot<select id="bot"><option value="bolsa">Bolsa: Nasdaq con freno</option><option value="cripto">Criptos</option></select></label>
+      <label>Qué quieres ver<select id="periodo"><option value="vivo">Mi prueba en directo</option><option value="180">Los últimos 6 meses</option><option value="365">El último año</option><option value="todo">Todo el histórico</option></select></label>
       <label>Dinero ficticio<select id="capital"><option value="200">$200</option><option value="1000" selected>$1.000</option><option value="5000">$5.000</option></select></label>
     </div>
     <div class="botones"><button id="empezar" class="principal" hidden>Empezar mi prueba</button></div>
@@ -23,17 +24,22 @@
     <div id="todo" hidden>
       <p id="veredicto" class="veredicto"></p>
       <div class="grande"><span id="eq"></span><span id="eqg"></span></div>
-      <div class="leyenda"><span class="s1">El bot</span><span class="s2">Comprar bitcoin y guardar</span></div>
+      <div class="leyenda"><span class="s1">El bot</span><span class="s2" id="ley2"></span></div>
       <div class="marco" id="graf"></div>
-      <div class="desliza"><table><thead><tr><th></th><th>El bot</th><th>Bitcoin</th><th>Las 24</th></tr></thead><tbody id="tabla"></tbody></table></div>
+      <div class="desliza"><table><thead><tr><th></th><th>El bot</th><th id="th2"></th><th id="th3"></th></tr></thead><tbody id="tabla"></tbody></table></div>
       <p id="azar" class="nota"></p>
     </div>
   </section>
   <section id="sAhora" hidden><h2>Qué hace ahora</h2><p id="ahora" class="veredicto ahora"></p><ul id="pos" class="lista"></ul></section>
   <section id="sOps" hidden><h2>Compras y ventas</h2><p class="nota">Toca una operación para ver en el gráfico dónde compró y dónde vendió.</p><ul id="ops" class="lista"></ul><div class="botones"><button id="mas">Ver más</button></div></section>
   <section><h2>Cómo decide</h2><ul id="reglas" class="reglas"></ul></section>
+  <section><h2>¿Y ganar un 10% al mes?</h2>
+    <p>No lo ha conseguido nada de lo probado: 1.210 variantes, elegidas con unos años y examinadas después con otros distintos.</p>
+    <div class="desliza"><table><thead><tr><th>Media al mes</th><th>Al elegir</th><th>Examen</th></tr></thead><tbody><tr><td>Criptos, la mejor de 670</td><td>+10,7%</td><td>-0,4%</td></tr><tr><td>Acciones del S&amp;P 500, la mejor de 396</td><td>+1,8%</td><td>+1,5%</td></tr><tr><td>Empresas pequeñas, la mejor de 144</td><td>+2,9%</td><td>-0,4%</td></tr><tr><td>Nasdaq con freno</td><td>+0,7%</td><td>+1,3%</td></tr><tr><td>Comprar el Nasdaq-100 y guardar</td><td>+1,0%</td><td>+1,6%</td></tr></tbody></table></div>
+    <p class="nota">Criptos: elección 2019-2023, examen 2024-2026. Bolsa: 2007-2018 y 2019-2026. Pequeñas: 2022-2024 y 2025-2026. Costes incluidos. Pedir prestado tampoco llega: el máximo del Nasdaq con freno fue un 1,7% al mes, con caídas de más del 70%.</p>
+  </section>
   <div class="botones"><button id="borrar" hidden>Borrar mi prueba</button></div>
-  <p class="nota">Precios públicos de Binance. Que algo funcionara en el pasado no garantiza que vuelva a hacerlo.</p>
+  <p class="nota">Precios públicos de Binance y Yahoo. Que algo funcionara en el pasado no garantiza que vuelva a hacerlo.</p>
 </main>
 <script type="module" src="pagina.mjs"></script>
 </body>

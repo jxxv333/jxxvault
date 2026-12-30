@@ -35,3 +35,17 @@ test("una cripto que deja de cotizar se vende y no bloquea", () => {
 test("prueba recién empezada: sin operaciones y con el capital intacto", () => {
   const r = M.correr(M.preparar(d), { desde: T + N * M.H4 + 1 }); assert.equal(r.ops.length, 0); assert.equal(r.caja, 1000); assert.equal(M.resumen(r.ops, r.curva, 1000).eq, 1000);
 });
+
+// ---------- bolsa ----------
+import * as B from "./bolsa.mjs";
+import { readFileSync } from "node:fs";
+const base = JSON.parse(readFileSync(new URL("./bolsa.json", import.meta.url)));
+test("bolsa: no mira al futuro y el dinero cuadra", () => {
+  const D = B.unir(base), o = { desde: Date.UTC(2007, 0, 1) }, t = B.correrBolsa(D, o), k = 3000, c = B.correrBolsa({ t: D.t.slice(0, k), SPY: D.SPY.slice(0, k), QQQ: D.QQQ.slice(0, k) }, o);
+  assert.deepEqual(c.curva, t.curva.slice(0, c.curva.length));
+  const g = t.ops.reduce((s, x) => s + (x.g || 0), 0); assert.ok(Math.abs((t.pos ? t.pos.op.usd : t.caja) - 1000 - g) < 1e-6);
+});
+test("bolsa: une cierres recientes sin saltos", () => {
+  const f = 1.7, b = { d: base.d.slice(0, 1000), SPY: base.SPY.slice(0, 1000), QQQ: base.QQQ.slice(0, 1000) }, r = (s) => ({ d: base.d.slice(900, 1200), c: base[s].slice(900, 1200).map((x) => x * f) }), D = B.unir(b, r("SPY"), r("QQQ"));
+  assert.equal(D.t.length, 1200); assert.ok(Math.abs(D.QQQ[1199] / base.QQQ[1199] - 1) < 1e-9); assert.equal(B.unir(b, null, null).t.length, 1000);
+});

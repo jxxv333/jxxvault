@@ -1,4 +1,4 @@
-// Única puerta a la red: precios públicos de Binance, solo lectura, sin cuenta ni claves.
+// Única puerta a la red: precios públicos, solo lectura, sin cuenta ni claves.
 export const H4 = 4 * 3600e3;
 // Las 24 criptos grandes de enero de 2023. Lista fija a propósito: elegir hoy las que han subido falsearía el histórico.
 export const MONEDAS = ["BTC","ETH","BNB","XRP","ADA","DOGE","MATIC","DOT","LTC","SHIB","TRX","SOL","UNI","AVAX","LINK","ATOM","ETC","XLM","BCH","ALGO","NEAR","FIL","VET","ICP"];
@@ -20,4 +20,14 @@ export async function todas(desde, hasta) {
   const datos = {}, cola = [...MONEDAS];
   await Promise.all(Array.from({ length: 6 }, async () => { for (let s; (s = cola.shift());) datos[s] = await velas(s, desde, hasta); }));
   return datos;
+}
+
+// Bolsa: histórico fijo de la carpeta + cierres recientes que publica el robot del repo en la rama «datos».
+const m = typeof location === "undefined" ? null : location.hostname.match(/^([\w-]+)\.github\.io$/);
+const REPO = m && location.pathname.split("/")[1] ? m[1] + "/" + location.pathname.split("/")[1] : "jxxv333/jxxvault";
+const json = async (u) => { const r = await fetch(u, { cache: "no-cache", signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error("respuesta " + r.status); return r.json(); };
+export async function bolsa() {
+  const reciente = (s) => json(`https://raw.githubusercontent.com/${REPO}/datos/h/${s}.json`).catch(() => null);
+  const [base, spy, qqq] = await Promise.all([json("bolsa.json"), reciente("SPY"), reciente("QQQ")]);
+  return { base, spy, qqq };
 }
