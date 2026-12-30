@@ -29,3 +29,7 @@ Todo cambio se hace pensando en ese paso final. Si algo nuevo choca con estas re
 - **Service worker:** se registra al final del script (`navigator.serviceWorker.register`). Hay que saltarlo en la APK.
 - **Un enlace externo** con `target="_blank"` (registro en Finnhub).
 - `confirm()`, los selectores de archivo (`<input type="file">`), `localStorage`, IndexedDB y `DecompressionStream` funcionan en el WebView de Capacitor.
+
+## Carpeta `simulador/`
+
+Experimento aparte de Jxxvault: simula un bot de memecoins con dinero **ficticio** y precios reales. No forma parte de la app ni va en la APK. Nunca debe tener wallet, claves ni órdenes reales. Comparte origen con la app en GitHub Pages, así que mantiene su CSP estricta y pinta los datos externos solo con `textContent`. Pruebas: `node --test simulador/pruebas.test.mjs`.
