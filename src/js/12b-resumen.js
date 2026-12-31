@@ -3,39 +3,40 @@
      avanzan solas y se paran mientras mantienes el dedo. */
   var story=$("story"), stSlides=[], stI=0, stDown=0;
   function stBar(label,v,max,c){ return '<div class="st-b '+c+'"><span>'+esc(label)+'</span><i style="width:'+Math.max(2,v/max*100).toFixed(1)+'%"></i><b>'+esc(money(v,0))+'</b></div>'; }
+  function stObj(n){ return '<img src="img/'+n+'.webp" alt="">'; }
   function storySlides(m){
     var M=gMonthData(m), isCur=m===ym(), n=daysIn(m), last=isCur?new Date().getDate():n, pm=addMonths(m,-1), P=gMonthData(pm,isCur?last:0);
     var name=MONTHS[+m.slice(5)-1], pname=MONTHS[+pm.slice(5)-1], C=cumul(M,m), out=[];
     // 1 · el total
     var diff=M.out-P.out;
-    out.push({c:"#E3BC4D",k:(isCur?name.charAt(0).toUpperCase()+name.slice(1)+", hasta hoy":name.charAt(0).toUpperCase()+name.slice(1)),big:M.out,h:'<p class="st-s">gastados</p>'+
+    out.push({c:"#EBC25E",o:stObj("torres"),k:(isCur?name.charAt(0).toUpperCase()+name.slice(1)+", hasta hoy":name.charAt(0).toUpperCase()+name.slice(1)),big:M.out,h:'<p class="st-s">gastados</p>'+
       (P.out>0?'<p class="st-l">'+(Math.abs(diff)<1?"Igual que en "+esc(pname):'<b>'+esc(money(Math.abs(diff),0))+(diff>0?" más":" menos")+'</b> que en '+esc(pname)+(isCur?" a estas alturas":""))+'</p>'+
         '<div class="st-bars">'+stBar(pname.slice(0,3),P.out,Math.max(M.out,P.out),"prev")+stBar(name.slice(0,3),M.out,Math.max(M.out,P.out),"cur")+'</div>':'')});
     // 2 · en qué
     var cats=Object.keys(M.byC).map(function(k){ return {c:gcat(k),v:M.byC[k]}; }).filter(function(x){ return x.v>0.005; }).sort(function(a,b){ return b.v-a.v; }).slice(0,4);
-    if(cats.length) out.push({c:"#FF8A73",k:"En qué se te va",h:'<ul class="st-cats">'+cats.map(function(x){ return '<li style="--c:'+x.c.c+'">'+gChip(x.c,"sm")+'<span class="n">'+esc(x.c.n)+'</span><b>'+esc(money(x.v,0))+'</b><i><u style="width:'+Math.min(x.v/Math.max(M.out,x.v)*100,100).toFixed(1)+'%"></u></i><small>'+esc(num(x.v/Math.max(M.out,x.v)*100,0))+' %</small></li>'; }).join("")+'</ul>'});
+    if(cats.length) out.push({c:"#F1E9D8",o:'<i class="spr sobre" data-f="3"></i>',k:"En qué se te va",h:'<ul class="st-cats">'+cats.map(function(x){ return '<li style="--c:'+x.c.c+'">'+gChip(x.c,"sm")+'<span class="n">'+esc(x.c.n)+'</span><b>'+esc(money(x.v,0))+'</b><i><u style="width:'+Math.min(x.v/Math.max(M.out,x.v)*100,100).toFixed(1)+'%"></u></i><small>'+esc(num(x.v/Math.max(M.out,x.v)*100,0))+' %</small></li>'; }).join("")+'</ul>'});
     // 3 · el más grande
     var big=M.items.filter(function(x){ return x.v>0; }).sort(function(a,b){ return b.v-a.v; })[0];
-    if(big){ var bc=gcat(big.c); out.push({c:"#B9A0F2",k:"Tu gasto más grande",big:big.v,h:'<div class="st-who">'+gIco(big.g,big.c,"lg")+'<p class="st-l">'+esc(gDesc(big.g))+'</p><p class="st-s">'+esc(dayLong(big.g.d))+'</p></div>'}); }
+    if(big){ var bc=gcat(big.c); out.push({c:"#8DCFD1",o:'<i class="spr clip" data-f="'+Math.max(1,Math.round(7*(1-Math.min(1,big.v/Math.max(M.out,1)))))+'"></i>',k:"Tu gasto más grande",big:big.v,h:'<div class="st-who">'+gIco(big.g,big.c,"lg")+'<p class="st-l">'+esc(gDesc(big.g))+'</p><p class="st-s">'+esc(dayLong(big.g.d))+'</p></div>'}); }
     // 4 · donde más veces
     var often=Object.keys(M.byM).map(function(k){ return M.byM[k]; }).filter(function(x){ return x.c>=2&&x.v>0; }).sort(function(a,b){ return b.c-a.c||b.v-a.v; })[0];
-    if(often) out.push({c:"#7C9BF2",k:"Donde más has ido",h:'<p class="st-huge">'+often.c+'<small>veces</small></p><p class="st-l">'+esc(often.n1)+'</p><p class="st-s">'+esc(money(often.v,0))+' en total, unos '+esc(money(often.v/often.c,often.v/often.c<10?2:0))+' cada vez</p>'});
+    if(often) out.push({c:"#FF9A82",o:stObj("cash"),k:"Donde más has ido",h:'<p class="st-huge">'+often.c+'<small>veces</small></p><p class="st-l">'+esc(often.n1)+'</p><p class="st-s">'+esc(money(often.v,0))+' en total, unos '+esc(money(often.v/often.c,often.v/often.c<10?2:0))+' cada vez</p>'});
     // 5 · los días
     var t=C.day, quiet=0, top=1, i; for(i=1;i<=last;i++){ if(t[i]<=0.005) quiet++; if(t[i]>t[top]) top=i; }
     var first=(new Date(+m.slice(0,4),+m.slice(5)-1,1).getDay()+6)%7, dots="";
     for(i=0;i<first;i++) dots+='<span></span>';
     for(i=1;i<=n;i++){ var al=t[i]>0.005?Math.round(18+72*Math.sqrt(t[i]/Math.max(t[top],1))):0; dots+='<span class="d'+(i>last?" fut":!al?" q":al>=48?" hi":"")+'" style="--a:'+al+'%">'+i+'</span>'; }
-    out.push({c:"#3BC48C",k:"Los días",h:'<p class="st-huge">'+quiet+'<small>'+(quiet===1?"día sin gastar":"días sin gastar")+'</small></p><div class="st-days">'+dots+'</div>'+
+    out.push({c:"#7FD0A4",o:'<span class="taco"><img src="img/taco.webp" alt=""><span class="m">'+esc(name)+'</span><b>'+top+'</b><small>'+esc(dayName(m+"-"+String(top).padStart(2,"0")).toLowerCase().split(" ")[0])+'</small></span>',k:"Los días",h:'<p class="st-huge">'+quiet+'<small>'+(quiet===1?"día sin gastar":"días sin gastar")+'</small></p><div class="st-days">'+dots+'</div>'+
       (t[top]>0?'<p class="st-s">El día que más: '+esc(dayName(m+"-"+String(top).padStart(2,"0")).toLowerCase())+', '+esc(money(t[top],0))+'</p>':'')});
     // 6 · tu dinero
     var inc=monthIncome(m)||0, S=sumFlows(monthFlows(m)), inv=S.in, free=inc+S.out-M.out-inv;
     if(inc>0){ var kept=Math.max(inc-M.out,0), base=Math.max(inc+S.out,M.out+inv);
-      out.push({c:"#EBE7DC",k:"De lo que entró",h:'<p class="st-huge">'+num(Math.min(kept/inc*100,100),0)+' %<small>lo sigues teniendo</small></p>'+
+      out.push({c:"#F1E9D8",o:stObj("hucha"),k:"De lo que entró",h:'<p class="st-huge">'+num(Math.min(kept/inc*100,100),0)+' %<small>lo sigues teniendo</small></p>'+
         '<div class="mbar"><i class="sp" style="width:'+(M.out/base*100).toFixed(1)+'%"></i><i class="iv" style="width:'+(inv/base*100).toFixed(1)+'%"></i></div>'+
         '<ul class="st-dl"><li><i class="sp"></i>Gastado<b>'+esc(money(M.out,0))+'</b></li><li><i class="iv"></i>Invertido<b>'+esc(money(inv,0))+'</b></li>'+(S.out>0?'<li><i class="fr"></i>Sacado de inversión<b>'+esc(money(S.out,0))+'</b></li>':'')+'<li><i class="fr"></i>Libre<b>'+esc(money(free,0))+'</b></li></ul>'}); }
     // 7 · cómo acaba
     var lim=gLimFor(m), left=lim-M.out, fcs=isCur?gForecast(m,M,gFixed(m)):null, fr=fcs?left-fcs.pend:0;   // la misma cuenta que arriba en Mi mes: sin los fijos que faltan
-    out.push({c:lim&&left<0?"#FF7A85":"#E3BC4D",k:isCur?"Lo que queda":"Cómo acabó",h:(lim?
+    out.push({c:lim&&left<0?"#FF8E86":"#EBC25E",o:'<i class="spr clip" data-f="'+(!lim?5:left<=0?0:Math.min(7,Math.max(1,Math.round(left/lim*7))))+'"></i>',k:isCur?"Lo que queda":"Cómo acabó",h:(lim?
       '<p class="st-huge">'+esc(money(Math.abs(left),0))+'<small>'+(left<0?"por encima del límite":isCur?"te quedan":"te sobraron")+'</small></p>'+(fr>0&&n>last?'<p class="st-s">'+esc(money(fr/(n-last+1),fr/(n-last+1)<10?2:0))+' al día hasta fin de mes</p>':''):
       '<p class="st-l">'+pl(M.items.length,"gasto","gastos")+' en '+esc(name)+'</p><p class="st-s">Pon un límite en Mi mes para saber cómo vas.</p>')+
       '<button type="button" class="btn primary" data-stx>Cerrar</button>'});
@@ -45,8 +46,9 @@
     stI=Math.max(0,Math.min(stSlides.length-1,i));
     var s=stSlides[stI], body=$("stBody");
     story.style.setProperty("--sc",s.c);
-    body.innerHTML='<div class="st-slide"><p class="st-k">'+esc(s.k)+'</p>'+(s.big!=null?'<p class="st-big"></p>':'')+s.h+'</div>';
+    body.innerHTML='<div class="st-slide"><p class="st-k">'+esc(s.k)+'</p>'+(s.o?'<div class="st-o" aria-hidden="true">'+s.o+'</div>':'')+(s.big!=null?'<p class="st-big"></p>':'')+s.h+'</div>';
     if(s.big!=null) bigMoney(body.querySelector(".st-big"),s.big);
+    body.querySelectorAll(".spr").forEach(function(e){ cuadro(e,+e.dataset.f,e.classList.contains("clip")?4:5,e.classList.contains("clip")?2:1); });
     var x=body.querySelector("[data-stx]"); if(x) x.addEventListener("click",function(){ story.close(); });
     $("stProg").innerHTML=stSlides.map(function(_,k){ return '<i class="'+(k<stI?"done":k===stI?"on":"")+'"><b></b></i>'; }).join("");
     var on=$("stProg").querySelector(".on b"); if(on&&!REDUCED&&stI<stSlides.length-1) on.addEventListener("animationend",function(){ stShow(stI+1); });

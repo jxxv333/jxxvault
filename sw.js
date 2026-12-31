@@ -1,6 +1,7 @@
 // Mi Cartera: keeps the app shell available offline. Prices always come from the network.
-const CACHE = "mi-cartera-v1";
-const SHELL = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
+const CACHE = "mi-cartera-v2";
+const SHELL = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png",
+  "./img/acc.webp", "./img/btc.webp", "./img/caja-btc.webp", "./img/caja-dep.webp", "./img/caja-fiat.webp", "./img/caja-gold.webp", "./img/caja-silver.webp", "./img/caja-stock.webp", "./img/caja.webp", "./img/cartera-fondo.webp", "./img/cartera.webp", "./img/casa.webp", "./img/cash.webp", "./img/clip.webp", "./img/hucha.webp", "./img/mon.webp", "./img/moneda.webp", "./img/monp.webp", "./img/oro.webp", "./img/plata.webp", "./img/puerta.webp", "./img/sobre.webp", "./img/taco.webp", "./img/tarta.webp", "./img/torres.webp"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

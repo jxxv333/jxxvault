@@ -7,7 +7,7 @@
     var pb=$("privBtn"); pb.setAttribute("aria-pressed",String(state.priv)); pb.setAttribute("aria-label",state.priv?"Mostrar importes":"Ocultar importes");
     pb.querySelector("use").setAttribute("href",state.priv?"#i-eyeoff":"#i-eye");
     snapshot();
-    renderCartera(); renderAnalisis(); renderGastos(); renderAuto(); renderIngresos(); renderEvol(); renderSources(); foldAll(); tkBackupRow(); auraSet();
+    renderCartera(); renderAnalisis(); renderGastos(); renderAuto(); renderIngresos(); renderEvol(); renderSources(); foldAll(); tkBackupRow(); auraSet(); pgDraw();
   }
   // al cambiar de pestaña, el contenido entra de golpe con un desplazamiento corto desde el lado hacia el que vas
   function tabAnim(t,from){
@@ -24,6 +24,9 @@
     window.scrollTo(0,0); onScroll(); auraSet();
     if(t==="analisis") renderAnalisis();
     if(t==="gastos") renderGastos();
+    if(t==="ingresos") renderIngresos(true);
+    if(t==="cartera") cajaEntra();
+    fitBigs();
     foldAll(); tabAnim(t,from);
   }
   function renderSources(){

@@ -3,7 +3,7 @@
      Las tarjetas que se repintan llevan su .card-h; a las fijas (con un <h2> al principio) se les crea al vuelo. */
   /* Orden de las secciones de cada pestaña: se cambia manteniendo pulsada una sección y arrastrándola. Mientras se arrastra solo
      se ven los títulos (.compact), para que quepan todas. En Cartera lo que se ordena son los activos (buildRows). */
-  var SECS={ gastos:["mes","inv","gastos","cats","fijos","lista"], ingresos:["incCard","incHist"],
+  var SECS={ gastos:["fijos","mes","inv","gastos","cats","lista"], ingresos:["incCard","incHist"],
     analisis:["cBench","cHist","cmpCard","cDist","cTarget","cMovers","cSect","cXray","cDivs","cReal"] };
   function cleanSOrder(t,l){ return (Array.isArray(l)?l:[]).filter(function(k,i,a){ return SECS[t].indexOf(k)>-1&&a.indexOf(k)===i; }); }
   function secOrder(t){   // el orden elegido; una sección nueva entra detrás de la que tiene delante por defecto
@@ -26,7 +26,7 @@
   function tipMover(){ if(!NATIVE||!hayDatos()||get(TIP_LS)) return; put(TIP_LS,1); toast("Mantén pulsada una sección y arrástrala para cambiarla de sitio."); }
   var TIP_LS="jxxvault.tip.mover";
   function foldAll(){
-    document.querySelectorAll("main.tab .card, main.tab .foldbox").forEach(function(c){
+    document.querySelectorAll("main.tab .card, main.tab .foldbox").forEach(function(c){ if(c.dataset.nofold!=null) return;
       var hd=c.querySelector(":scope > .card-h");
       if(!hd){ var h2=c.firstElementChild; if(!h2||h2.tagName!=="H2") return; hd=document.createElement("div"); hd.className="card-h"; c.insertBefore(hd,h2); hd.appendChild(h2); }
       var t=hd.querySelector("h2"); if(!t) return;
@@ -57,8 +57,8 @@
   function onScroll(){
     var sc=window.scrollY>48; if(sc===scrolled) return; scrolled=sc; document.body.classList.toggle("scrolled",sc); sysBars(); }
   function sysBars(){ var sb=plugin("SystemBars"); if(!sb) return;
-    var cv=/Chrome\/(\d+)/.exec(navigator.userAgent), bajo=!cv||+cv[1]>=140;   // con un WebView anterior, la app no llega bajo la barra y su fondo es tinta (styles.xml)
-    var light=bajo&&!!scrolled&&!(darkMQ&&darkMQ.matches)&&!document.body.classList.contains("locked")&&!document.body.classList.contains("wall");
+    var cv=/Chrome\/(\d+)/.exec(navigator.userAgent), bajo=!cv||+cv[1]>=140;   // con un WebView anterior, la app no llega bajo la barra: se ve el fondo de la ventana (styles.xml)
+    var osc=!!(darkMQ&&darkMQ.matches), bc=document.body.classList, light=!bajo?!osc:themeKey()==="papel"||!!scrolled&&!osc&&!bc.contains("locked")&&!bc.contains("wall");   // Papel: siempre en claro
     try{ sb.setStyle({style:light?"LIGHT":"DARK"}).catch(function(){}); }catch(e){} }
   window.addEventListener("scroll",onScroll,{passive:true});
   window.addEventListener("scroll",function(){ if(window.scrollY<=lnTop) linesTick(); },{passive:true});
@@ -71,7 +71,7 @@
   /* ---------- temas: el fondo del aura ----------
      El tema elegido va en state.theme (copia de seguridad) y en localStorage (la pantalla de acceso lo usa antes de abrir los datos;
      no es un dato personal). «Líneas» se dibuja en un canvas; el resto es CSS (.aura[data-th]). */
-  var THEMES=[{k:"lines",n:"Líneas"},{k:"aura",n:"Dinámico",d:"Cambia con tus datos"},{k:"glow",n:"Brillo"},{k:"min",n:"Mínimo"},
+  var THEMES=[{k:"papel",n:"Papel",d:"Claro"},{k:"lines",n:"Líneas"},{k:"aura",n:"Dinámico",d:"Cambia con tus datos"},{k:"glow",n:"Brillo"},{k:"min",n:"Mínimo"},
     {k:"gold",n:"Oro"},{k:"silk",n:"Seda"},{k:"carbon",n:"Carbono"}], TH_LS="jxxvault.tema";
   var REDUCED=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
   /* Fondo animado: «auto» (se para con poca batería y sin cargar), «on» o «off». Va en localStorage como el tema: la pantalla
@@ -86,11 +86,12 @@
     b.addEventListener("levelchange",upd); b.addEventListener("chargingchange",upd); upd(); }).catch(function(){}); }catch(e){}
   movApply();
   function themeOk(k){ return THEMES.some(function(t){ return t.k===k; }); }
-  function themeKey(){ var k=started&&state.theme||get(TH_LS)||"lines"; return themeOk(k)?k:"lines"; }   // Líneas, por defecto
+  function themeKey(){ var k=started&&state.theme||get(TH_LS)||"papel"; return themeOk(k)?k:"papel"; }   // Papel, por defecto
   function themeMount(el){ if(!el.querySelector(".cv")) el.insertAdjacentHTML("beforeend",'<canvas class="cv"></canvas><b class="fx"></b>'); }
   function themeApply(){
     var k=themeKey(); document.querySelectorAll(".aura:not(.mini)").forEach(function(el){ themeMount(el); el.dataset.th=k; });
-    document.body.classList.toggle("wall",k!=="aura"); sysBars();
+    [document.documentElement,document.body].forEach(function(e){ e.classList.toggle("wall",k!=="aura"&&k!=="papel"); e.classList.toggle("papel",k==="papel"); });
+    var mt=document.querySelector('meta[name="theme-color"]'); if(mt) mt.content=k==="papel"?"#F5F2EA":"#0B0C10"; sysBars();
     var t=THEMES.filter(function(x){ return x.k===k; })[0]; if($("thName")) $("thName").textContent=t.n;
     linesTick();
   }
@@ -142,7 +143,7 @@
   function openThemes(){
     var cur=themeKey(), sk='<span class="sk"><i class="c1"></i><i class="bg"></i><i class="a1"></i><i class="a2"></i><i class="a3"></i></span>';
     $("thvBody").innerHTML='<div class="throw">'+THEMES.map(function(t){
-      return '<button type="button" class="thc" data-k="'+t.k+'" aria-pressed="'+(t.k===cur)+'"><span class="thp"><span class="aura mini" data-th="'+t.k+'"><i class="b1"></i><i class="b2"></i><i class="b3"></i></span>'+sk+'</span><span class="thn">'+esc(t.n)+'</span>'+(t.d?'<span class="thd">'+esc(t.d)+'</span>':'')+'</button>'; }).join("")+'</div>';
+      return '<button type="button" class="thc" data-k="'+t.k+'" aria-pressed="'+(t.k===cur)+'"><span class="thp'+(t.k==="papel"?" cl":"")+'"><span class="aura mini" data-th="'+t.k+'"><i class="b1"></i><i class="b2"></i><i class="b3"></i></span>'+sk+'</span><span class="thn">'+esc(t.n)+'</span>'+(t.d?'<span class="thd">'+esc(t.d)+'</span>':'')+'</button>'; }).join("")+'</div>';
     $("thvBody").querySelectorAll(".aura.mini").forEach(themeMount);
     $("thvBody").querySelectorAll(".thc").forEach(function(b){ b.addEventListener("click",function(){
       var k=b.dataset.k; state.theme=k; put(TH_LS,k); save(); themeApply();

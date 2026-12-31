@@ -7,7 +7,7 @@ const { ok, PW, browser, page, login, settings, done } = require("./lib.cjs");
   await p.click(".top .brand"); await p.waitForTimeout(250);
   ok(await p.evaluate(() => setv.open), "el logo abre Ajustes");
   const v = await p.evaluate(() => ({ th: thName.textContent, u: acctUser.textContent, bk: bkLast.textContent, lim: limVal.textContent, cat: catVal.textContent, lock: lockAfterVal.textContent, mov: movVal.textContent }));
-  ok(v.th === "Líneas" && v.u === "prueba" && v.bk === "Nunca" && v.lock === "A los 5 minutos" && v.mov === "Automático", "valores: " + JSON.stringify(v));
+  ok(v.th === "Papel" && v.u === "prueba" && v.bk === "Nunca" && v.lock === "A los 5 minutos" && v.mov === "Automático", "valores: " + JSON.stringify(v));
   ok(!(await p.evaluate(() => [...setv.querySelectorAll("*")].some((e) => e.getBoundingClientRect().right > innerWidth + 0.5))), "nada se sale de Ajustes");
   await p.click("#setv [data-themes]"); await p.waitForTimeout(250);
   await p.click("#thv .thc[data-k=aura]"); await p.click("#thvX"); await p.waitForTimeout(200);

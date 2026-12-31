@@ -37,18 +37,21 @@ const { ok, browser, page, login, reveal, tab, demo, tmp, ymOff, done } = requir
   await p.click('.cd[data-d="2"]'); await p.click(".cal-day li button"); await p.waitForTimeout(250);
   ok(await p.locator("#sheet[open] #s-amt").count() === 1, "un ingreso abre su ficha"); await p.click("#sheet [data-x]"); await p.waitForTimeout(150);
   // suscripciones y fijos
-  let t = await p.textContent("#gFixCard");
-  ok(/549\s€ al mes/.test(t) && /Suscripciones/.test(t) && /Otros fijos/.test(t) && /Antes, 12,99/.test(t), "suscripciones y fijos, con la subida de precio");
+  ok(await p.locator("#gHojas .hoja").count() === 4 && /^[a-z]+18OpenAI/.test(await p.textContent("#gHojas .hoja")), "próximos cobros, una hoja por cobro y la primera la que toca antes");
+  await p.click("#gFixVer"); await p.waitForTimeout(350);
+  let t = await p.textContent("#pg");
+  ok(/Al mes\s*549\s€/.test(t) && /Suscripciones/.test(t) && /Otros fijos/.test(t) && /Antes, 12,99/.test(t), "suscripciones y fijos, con la subida de precio");
   ok(!/Amazon/.test(t), "las compras de Amazon no son un fijo");
   await p.click('#gFix li:has-text("Netflix") button'); await p.waitForTimeout(250);
   ok(/Ha subido/.test(await p.textContent("#sheet")) && await p.locator(".fijo-l li").count() === 4, "la ficha dice cuánto ha subido y lo cobrado");
   await p.click("#fx-no"); await p.waitForTimeout(250);
   ok(!/Netflix/.test(await p.textContent("#gFix")), "«No es un gasto fijo» lo quita");
   await p.click("#toast button"); await p.waitForTimeout(250);
-  ok(/Netflix/.test(await p.textContent("#gFix")), "y se puede deshacer");
+  ok(/Netflix/.test(await p.textContent("#gFix")), "y se puede deshacer"); await p.click("#pgX"); await p.waitForTimeout(150);
   // Amazon Prime: solo el movimiento de ese importe
-  await p.click('.cd[data-d="9"]'); await p.click('.cal-day li button:has-text("4,99")'); await p.waitForTimeout(250); await p.click("#g-fix"); await p.waitForTimeout(250);
+  await p.click('.cd[data-d="9"]'); await p.click('.cal-day li button:has-text("4,99")'); await p.waitForTimeout(250); await p.click("#g-fix"); await p.waitForTimeout(250); await p.click("#gFixVer"); await p.waitForTimeout(250);
   t = await p.textContent('#gFix li:has-text("Amazon")'); ok(/4,99/.test(t), "«Se cobra todos los meses», con su importe y no con el de las demás compras: " + t);
+  await p.click("#pgX"); await p.waitForTimeout(150);
   // Ritmo se recuerda; con los importes ocultos no hay cifras
   await p.click("#privBtn"); await p.waitForTimeout(250);
   ok(await p.evaluate(() => [...document.querySelectorAll(".cd b")].every((x) => !x.textContent)), "importes ocultos: el calendario no enseña cifras");
@@ -61,6 +64,7 @@ const { ok, browser, page, login, reveal, tab, demo, tmp, ymOff, done } = requir
   d.data.gastos = []; for (let m = -3; m <= 0; m++) d.data.gastos.push({ id: "z" + m, d: ymOff(m) + "-02", desc: "Netflix", amt: 12.99, k: "out", ccy: "EUR", t: "CARD_PAYMENT" });
   const f3 = path.join(tmp, "cal3.json"); fs.writeFileSync(f3, JSON.stringify(d));
   await login(u); await u.setInputFiles("#importFile", f3); await u.waitForFunction(() => /importada/.test(document.getElementById("backupMsg").textContent)); await tab(u, "gastos"); await reveal(u); await u.waitForTimeout(300);
-  const uf = await u.textContent("#gFix"); ok(/Próximo cobro\s*En 2 días/.test(uf) && /Cobrado el 2, y otra vez en 2 días/.test(uf), "a final de mes, el próximo cobro: " + uf.slice(0, 60));
+  await u.click("#gFixVer"); await u.waitForTimeout(300);
+  const uf = await u.textContent("#pgB"); ok(/Próximo cobro, en 2 días/.test(uf) && /Cobrado el 2, y otra vez en 2 días/.test(uf), "a final de mes, el próximo cobro: " + uf.slice(0, 60));
   await done(b, [p, u]);
 })();

@@ -189,7 +189,7 @@
   /* bitcoin (el oro y la plata tienen su lista: 05b-metales.js) */
   function openCoin(k){
     var a=ASSET[k], b=book(), it=b.items.filter(function(x){return x.key===k})[0]||{}, pu=coinUSD(k), u=pu==null?null:conv(pu,"USD"), c=market&&market.by[a.id], cst=state.cost[k];
-    var head='<div class="shead"><span class="mark" style="--c:var('+a.c+')">'+esc(a.sym)+'</span><div class="info"><span class="name" id="sheetTitle">'+esc(a.name)+'</span>'+
+    var head='<div class="shead"><span class="mark"><img src="img/'+OBJ[k]+'.webp" alt=""></span><div class="info"><span class="name" id="sheetTitle">'+esc(a.name)+'</span>'+
       '<span class="sub"><span>'+"Precio por bitcoin"+'</span></span></div></div>'+
       '<div class="price-l"><span class="p">'+esc(u==null?"—":money(u,0))+'</span>'+
       (c&&typeof c.pct==="number"?'<span class="'+pillCls(c.pct)+'">'+esc(pct(c.pct))+' 24 h</span>':'')+'</div>'+

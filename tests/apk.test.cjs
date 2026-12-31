@@ -12,6 +12,9 @@ const { ok, browser, page, login, settings, nativeMock, done } = require("./lib.
   await p.click("#chgPw"); await p.waitForTimeout(200); ok(await open() === "setv,sheet", "hoja encima de Ajustes");
   await p.evaluate(() => __back()); await p.waitForTimeout(100); ok(await open() === "setv", "«atrás» cierra la hoja y deja Ajustes");
   await p.evaluate(() => __back()); await p.waitForTimeout(100); ok(await open() === "", "«atrás» cierra Ajustes");
+  await p.evaluate(() => document.querySelector('.tabbar button[data-tab="cartera"]').click()); await p.waitForTimeout(400); await p.click("#a-fiat .row"); await p.waitForTimeout(400); await p.click("#pg .tj", { position: { x: 60, y: 18 } }); await p.waitForTimeout(500);
+  ok(await open() === "pg,sheet", "una cuenta, encima de la página de Efectivo"); await p.evaluate(() => __back()); await p.waitForTimeout(150); ok(await open() === "pg", "«atrás» cierra la hoja y deja la página");
+  await p.evaluate(() => __back()); await p.waitForTimeout(150); ok(await open() === "" && await p.evaluate(() => document.querySelector('.tabbar button[data-tab="cartera"]').getAttribute("aria-current") === "page" || !document.getElementById("tab-cartera").hidden), "«atrás» cierra la página y sigue en Cartera");
   await settings(p);
   ok(/Android · versión/.test(await p.textContent("#appVer")) && await p.textContent("#keyVal") === "Opcional", "versión de Android y Finnhub opcional");
   ok(!(await p.evaluate(() => notifGrp.hidden)), "salen los avisos");

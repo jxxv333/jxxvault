@@ -51,13 +51,14 @@
   }
 
   /* ---------- filas de la cartera ---------- */
+  var OBJ={gold:"oro",silver:"plata",btc:"btc",fiat:"cash",dep:"casa"};   // el objeto de cada activo (img/)
   function buildRows(){
     var ul=$("assets");
     orderedAssets().forEach(function(a){
       var li=document.createElement("li"); li.id="a-"+a.key;
       if(a.group){
         li.innerHTML='<button type="button" class="row" aria-expanded="false" aria-controls="f-spx">'+
-            '<span class="mark" style="--c:var('+a.c+')"><svg aria-hidden="true"><use href="#i-stocks"/></svg></span>'+
+            '<span class="mark"><img src="img/acc.webp" alt=""></span>'+
             '<span class="info"><span class="name"></span><span class="sub"></span></span>'+
             '<span class="val"><span class="v">—</span><span class="pill flat">—</span></span></button>'+
           '<div class="panel" id="f-spx" hidden>'+
@@ -76,30 +77,22 @@
         li.querySelectorAll("#pview button").forEach(function(b){ b.addEventListener("click",function(){ state.pview=b.dataset.v; save(); renderCartera(); }); });
       }else{
         li.innerHTML='<button type="button" class="row">'+
-            '<span class="mark" style="--c:var('+a.c+')"></span>'+
+            '<span class="mark"><img src="img/'+OBJ[a.key]+'.webp" alt=""></span>'+
             '<span class="info"><span class="name"></span><span class="sub"><span>Cargando…</span></span></span>'+
             '<span class="val"><span class="v">—</span><span class="pill flat">—</span></span></button>';
-        if(a.icon) li.querySelector(".mark").innerHTML='<svg aria-hidden="true"><use href="#'+a.icon+'"/></svg>'; else li.querySelector(".mark").textContent=a.sym;
-        if(a.key==="fiat"){
-          var rb=li.querySelector(".row"); rb.setAttribute("aria-expanded","false"); rb.setAttribute("aria-controls","f-fiat");
-          li.insertAdjacentHTML("beforeend",'<div class="panel" id="f-fiat" hidden><ul class="subs" aria-label="Bancos y cuentas"></ul>'+
-            '<div class="pbtns"><button type="button" class="add" data-addbank><svg aria-hidden="true"><use href="#i-plus"/></svg>Banco o cuenta</button></div>'+
-            '</div>');
-          li.querySelector("[data-addbank]").addEventListener("click",function(){ openBank(null); });
-        }
         if(a.grams){
           var rm=li.querySelector(".row"); rm.setAttribute("aria-expanded","false"); rm.setAttribute("aria-controls","f-"+a.key);
           li.insertAdjacentHTML("beforeend",'<div class="panel" id="f-'+a.key+'" hidden><div class="bchart"></div><div class="stats"></div><ul class="subs" aria-label="Monedas y lingotes de '+a.name.toLowerCase()+'"></ul>'+
             '<div class="pbtns"><button type="button" class="add" data-addmet><svg aria-hidden="true"><use href="#i-plus"/></svg>Moneda o lingote</button></div><div class="pfoot"></div></div>');
           li.querySelector("[data-addmet]").addEventListener("click",function(){ openMet(a.key); });
         }
-        li.querySelector(".row").addEventListener("click",function(){ if(a.key==="fiat") toggleFiat(); else if(a.key==="dep") openDep(); else if(a.grams) toggleMet(a.key); else openCoin(a.key); });
+        li.querySelector(".row").addEventListener("click",function(){ if(a.key==="fiat") pgEfectivo(); else if(a.key==="dep") openDep(); else if(a.grams) toggleMet(a.key); else openCoin(a.key); });
       }
       li.querySelector(".name").textContent=a.name;
       ul.appendChild(li);
     });
     wireReorder(ul,{sel:":scope>li",key:function(el){return el.id.slice(2)},
-      onStart:function(){ if(openKey==="spx") togglePanel(); if(fiatOpen) toggleFiat(); METALS.forEach(function(k){ if(metOpen[k]) toggleMet(k); }); },
+      onStart:function(){ if(openKey==="spx") togglePanel(); METALS.forEach(function(k){ if(metOpen[k]) toggleMet(k); }); },
       onOrder:function(keys){ state.aOrder=keys; save(); }});
   }
   function togglePanel(){
@@ -108,30 +101,7 @@
     if(open){ renderPanel(book()); loadStocks(); mountChart($("bchart"),basketSeries,{key:"spx",color:"--c-stock",title:"Evolución del valor de tus acciones y ETFs"}); }
   }
   function closeEdit(){ if(openKey==="spx") togglePanel(); }
-  var fiatOpen=false;
-  function toggleFiat(){
-    fiatOpen=!fiatOpen; $("f-fiat").hidden=!fiatOpen; $("a-fiat").querySelector(".row").setAttribute("aria-expanded",String(fiatOpen));
-    if(fiatOpen) renderFiatPanel();
-  }
   function bankInitials(n){ var w=String(n||"?").trim().split(/\s+/).filter(Boolean); return ((w[0]||"?").charAt(0)+(w.length>1?w[1].charAt(0):(w[0]||"").charAt(1))).toUpperCase(); }
-  function renderFiatPanel(){
-    var li=$("a-fiat"); if(!li) return;
-    var ul=li.querySelector(".subs"), tot=fiatVal(); ul.textContent="";
-    if(!state.banks.length){ var e0=document.createElement("li"); e0.className="empty";
-      e0.textContent="Añade tus bancos o cuentas y aquí se suman."; ul.appendChild(e0); }
-    state.banks.forEach(function(bk){
-      var el=document.createElement("li"), v=conv(bk.amount,bk.cur);
-      el.innerHTML='<button type="button" class="srow"><span class="logo" style="--c:var(--fiat)"></span><span class="info"><span class="name"></span><span class="sub"><span></span></span></span><span class="val"><span class="v"></span><span class="q"></span></span></button>';
-      el.querySelector(".logo").textContent=bankInitials(bk.name);
-      el.querySelector(".name").textContent=bk.name;
-      el.querySelector(".sub span").textContent=(bk.cur==="EUR"?"":"En dólares, ")+(tot>0&&v!=null&&state.banks.length>1?num(v/tot*100,0)+" % del efectivo":bk.cur==="EUR"?"En euros":"");
-      el.querySelector(".v").textContent=money(v,2);
-      el.querySelector(".q").textContent=bk.cur!==state.cur?money(bk.amount,2,bk.cur):"";
-      el.querySelector(".srow").addEventListener("click",function(){ openBank(bk); });
-      ul.appendChild(el);
-    });
-  }
-
   function gainSpan(g,gp,small,short){
     if(g==null) return "";
     return '<span class="'+cls(g)+'">'+esc(signed(g,Math.abs(g)<(short?100:1000)?2:0))+(gp!=null?(small?' <small>(':' (')+esc(pct(gp,1))+(small?')</small>':')'):"")+'</span>';
@@ -204,11 +174,9 @@
       if(a.grams&&metOpen[a.key]) renderMet(a.key,b);
     });
     // efectivo: saldo manual, sin precio ni cambio de 24 h
-    var fl=$("a-fiat"), nb=state.banks.length, fv=fiatVal(), allUsd=nb&&state.banks.every(function(x){return x.cur==="USD"});
-    fl.querySelector(".mark").textContent=allUsd?"$":"€";
+    var fl=$("a-fiat"), nb=state.banks.length, fv=fiatVal();
     rowSub(fl,nb?nb+(nb===1?" cuenta":" cuentas"):"",fv,b.tot);
     fl.querySelector(".v").textContent=money(fv,2); fl.querySelector(".pill").hidden=true;
-    if(fiatOpen) renderFiatPanel();
     // fianza del alquiler: importe fijo en euros, sin precio ni cambio
     var dl=$("a-dep"), dq=state.q.dep||0, dv=conv(dq,"EUR");
     rowSub(dl,dq>0?"Depósito del piso":"",dv,b.tot);
@@ -227,17 +195,11 @@
       if(b.cost>0){ kg.innerHTML=gainSpan(b.gain,b.gain/b.cost*100,true); if(b.part) kh.textContent="La ganancia no cuenta lo que no tiene precio de compra."; else if(b.missCost) kh.textContent="La ganancia no cuenta "+pl(b.missCost,"activo","activos")+" sin precio de compra."; }
       else{ kg.textContent="—"; kh.textContent="Para ver la ganancia, añade el precio de compra o importa tu extracto."; }
     }
-    // reparto por tipo de activo: la barra; el porcentaje va en cada fila
-    var alloc=$("alloc"), byC={}; alloc.textContent="";
-    b.items.forEach(function(it){ if(it.val>0) byC[it.cls]=(byC[it.cls]||0)+it.val; });
-    if(b.tot>0) CLASSES.forEach(function(c){
-      var val=byC[c.k]||0; if(val<=0) return;
-      var s=document.createElement("span"); s.style.flexGrow=String(val); s.style.background="var("+c.c+")"; alloc.appendChild(s);
-    });
-    alloc.hidden=!(b.tot>0);
+    renderCaja(b);
     renderHero();
   }
 
+  var gradN=0;
   /* ---------- dibujo común de los gráficos de línea ----------
      s: [{t,v,inv?}]. La línea, la cifra del punto más alto y del más bajo, y al tocar, el valor de ese momento (onAt/onOut).
      inv (lo que has metido) va en línea discontinua. */
@@ -249,10 +211,12 @@
     function path(l,k){ return l.map(function(p,i){ return (i?"L":"M")+X(p.t).toFixed(1)+" "+Y(p[k]).toFixed(1); }).join(" "); }
     var inv=s.filter(function(p){ return p.inv!=null; }), last=s[s.length-1], col="var("+(o.color||"--chart")+")", fmt=o.fmt||function(v){ return money(v,Math.abs(v)>=1000?0:2); };
     function mark(i,dy){ var p=s[i], x=X(p.t); return '<text x="'+x.toFixed(1)+'" y="'+(Y(p.v)+dy).toFixed(1)+'" text-anchor="'+(x<46?"start":x>W-46?"end":"middle")+'">'+esc(fmt(p.v))+'</text>'; }
+    var gid="gr"+(++gradN), area=path(s,"v")+"L"+X(last.t).toFixed(1)+" "+(H-B+12)+"L"+X(t0).toFixed(1)+" "+(H-B+12)+"Z";
     box.innerHTML='<svg class="pc chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(o.title||"Evolución")+'">'+
+      '<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+col+'" stop-opacity=".2"/><stop offset="1" stop-color="'+col+'" stop-opacity="0"/></linearGradient></defs><path d="'+area+'" fill="url(#'+gid+')"/>'+
       (inv.length>1?'<path d="'+path(inv,"inv")+'" fill="none" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="4 4"/>':'')+
-      '<path d="'+path(s,"v")+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'+
-      '<circle cx="'+X(last.t).toFixed(1)+'" cy="'+Y(last.v).toFixed(1)+'" r="3.5" fill="'+col+'"/>'+
+      '<path d="'+path(s,"v")+'" fill="none" stroke="'+col+'" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>'+
+      '<circle cx="'+X(last.t).toFixed(1)+'" cy="'+Y(last.v).toFixed(1)+'" r="4.5" fill="'+col+'" stroke="var(--bg)" stroke-width="2"/>'+
       (s[hi].v>s[lo].v?'<g class="ext">'+mark(hi,-8)+mark(lo,16)+'</g>':'')+
       '<g class="scrub" visibility="hidden"><line y1="0" y2="'+H+'" stroke="var(--muted)" stroke-width="1"/><circle r="4.5" fill="var(--bg)" stroke="'+col+'" stroke-width="2"/></g>'+
       '<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="transparent" class="hit"/></svg>';
