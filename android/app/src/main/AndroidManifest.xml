@@ -66,6 +66,8 @@
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />
         </intent>
+        <!-- «Abrir Revolut», para descargar el extracto -->
+        <package android:name="com.revolut.revolut" />
     </queries>
 
     <!-- Permissions -->

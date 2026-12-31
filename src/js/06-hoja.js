@@ -30,18 +30,18 @@
     inp.addEventListener("input",upd); upd();
     return { get:function(){ var n=parseNum(inp.value); if(n===null||!isFinite(n)||mode==="u") return n; var p=px(); return p?n/p:NaN; }, mode:function(){ return mode; } };
   }
-  // openSheet({title|head, body, onSave(f)→mensaje de error, onSaveAsync(f)→Promise(mensaje), onDelete, saveLabel, delAsk}); con delAsk pregunta antes de borrar; sin él, borra con «Deshacer»
+  // openSheet({title|head, body, onSave(f)→mensaje de error, onSaveAsync(f)→Promise(mensaje), onDelete, saveLabel, delAsk, ap: es la hoja del «+», pie: va encima de los botones, sinX: sin «Cancelar»}); con delAsk pregunta antes de borrar; sin él, borra con «Deshacer»
   function openSheet(o,body,onSave,onDelete){
     if(typeof o==="string") o={title:o,body:body,onSave:onSave,onDelete:onDelete};
     var hasSave=!!(o.onSave||o.onSaveAsync);
-    sheet.innerHTML='<form class="sheet-f" novalidate><div class="grab" tabindex="-1" autofocus></div>'+(o.head||'<h2 id="sheetTitle"></h2>')+(o.body||"")+
-      '<div class="err" hidden></div><div class="actions">'+(o.onDelete?'<button type="button" class="btn danger" data-del>Eliminar</button><span class="sp"></span>':'')+
-      '<button type="button" class="btn" data-x>'+(hasSave?"Cancelar":"Cerrar")+'</button>'+(hasSave?'<button type="submit" class="btn primary"></button>':'')+'</div></form>';
+    sheet.innerHTML='<form class="sheet-f'+(o.ap?" ap":"")+'" novalidate><div class="grab" tabindex="-1" autofocus></div>'+(o.head||'<h2 id="sheetTitle"></h2>')+(o.body||"")+
+      '<div class="err" role="alert" hidden></div><div class="actions">'+(o.pie||"")+(o.onDelete?'<button type="button" class="btn danger" data-del>Eliminar</button><span class="sp"></span>':'')+
+      (o.sinX?'':'<button type="button" class="btn" data-x>'+(hasSave?"Cancelar":"Cerrar")+'</button>')+(hasSave?'<button type="submit" class="btn primary"></button>':'')+'</div></form>';
     if(!o.head) sheet.querySelector("h2").textContent=o.title;
     var f=sheet.querySelector("form"), sb=f.querySelector("button[type=submit]"), err=f.querySelector(".err");
     if(sb) sb.textContent=o.saveLabel||"Guardar";
     segWire(f);
-    function bad(m){ err.textContent=m; err.hidden=false; }
+    function bad(m){ err.textContent=m; err.hidden=false; if(o.ap) err.scrollIntoView({block:"nearest"}); }
     f.addEventListener("submit",function(ev){ ev.preventDefault(); if(!hasSave){ sheet.close(); return; }
       if(o.onSaveAsync){ sb.disabled=true; var lbl=sb.textContent; sb.textContent="Comprobando…";
         o.onSaveAsync(f).then(function(m){ if(m){ bad(m); return; } sheet.close(); render(); }, function(){ bad("No se pudo completar. Inténtalo otra vez."); })

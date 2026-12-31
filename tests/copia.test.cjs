@@ -1,11 +1,11 @@
 // Copia de seguridad cifrada: no se lee nada en el archivo, se abre con la contraseña de cuando se hizo (también en otro
 // móvil con otra contraseña), con otra no, y las fotos de los tickets viajan con ella.
 const fs = require("fs"), path = require("path");
-const { ok, browser, page, login, reveal, tab, settings, jpeg, tmp, PW, done } = require("./lib.cjs");
+const { ok, browser, page, login, reveal, tab, lista, settings, jpeg, tmp, PW, done } = require("./lib.cjs");
 const openBk = require("./bkdec.cjs");
 (async () => {
   const b = await browser(), a = await page(b);
-  await login(a, { demo: true }); await reveal(a); await tab(a, "gastos");
+  await login(a, { demo: true }); await reveal(a); await tab(a, "gastos"); await lista(a);
   await a.locator("#gList .grow").first().click(); await a.waitForTimeout(200);
   await a.setInputFiles("#g-tks input[data-in=gal]", await jpeg(a));
   await a.waitForFunction(() => document.querySelectorAll("#g-tks .tk[data-i]").length === 1, null, { timeout: 15000 });
@@ -30,7 +30,7 @@ const openBk = require("./bkdec.cjs");
   await c.fill("#bk-pw", PW); await c.click("#sheet button[type=submit]");
   await c.waitForFunction(() => /Copia importada/.test(document.getElementById("backupMsg").textContent), null, { timeout: 20000 });
   ok(/1 ticket/.test(await c.textContent("#backupMsg")), "importada en el otro móvil con su foto");
-  await c.click("#setvX"); await reveal(c, "distinta99"); await tab(c, "gastos");
+  await c.click("#setvX"); await reveal(c, "distinta99"); await tab(c, "gastos"); await lista(c);
   await c.fill("#gQ", "supermercado"); await c.waitForTimeout(350);
   ok(await c.locator("#gList .grow").count() === 4, "los gastos están en el otro móvil");
   await c.evaluate(() => { gQ.value = ""; gQ.dispatchEvent(new Event("input")); }); await c.waitForTimeout(300);

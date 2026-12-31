@@ -1,6 +1,6 @@
   /* ---------- state ---------- */
   var state = {q:{spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}, fiatCur:"EUR", cur:"EUR", income:[], snaps:{}, days:{}, tab:"cartera",
-               pos:[], fh:"", cost:{}, tx:[], imp:null, priv:false, pview:"total", rng:{}, gSort:"amt", iSort:"amt", dview:"cls", range:"30", gastos:[], gRules:{}, gInvR:{}, gNext:{}, gImp:null, gCats:[], aOrder:[], banks:[], gBud:{}, target:{}, gLim:0, gLimM:{}, bkAt:0, lockAfter:300000, nBk:false, nExt:false, flows:[], fold:{}, mOrder:[], sOrder:{}, iv:"todo", iGoal:0, gFixR:{}, gView:"cal", theme:"", v41:false, auto:{on:false}, inbox:[], lq:{}, cAuto:true, cAt:0, bkTo:null, met:[]};
+               pos:[], fh:"", cost:{}, tx:[], imp:null, priv:false, pview:"total", rng:{}, gSort:"amt", iSort:"amt", dview:"cls", range:"30", gastos:[], gRules:{}, gInvR:{}, gNext:{}, gImp:null, gCats:[], aOrder:[], banks:[], gBud:{}, target:{}, gLim:0, gLimM:{}, bkAt:0, lockAfter:300000, nBk:false, nExt:false, flows:[], fold:{}, mOrder:[], sOrder:{}, iv:"todo", iGoal:0, gFixR:{}, gView:"cal", theme:"", v41:false, anoV:"", auto:{on:false}, inbox:[], lq:{}, cAuto:true, cAt:0, bkTo:null, met:[]};
   // posiciones: {id, sym, kind:"etf"|"stock", q, name, avg (precio medio en su moneda), ccy, cEur (coste total en € con el cambio de cada compra), logo, ind, ctry, meta}
   function cleanPos(list){ return (Array.isArray(list)?list:[]).filter(function(p){return p&&isSym(p.sym)&&isFinite(p.q)&&p.q>0})
     .map(function(p){
@@ -72,7 +72,7 @@
     state.rng={}; if(saved.rng&&typeof saved.rng==="object") Object.keys(saved.rng).forEach(function(k){ if(/^[A-Za-z0-9:._-]{1,30}$/.test(k)&&R_SHORT[saved.rng[k]]) state.rng[k]=saved.rng[k]; });
     if(saved.dview==="pos"||saved.dview==="cls") state.dview=saved.dview;
     if(["7","30","90","365","all"].indexOf(saved.range)>-1) state.range=saved.range;
-    state.gastos=cleanGastos(saved.gastos); state.gRules=cleanGRules(saved.gRules); state.gInvR=cleanGInvR(saved.gInvR); state.gNext=cleanGNext(saved.gNext); state.gFixR=cleanGFixR(saved.gFixR); state.gView=saved.gView==="rit"?"rit":"cal"; state.gCats=cleanGCats(saved.gCats); state.gBud=cleanGBud(saved.gBud); state.target=cleanTarget(saved.target);
+    state.gastos=cleanGastos(saved.gastos); sortGastos(); state.gRules=cleanGRules(saved.gRules); state.gInvR=cleanGInvR(saved.gInvR); state.gNext=cleanGNext(saved.gNext); state.gFixR=cleanGFixR(saved.gFixR); state.gView=saved.gView==="rit"?"rit":"cal"; state.gCats=cleanGCats(saved.gCats); state.gBud=cleanGBud(saved.gBud); state.target=cleanTarget(saved.target);
     state.gLim=+saved.gLim>0&&isFinite(saved.gLim)?Math.round(+saved.gLim*100)/100:0; state.gLimM=cleanGLimM(saved.gLimM); state.flows=cleanFlows(saved.flows);
     state.mOrder=cleanSOrder("gastos",saved.mOrder); state.sOrder={}; if(saved.sOrder&&typeof saved.sOrder==="object") ["analisis","ingresos"].forEach(function(t){ var o=cleanSOrder(t,saved.sOrder[t]); if(o.length) state.sOrder[t]=o; });
     state.iv=["todo","ano","mes"].indexOf(saved.iv)>-1?saved.iv:"todo"; state.iGoal=+saved.iGoal>0&&isFinite(saved.iGoal)?Math.round(+saved.iGoal*100)/100:0;
@@ -81,7 +81,7 @@
     if(TABS.indexOf(saved.tab)>-1) state.tab=saved.tab;
     state.aOrder=cleanAOrder(saved.aOrder);
     if(typeof saved.theme==="string"&&/^[a-z]{2,10}$/.test(saved.theme)) state.theme=saved.theme;
-    state.v41=saved.v41===true;
+    state.v41=saved.v41===true; state.anoV=/^\d{4}$/.test(saved.anoV)?String(saved.anoV):"";
     state.bkAt=+saved.bkAt>0&&isFinite(saved.bkAt)?+saved.bkAt:0;
     state.lockAfter=LOCK_OPTS.some(function(o){ return o.v===+saved.lockAfter; })&&saved.lockAfter!=null?+saved.lockAfter:300000;
     state.nBk=saved.nBk===true; state.nExt=saved.nExt===true;
@@ -97,7 +97,7 @@
     return ASSETS.slice().sort(function(a,b){ var i=o.indexOf(a.key), j=o.indexOf(b.key); return (i<0?99+ASSETS.indexOf(a):i)-(j<0?99+ASSETS.indexOf(b):j); }); }
   function stateData(){ syncFiat(); return {banks:state.banks,q:state.q,fiatCur:state.fiatCur,cur:state.cur,income:state.income,snaps:state.snaps,days:state.days,tab:state.tab,
     pos:state.pos,fh:state.fh,cost:state.cost,tx:state.tx,imp:state.imp,priv:state.priv,pview:state.pview,rng:state.rng,gSort:state.gSort,iSort:state.iSort,dview:state.dview,range:state.range,
-    gastos:state.gastos,gRules:state.gRules,gInvR:state.gInvR,gNext:state.gNext,gFixR:state.gFixR,gView:state.gView,gImp:state.gImp,gCats:state.gCats,gBud:state.gBud,target:state.target,gLim:state.gLim,gLimM:state.gLimM,flows:state.flows,fold:state.fold,mOrder:state.mOrder,sOrder:state.sOrder,iv:state.iv,iGoal:state.iGoal,aOrder:state.aOrder,theme:state.theme,v41:state.v41,bkAt:state.bkAt,lockAfter:state.lockAfter,nBk:state.nBk,nExt:state.nExt,auto:state.auto,inbox:state.inbox,lq:state.lq,cAuto:state.cAuto,cAt:state.cAt,bkTo:state.bkTo,met:state.met}; }
+    gastos:state.gastos,gRules:state.gRules,gInvR:state.gInvR,gNext:state.gNext,gFixR:state.gFixR,gView:state.gView,gImp:state.gImp,gCats:state.gCats,gBud:state.gBud,target:state.target,gLim:state.gLim,gLimM:state.gLimM,flows:state.flows,fold:state.fold,mOrder:state.mOrder,sOrder:state.sOrder,iv:state.iv,iGoal:state.iGoal,aOrder:state.aOrder,theme:state.theme,v41:state.v41,anoV:state.anoV,bkAt:state.bkAt,lockAfter:state.lockAfter,nBk:state.nBk,nExt:state.nExt,auto:state.auto,inbox:state.inbox,lq:state.lq,cAuto:state.cAuto,cAt:state.cAt,bkTo:state.bkTo,met:state.met}; }
   var saveFail=false;
   // si el almacenamiento está lleno, primero se sueltan las cachés (precios públicos, se vuelven a pedir)
   function putData(rec){
@@ -108,6 +108,7 @@
   function saved_(ok){ saveFail=!ok;
     if(!ok) toast("No se ha podido guardar. Libera espacio en el móvil y guarda una copia."); }
   function save(){
+    pasada=null;   // han cambiado los datos: lo calculado para pintar (deUna) ya no vale
     if(!DEK||!REC) return saveQ;
     var text=JSON.stringify(stateData()), dek=DEK, rec=REC;
     saveQ=saveQ.then(function(){
@@ -162,8 +163,9 @@
     var f=function(d,m,yr){ return dDate(d).toLocaleDateString("es-ES",{day:"numeric",month:m?"long":undefined,year:yr?"numeric":undefined}); };
     return "del "+(a===z?f(a,1,con):f(a,a.slice(0,7)!==z.slice(0,7),con&&!y)+" al "+f(z,1,con)); }
   function dDate(d){ var p=d.split("-"); return new Date(+p[0],+p[1]-1,+p[2]); }
-  function dShort(d){ return dDate(d).toLocaleDateString("es-ES",{day:"numeric",month:"short"}); }                                          // «30 nov»
-  function dayLong(d){ var s=dDate(d).toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long",year:d.slice(0,4)===String(new Date().getFullYear())?undefined:"numeric"}); return s.charAt(0).toUpperCase()+s.slice(1); }   // «Viernes, 12 de diciembre»
+  var DF_C=new Intl.DateTimeFormat("es-ES",{day:"numeric",month:"short"}), DF_D=new Intl.DateTimeFormat("es-ES",{weekday:"long",day:"numeric",month:"long"}), DF_DA=new Intl.DateTimeFormat("es-ES",{weekday:"long",day:"numeric",month:"long",year:"numeric"});   // hechos una vez: crearlos es lo que tarda
+  function dShort(d){ return DF_C.format(dDate(d)); }                                          // «30 nov»
+  function dayLong(d){ var s=(d.slice(0,4)===String(new Date().getFullYear())?DF_D:DF_DA).format(dDate(d)); return s.charAt(0).toUpperCase()+s.slice(1); }   // «Viernes, 12 de diciembre»
   function parseNum(raw){
     raw=String(raw==null?"":raw).trim().replace(/\s/g,"").replace(/[€$%]/g,"");
     if(!raw) return null;

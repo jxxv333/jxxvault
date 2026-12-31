@@ -15,7 +15,7 @@ const fs = require("fs"), path = require("path");
     for (let i = 1; i <= 10; i++) { await T("touchMove", r[0], r[1] + dy * i / 10); await p.waitForTimeout(25); } await p.waitForTimeout(200);
     const ancho = await p.evaluate(() => { const e = document.querySelector(".secs>.dragging"); const q = e && e.getBoundingClientRect(); return !q || (q.left >= 0 && q.right <= innerWidth); });
     await T("touchEnd"); await p.waitForTimeout(400); return solo && ancho; }
-  ok(await orden("gastos") === "fijos,gastos,cats,lista,mes,inv", "un orden guardado antes sigue valiendo: " + await orden("gastos"));
+  ok(await orden("gastos") === "fijos,gastos,cats,mes,inv", "un orden guardado antes sigue valiendo: " + await orden("gastos"));
   ok(await arrastra("#iSec h2", -330), "al mover, solo títulos y sin salirse");
   const o = await orden("gastos"); ok(o.indexOf("inv") < 3, "Inversión, hacia arriba: " + o);
   ok(await p.evaluate(() => !document.querySelector(".secs.compact,.dragging") && !document.querySelector(".secs").style.paddingBottom), "al soltar, todo vuelve a su tamaño");

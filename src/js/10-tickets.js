@@ -138,11 +138,11 @@
     h+='<div class="mrows">'+row("sp","Gastado","gMain",sp)+row("iv","Invertido","iSec",inv)+(inc>0?row("fr","Libre","ingresos",free,free<0):S.out>0?row("fr","Sacado de inversión","iSec",S.out):"")+'</div>';
     if(inc>0&&free<-0.5) h+='<p class="muted">Has usado '+esc(money(-free,0))+' más de lo que ha entrado: ha salido de tus ahorros.</p>';
     if(!(inc>0)) h+='<p class="muted">Apunta lo que ha entrado en '+MONTHS[+m.slice(5)-1]+' para ver qué parte gastas e inviertes.</p><div class="cfoot"><button type="button" class="btn" id="mInc"><svg aria-hidden="true"><use href="#i-plus"/></svg>Ingreso</button></div>';
-    el.innerHTML=h;
+    el.innerHTML=h; el.hidden=!(inc>0||sp||inv||S.out)&&m===ym()&&DIA&&!!state.gastos.length;   // el mes que empieza, sin nada todavía: no se enseñan ceros
     if($("mInc")) $("mInc").addEventListener("click",function(){ incMonth=m; openApuntar("inc"); });
     el.querySelectorAll("[data-go]").forEach(function(b){ b.addEventListener("click",function(){
       if(b.dataset.go==="ingresos"){ incMonth=m; showTab("ingresos"); return; }
-      if(b.dataset.go==="iSec"&&state.iv!=="mes"){ state.iv="mes"; save(); renderFlows(fl,S); foldAll(); }   // del número del mes, a su detalle
+      if(b.dataset.go==="iSec"){ if(state.iv!=="mes"){ state.iv="mes"; save(); } ivPinta(fl,S,ivTotal()); abreFila("iSec"); return; }   // del número del mes, a su detalle
       var t=$(b.dataset.go); if(t&&t.closest("[hidden]")) t=$("gEmpty"); if(t) t.scrollIntoView({behavior:REDUCED?"auto":"smooth",block:"start"}); }); });
     renderFlows(fl,S);
   }
@@ -185,13 +185,13 @@
   /* Gastos fijos: lo que se cobra casi todos los meses, una vez, con un importe parecido y por las mismas fechas (alquiler, seguro,
      suscripciones). En suscripciones y facturas basta con que se repita: la fecha y el importe bailan más. Así el cine de cada mes no cuenta.
      A una suscripción conocida (MARCAS) le bastan dos meses, y la persona puede decir que algo lo es o que no (state.gFixR: importe o "no"). */
-  var GFIJA={subs:1,hogar:1};
+  var GFIJA={subs:1,hogar:1}, GLIBRE={rest:1,super:1,ocio:1,compras:1,viajes:1,efectivo:1};   // en estas se elige gastar: solo si es siempre el mismo importe (un abono, una clase)
   function casi(a,z){ return Math.abs(a-z)<=Math.max(0.02,z*0.005); }
   function gFixed(m){
     var ms=[0,1,2,3].map(function(i){return addMonths(m,-i)}), by={};
-    state.gastos.forEach(function(g){ var mm=g.d.slice(0,7); if(ms.indexOf(mm)<0||g.k!=="out"||gInv(g)) return; var c=gCat(g); if(c==="excl") return;
+    ms.forEach(function(mm){ delMes(mm).forEach(function(g){ if(g.k!=="out"||gInv(g)) return; var c=gCat(g); if(c==="excl") return;
       var k=gKey(g.desc)||g.desc; if(state.gFixR[k]==="no") return;
-      (by[k]||(by[k]=[])).push({g:g,c:c,m:mm,d:+g.d.slice(8),v:gVal(g)}); });
+      (by[k]||(by[k]=[])).push({g:g,c:c,m:mm,d:+g.d.slice(8),v:gVal(g)}); }); });
     var out=[];
     Object.keys(by).forEach(function(k){ var l=by[k].sort(function(a,z){ return a.g.d<z.g.d?1:a.g.d>z.g.d?-1:0; }), r=state.gFixR[k], o=l[0], mk=gMarca(o.g), sus=!!(mk&&mk[3]), fija=GFIJA[o.c]||sus;   // de lo más nuevo a lo más viejo
       if(r>0&&(MULTI.test(k)||l.some(function(x,i){ return i&&l[i-1].m===x.m; }))) l=l.filter(function(x){ return Math.abs(x.v-r)<=r*0.25; });   // «Amazon» es muchas cosas: solo lo de ese importe
@@ -201,7 +201,7 @@
       var ds=l.filter(function(x){ return x.m!==m; }).map(function(x){ return x.d; }).sort(function(a,z){return a-z}), day=ds.length?ds[Math.floor(ds.length/2)]:paid;
       if(!(r>0)){
         if(months.length<(sus?2:3)||l.length/months.length>(fija?2:1.34)) return;
-        if(!(mn>0)||mx/mn>(fija?1.8:1.3)) return;
+        if(!(mn>0)||mx/mn>(fija?1.8:1.3)||(!fija&&GLIBRE[o.c]&&!casi(mx,mn))) return;
         if(!fija&&ds.concat(paid||[]).some(function(d){ var x=Math.abs(d-day); return Math.min(x,31-x)>4; })) return; }
       // con un precio fijo, el de ahora (y el de antes, si ha subido); si baila cada mes, el del medio
       var a=months.map(function(x){ return tot[x]; }), i=1; while(i<a.length&&casi(a[i],a[0])) i++;

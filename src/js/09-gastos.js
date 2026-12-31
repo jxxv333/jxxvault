@@ -42,6 +42,9 @@
     ["compras",/amazon|amzn|aliexpress|shein|zara|primark|mango|h&m|\bh ?& ?m\b|decathlon|corte ingles|mediamarkt|fnac|pccomponentes|temu|wallapop|sprinter|pull ?& ?bear|bershka|stradivarius|massimo|uniqlo|nike|adidas|foot locker|jd sports|tiger|action|miniso|apple store|xiaomi|vinted|etsy|ebay|casa del libro/i]
   ];
   function gCats(){ if(!state.gCats.length) state.gCats=GDEF.map(function(c){return {k:c.k,n:c.n,c:c.c,i:GDEFI[c.k]}}); return state.gCats; }
+  // como se dicen en casa, donde no cabe el nombre entero (si les has cambiado el nombre, el tuyo)
+  var GCORTO={super:"Súper",rest:"Bares",subs:"Suscrip.",hogar:"Casa",salud:"Salud",transf:"Transfer.",comis:"Comisión"};
+  function gCorto(c){ var d=GCORTO[c.k]&&GDEF.filter(function(x){ return x.k===c.k; })[0]; return d&&d.n===c.n?GCORTO[c.k]:c.n; }
   function gcat(k){ if(k==="excl") return GEXCL; var c=gCats().filter(function(x){return x.k===k})[0]; return c||GSIN; }
   function gHas(k){ return k==="excl"||gCats().some(function(x){return x.k===k}); }
   // con años de gastos, estas se piden miles de veces por pantalla con los mismos textos: se recuerda el resultado
@@ -166,10 +169,10 @@
   }
 
   /* selector de categoría (con «+ Nueva categoría») */
-  function pickerHTML(sel){
+  function pickerHTML(sel,corto){   // corto: en la hoja del «+», con nombres cortos y en rejilla
     return '<div class="gpick" role="radiogroup" aria-label="Categoría">'+gCats().map(function(x){
-        return '<button type="button" role="radio" data-c="'+x.k+'" aria-checked="'+(x.k===sel)+'">'+gChip(x,"sm")+'<span>'+esc(x.n)+'</span></button>'; }).join("")+
-      '<button type="button" class="gnew" data-new>+ Nueva</button></div>'+
+        return '<button type="button" role="radio" data-c="'+x.k+'" aria-checked="'+(x.k===sel)+'">'+gChip(x,corto?"":"sm")+'<span>'+esc(corto?gCorto(x):x.n)+'</span></button>'; }).join("")+
+      '<button type="button" class="gnew" data-new>'+(corto?'<svg aria-hidden="true"><use href="#i-plus"/></svg><span>Nueva</span>':'+ Nueva')+'</button></div>'+
       '<div class="inline gnewrow" hidden><div class="field"><input type="text" maxlength="28" placeholder="Nombre, por ejemplo Cerveza" aria-label="Nombre de la nueva categoría"></div><button type="button" class="btn primary" data-create>Crear</button></div><p class="err gnewerr" hidden></p>';
   }
   function newCat(name){
@@ -224,7 +227,7 @@
       drag={b:b,dx:x-r.left,dy:dy,x:x,y:y,sc:scroller()};
       b.classList.add("dragging"); grid.classList.add("reordering"); document.body.classList.add("drag-now");
       try{ var sl=window.getSelection(); if(sl) sl.removeAllRanges(); }catch(e){}
-      try{ navigator.vibrate&&navigator.vibrate(12); }catch(e){}
+      toque("coge");
       document.addEventListener("pointermove",move); document.addEventListener("pointerup",end); document.addEventListener("pointercancel",end);
       measure(); place(); raf=requestAnimationFrame(edge);
     }
@@ -302,38 +305,38 @@
         mergeAvisos(nuevos);
         state.gastos=state.gastos.concat(nuevos).sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:0});
         state.gImp={at:Date.now(),file:file.name.slice(0,80),from:from,to:to,n:nuevos.length};
-        gMonth=to.slice(0,7); save();
-        if(gPending().length) setTimeout(openWizard,260);
+        gMonth=to.slice(0,7); if(gMonth===addMonths(ym(),-1)&&!gMonthData(ym()).items.length) gMonth=ym();   // al cerrar el mes, se vuelve al cierre
+        save(); if(gPending().length) setTimeout(openWizard,260);
       }});
     }).catch(function(e){ openSheet({title:"No se pudo importar",body:'<p class="lead">'+esc(e&&e.msg||"No se pudo leer el archivo. Descarga el extracto otra vez en formato Excel o CSV.")+'</p>'}); });
   }
   $("gasFile").addEventListener("change",function(){ var f=this.files&&this.files[0]; this.value=""; if(f) abreExtracto(f,importCuenta); });
 
   /* asistente: clasificar lo pendiente, un comercio cada vez (un toque = recordado para siempre) */
-  function openWizard(){
-    var groups=gPending(), i=0, done=0;
-    if(!groups.length) return;
-    openSheet({title:"Clasificar gastos",body:'<div id="wz"></div>'});
-    function next(){ i++; draw(); }
-    function assign(c){ var g=groups[i];
+  function openWizard(){   // un comercio cada vez: un toque en su categoría y sale el siguiente; la flecha vuelve al anterior y deshace lo último
+    var groups=gPending(), i=0, hist=[], oc=false; if(!groups.length) return;   // oc: mientras pasa al siguiente, un segundo toque no cuenta
+    var f=openSheet({title:"Clasificar",ap:true,sinX:true,
+      head:'<div class="aph wzh"><button type="button" class="iconbtn" data-atras aria-label="Volver al anterior"><svg aria-hidden="true"><use href="#i-back"/></svg></button><h2 id="sheetTitle"></h2><button type="button" class="iconbtn" data-x aria-label="Cerrar"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>',
+      body:'<div id="wz" aria-live="polite"></div>'+pickerHTML(null,true),
+      pie:'<button type="button" class="btn" data-excl>No es un gasto</button><button type="button" class="btn" data-skip>Saltar</button>'});
+    sheet.addEventListener("close",function(){ render(); },{once:true});
+    function sigue(h){ hist.push(h); i++; if(i<groups.length){ draw(); return; }
+      var left=gPending().length; sheet.close(); toque("hecho"); toast(left?(left>1?"Quedan ":"Queda ")+pl(left,"comercio","comercios")+" por clasificar":"Todo en su sitio. La próxima vez irán solos."); }
+    function assign(c){ if(oc) return; oc=true; var g=groups[i], h={k:g.k,r:state.gRules[g.k],l:g.list.map(function(x){ return [x,x.cat]; })};
       if(g.k){ state.gRules[g.k]={c:c}; g.list.forEach(function(x){ delete x.cat; }); } else g.list.forEach(function(x){ x.cat=c; });
-      done++; save(); render(); next(); }
+      save(); toque("tecla"); setTimeout(function(){ if(sheet.open) sigue(h); },still()?0:170); }
     function draw(){
-      var box=$("wz"); if(!box) return;
-      if(i>=groups.length){ var left=gPending().length;
-        box.innerHTML='<p class="verdict">'+(left?"Quedan "+pl(left,"comercio","comercios")+" sin clasificar":"Todo clasificado")+'</p><p class="muted">'+(done?"La próxima vez irán solos a su categoría. ":"")+'Para cambiar un gasto, tócalo en la lista.</p>';
-        return; }
-      var g=groups[i], person=g.k.charAt(0)==="@";
-      box.innerHTML='<p class="muted">'+(i+1)+' de '+groups.length+'</p>'+
-        '<p class="wzname"></p><p class="muted">'+(g.list.length===1?esc(money(g.v,2))+', el ':g.list.length+' gastos, '+esc(money(g.v,2))+' en total. El último, el ')+esc(dLabel(g.last))+'.</p>'+
-        pickerHTML(null)+
-        '<p class="muted">Se recuerda para '+(person?"esta persona":"este comercio")+'.</p>'+
-        '<div class="actions"><button type="button" class="btn" data-skip>Saltar</button><button type="button" class="btn" data-excl>No es un gasto</button></div>';
-      box.querySelector(".wzname").textContent=g.n;
-      wirePicker(box,function(c){ assign(c); });
-      box.querySelector("[data-skip]").addEventListener("click",next);
-      box.querySelector("[data-excl]").addEventListener("click",function(){ assign("excl"); });
+      oc=false; var g=groups[i], n=g.list.length, u=g.last, dia=(n>1?"La última, el ":"el ")+diaMes(u)+(u.slice(0,4)!==ym().slice(0,4)&&u.slice(0,7)<addMonths(ym(),-2)?" de "+u.slice(0,4):""), box=$("wz");
+      f.querySelector("h2").textContent=groups.length>1?(i+1)+" de "+groups.length:"Clasificar"; f.querySelector("[data-atras]").style.visibility=i?"":"hidden";
+      box.innerHTML='<p class="wzname"></p><p class="muted">'+esc((n>1?n+" veces, ":"")+money(g.v,2)+(n>1?". ":", ")+dia)+'</p>'; box.querySelector(".wzname").textContent=gLimpio(g.n);
+      box.classList.remove("entra"); if(i&&!still()){ void box.offsetWidth; box.classList.add("entra"); }
+      f.querySelectorAll(".gpick [data-c]").forEach(function(x){ x.setAttribute("aria-checked","false"); });
     }
+    wirePicker(f,assign);
+    f.querySelector("[data-skip]").addEventListener("click",function(){ if(!oc) sigue(null); });
+    f.querySelector("[data-excl]").addEventListener("click",function(){ assign("excl"); });
+    f.querySelector("[data-atras]").addEventListener("click",function(){ if(oc) return; var h=hist.pop(); i--; toque("tecla");
+      if(h){ if(h.k){ if(h.r) state.gRules[h.k]=h.r; else delete state.gRules[h.k]; } h.l.forEach(function(x){ if(x[1]) x[0].cat=x[1]; else delete x[0].cat; }); save(); } draw(); });
     draw();
   }
 
@@ -381,48 +384,59 @@
     draw();
   }
 
-  var gMonth=ym(), gFilter=null, gOpenCat=null, gOpenAll=false;   // gFilter: solo «excl» (movimientos que no cuentan); gOpenCat: categoría desplegada
+  var gMonth=ym(), gFilter=null, gOpenCat=null, gOpenAll=false, gCatsAll=false;   // gFilter: solo «excl» (movimientos que no cuentan); gOpenCat: categoría desplegada; gCatsAll: se ven todas
+  /* Lo que se pregunta muchas veces al pintar se calcula una: vale mientras dura el repintado y no cambien los gastos. Con años de gastos se nota. */
+  var pasada=null;
+  function deUna(k,f){
+    var g=state.gastos; if(!pasada||pasada.g!==g||pasada.n!==g.length||pasada.i!==state.gImp){ pasada={g:g,n:g.length,i:state.gImp,v:{}}; Promise.resolve().then(function(){ pasada=null; }); }
+    return k in pasada.v?pasada.v[k]:(pasada.v[k]=f());
+  }
+  function delMes(m){ return deUna("meses",function(){ var k={}; state.gastos.forEach(function(g){ var x=g.d.slice(0,7); (k[x]||(k[x]=[])).push(g); }); return k; })[m]||[]; }
   function gMonthData(m,upto){
     var out=0, inn=0, byC={}, byM={}, items=[], ex=[];
-    state.gastos.forEach(function(g){ if(g.d.slice(0,7)!==m||(upto&&+g.d.slice(8)>upto)||gInv(g)) return; var c=gCat(g), v=gVal(g);
+    delMes(m).forEach(function(g){ if((upto&&+g.d.slice(8)>upto)||gInv(g)) return; var c=gCat(g), v=gVal(g);
       if(g.k==="in"){ inn+=v; return; } if(c==="excl"){ ex.push({g:g,c:"excl",v:Math.abs(v)}); return; }
       out+=v; byC[c]=(byC[c]||0)+v; var mk=gKey(g.desc)||g.desc; byM[mk]=byM[mk]||{n:g.desc,n1:gDesc(g),v:0,c:0}; byM[mk].v+=v; byM[mk].c++; items.push({g:g,c:c,v:v}); });
     return {out:out,inn:inn,byC:byC,byM:byM,items:items,ex:ex};
   }
   function renderGastos(){
+    pasada=null;
     if(state.tab!=="gastos") return;
     Promise.resolve().then(foldAll);   // al repintar, las tarjetas recuperan su flecha y su estado
     var cur=ym(), ml=ymLabel(gMonth); if(gMonth.slice(0,4)===cur.slice(0,4)) ml=MONTHS[+gMonth.slice(5)-1]; $("gMonth").textContent=ml.charAt(0).toUpperCase()+ml.slice(1);
     $("gNext").disabled=gMonth>=cur;
-    var has=state.gastos.length>0, isCur=gMonth===cur, dom=new Date().getDate(), M=gMonthData(gMonth), P=gMonthData(addMonths(gMonth,-1),isCur?dom:0);   // este mes: se compara con lo que llevabas el mismo día del mes anterior
-    if(!has) $("storyBtn").hidden=true;
-    $("gEmpty").hidden=has; ["gMain","gCatCard","gListBox"].forEach(function(k){ $(k).hidden=!has; }); if(!has) $("gFixCard").hidden=true;
+    var has=state.gastos.length>0, isCur=gMonth===cur, M=gMonthData(gMonth), F=has?frente(gMonth):null, A=F?F.a:M, P=F?F.p:mesHasta();   // se compara con lo que llevabas el mismo día del mes anterior
+    $("gEmpty").hidden=has; ["gMain","gCatCard"].forEach(function(k){ $(k).hidden=!has; }); $("gBusca").hidden=!has; if(!has) $("gFixCard").hidden=true;
     renderMes(has?M:{out:0});
     var inc=monthIncome(gMonth), lim=gLimFor(gMonth), fx=has?gFixed(gMonth):[], fc=has&&isCur?gForecast(gMonth,M,fx):null;
-    renderDia(has?M:{out:0,items:[]},lim,inc,fc);   // arriba: lo que te queda, los días y el ticket (10d-dia.js)
+    renderDia(has?M:{out:0,items:[]},lim,inc,fc,fx);   // arriba: lo que te queda, los días y el ticket (10d-dia.js)
     auraSet();
     if(!has) return;
     bigMoney($("gTotal"),M.out);
     // pendientes
     var pend=gPending(), pv=pend.reduce(function(s,g){return s+g.v},0), pn=pend.reduce(function(s,g){return s+g.list.length},0);
-    $("gPend").hidden=!pend.length;
+    $("gPend").hidden=!pend.length||!!(DIA.ci&&sAuto&&DIA.ci===addMonths(cur,-1));   // en el cierre del mes ya sale como tarea
     if(pend.length) $("gPendT").textContent=pl(pend.length,"comercio","comercios")+" sin clasificar: "+pl(pn,"gasto","gastos")+" en todos los meses ("+money(pv,0)+").";
-    renderRitmo(M,P,fx,fc);
-    $("storyBtn").hidden=!M.items.length; $("storyTxt").textContent="Resumen de "+MONTHS[+gMonth.slice(5)-1];
+    renderRitmo(M,F,fx,fc);
+    enlaces(M);
     // categorías
     var cats=Object.keys(M.byC); gCats().forEach(function(c){ if(gBudOf(c.k)&&cats.indexOf(c.k)<0) cats.push(c.k); });   // con presupuesto aparecen aunque aún no haya gastos
     cats.sort(function(a,z){return (a==="sin")-(z==="sin")||(M.byC[z]||0)-(M.byC[a]||0)});
     var mx=Math.max.apply(null,cats.map(function(c){return M.byC[c]||0}).concat([1]));
     var bTot=0, bOut=0, ant=isCur?"hace un mes":"en "+MONTHS[+addMonths(gMonth,-1).slice(5)-1]; gCats().forEach(function(c){ var b=gBudOf(c.k); if(b){ bTot+=b; bOut+=M.byC[c.k]||0; } });   // solo las categorías con presupuesto
+    $("gCatCard").hidden=!cats.length;
     $("gCatN").textContent=bTot>0?money(bOut,0)+" de "+money(bTot,0):"";
-    $("gCats").innerHTML=cats.length?cats.map(function(c){ var x=gcat(c), n=M.items.filter(function(it){return it.c===c}).length, v=M.byC[c]||0, b=gBudOf(c), over=b&&v>b;
-      var dif=v-(P.byC[c]||0), info=pl(n,"gasto","gastos")+
-        (b?', '+(over?'<b class="down">'+esc(money(v-b,0))+' de más</b>':'quedan '+esc(money(b-v,0))):c!=="sin"&&P.byC[c]>0&&Math.abs(dif)>=1?', '+esc(money(Math.abs(dif),0))+(dif>0?' más':' menos')+' que '+ant:'');
-      var open=gOpenCat===c, its=open?M.items.filter(function(it){return it.c===c}).sort(function(a,z){return Math.abs(z.v)-Math.abs(a.v)||(a.g.d<z.g.d?1:-1)}):[];
+    // las seis primeras, en una línea; debajo solo se dice lo que llama la atención (un presupuesto pasado o un cambio grande)
+    var cabe=gCatsAll||cats.length<8||cats.indexOf(gOpenCat)>5, mucho=conv(20,"EUR");
+    $("gCats").innerHTML=cats.length?(cabe?cats:cats.slice(0,6)).map(function(c){ var x=gcat(c), n=M.items.filter(function(it){return it.c===c}).length, v=M.byC[c]||0, b=gBudOf(c), over=b&&v>b;
+      var open=gOpenCat===c, pv=P.byC[c]||0, dif=(A.byC[c]||0)-pv, info=[open?pl(n,"gasto","gastos"):"",over?'<b class="down">'+esc(money(v-b,0))+' de más</b>':open&&b?'quedan '+esc(money(b-v,0)):
+        !b&&c!=="sin"&&pv>0&&Math.abs(dif)>=(open?1:Math.max(mucho,pv*.3))?esc(money(Math.abs(dif),0))+(dif>0?' más':' menos')+' que '+ant:''].filter(Boolean).join(", ");
+      var its=open?M.items.filter(function(it){return it.c===c}).sort(function(a,z){return Math.abs(z.v)-Math.abs(a.v)||(a.g.d<z.g.d?1:-1)}):[];
       return '<div class="gcw"><button type="button" class="gc" data-c="'+c+'" aria-expanded="'+open+'">'+gChip(x)+'<span class="n">'+esc(x.n)+'</span><span class="p">'+esc(money(v,0))+(b?' <small>de '+esc(money(b,0))+'</small>':'')+'</span>'+
-        '<span class="x">'+info+'</span><span class="trk"><i style="width:'+(b?Math.min(v/b,1)*100:v/mx*100).toFixed(1)+'%;background:'+(over?"var(--down)":x.c)+'"></i></span></button>'+
+        (info?'<span class="x">'+info+'</span>':'')+'<span class="trk"><i style="width:'+(b?Math.min(v/b,1)*100:v/mx*100).toFixed(1)+'%;background:'+(over?"var(--down)":x.c)+'"></i></span></button>'+
         (open?(its.length?'<ul class="gcl">'+its.slice(0,gOpenAll?its.length:6).map(function(it,i){ return '<li><button type="button" data-gi="'+i+'"><span class="info"><span class="n"></span><span class="s">'+(tkIds(it.g).length?tkIcon():"")+esc(dLabel(it.g.d,true).replace(/ \d{2}$/,""))+(it.g.my!=null?", tu parte":"")+'</span>'+(it.g.nt?'<span class="nt">'+esc(it.g.nt)+'</span>':'')+'</span><span class="a'+(it.v<0?" up":"")+'">'+(it.v<0?"+":"")+esc(money(Math.abs(it.v),2))+'</span></button></li>'; }).join("")+(!gOpenAll&&its.length>6?'<li><button type="button" class="more" data-more>Ver los '+its.length+' gastos</button></li>':'')+'</ul>'
-          :'<p class="muted gcl0">Sin gastos este mes en esta categoría.</p>'):'')+'</div>'; }).join(""):'<p class="muted">Sin gastos en este mes.</p>';
+          :'<p class="muted gcl0">Sin gastos este mes en esta categoría.</p>'):'')+'</div>'; }).join("")+(cabe?'':'<button type="button" class="gc mas" data-todas>Ver las '+cats.length+'</button>'):'<p class="muted">Sin gastos en este mes.</p>';
+    var td=$("gCats").querySelector("[data-todas]"); if(td) td.addEventListener("click",function(){ gCatsAll=true; renderGastos(); });
     // tocar una categoría despliega sus gastos debajo de ella (y otra vez, los recoge)
     $("gCats").querySelectorAll(".gcw").forEach(function(w){ var c=w.querySelector(".gc").dataset.c;
       w.querySelector(".gc").addEventListener("click",function(){ gOpenCat=gOpenCat===c?null:c; gOpenAll=false; renderGastos(); });
@@ -431,11 +445,11 @@
       w.querySelectorAll("[data-gi]").forEach(function(b){ var it=its[+b.dataset.gi]; b.querySelector(".n").textContent=gDesc(it.g); b.addEventListener("click",function(){ openGasto(it.g); }); }); });
     // comercios
     renderHojas(fx);
-    renderGList(M);
+    if(verLista) renderGList(M);
   }
-  /* Todos los gastos: los del mes de mayor a menor importe. Al buscar, se busca en todos los meses (nombre, comercio o
+  /* Todos los gastos, en su página (pgLista): los del mes de mayor a menor importe. Al buscar, se busca en todos los meses (nombre, comercio o
      categoría) y salen por fecha; los botones de importe dejan solo los de más de 20, 50 o 100 €. */
-  var gQ="", gAmt=0, gTodos="";   // gTodos: el mes del que se ha pedido ver la lista entera
+  var gQ="", gAmt=0, gTodos="", verLista=false;   // gTodos: el mes del que se ha pedido ver la lista entera; verLista: su página está abierta (cerrada, no se pinta)
   function gSearch(){
     var q=gNorm(gQ), out=[];
     state.gastos.forEach(function(g){ if(g.k==="in"||gInv(g)) return; var c=gCat(g); if(c==="excl") return;
@@ -448,15 +462,16 @@
     var find=!!gQ.trim()&&gFilter!=="excl", min=gAmt>0?conv(gAmt,"EUR"):0;
     var list=sortBy((find?gSearch():(gFilter==="excl"?M.ex:M.items)).slice(),state.gSort,function(x){ return Math.abs(x.v); },function(x){ return x.g.d; })   // por importe o por fecha (gSort)
       .filter(function(x){ return !min||Math.abs(x.v)>=min; }), ul=$("gList");
-    $("gListH").textContent=find?"Resultados":gFilter==="excl"?"No cuentan como gasto":"Todos los gastos"; $("gClear").hidden=gFilter!=="excl";
+    $("gListH").textContent=find?"Resultados":gFilter==="excl"?"No cuentan como gasto":may(gMonth.slice(0,4)===ym().slice(0,4)?MONTHS[+gMonth.slice(5)-1]:ymLabel(gMonth)); $("gClear").hidden=gFilter!=="excl";
+    $("gLPrev").hidden=$("gLNext").hidden=find||gFilter==="excl"; $("gLNext").disabled=gMonth>=ym();
     var tot=list.reduce(function(s,x){ return s+x.v; },0);
     $("gListN").textContent=!list.length?"":gFilter==="excl"?pl(list.length,"movimiento","movimientos"):pl(list.length,"gasto","gastos")+(find||min?", "+money(tot,0):"");
     ul.textContent=""; $("gExcl").hidden=!M.ex.length||gFilter==="excl"||find; $("gExcl").textContent="No cuentan como gasto ("+M.ex.length+")";
     document.querySelector("#gListBox .gfind").hidden=gFilter==="excl";
-    if(!list.length){ var e0=document.createElement("li"); e0.className="empty"; e0.textContent=find?"Nada con «"+gQ.trim()+"».":min?"No hay gastos de ese importe en el mes.":"No hay gastos de este tipo en el mes."; ul.appendChild(e0); }
-    var byDay=state.gSort!=="amt"&&!find, dayTot={}, lastDay="", total=list.length, tope=find?40:15, llave=gMonth+"|"+(find?gQ:"");
+    if(!list.length){ var e0=document.createElement("li"); e0.className="empty"; e0.textContent=find?"Nada con «"+gQ.trim()+"».":min?"No hay gastos de ese importe en el mes.":gFilter==="excl"?"Nada este mes.":"Sin gastos en "+MONTHS[+gMonth.slice(5)-1]+"."; ul.appendChild(e0); }
+    var byDay=state.gSort!=="amt"&&!find, dayTot={}, lastDay="", total=list.length, tope=60, llave=gMonth+"|"+(find?gQ:"");
     if(byDay) list.forEach(function(x){ dayTot[x.g.d]=(dayTot[x.g.d]||0)+x.v; });
-    if(total>tope+3&&gTodos!==llave) list=list.slice(0,tope);   // un mes largo no deja todo lo de abajo a un kilómetro
+    if(total>tope+10&&gTodos!==llave) list=list.slice(0,tope);   // con años de gastos, una búsqueda no pinta mil filas de golpe
     list.forEach(function(x){
       if(byDay&&x.g.d!==lastDay){ lastDay=x.g.d; var hd=document.createElement("li"), tv=dayTot[x.g.d]; hd.className="gday"; hd.innerHTML='<span>'+esc(dayName(x.g.d))+'</span><span>'+esc((tv<0?"+":"")+money(Math.abs(tv),2))+'</span>'; ul.appendChild(hd); }
       var li=document.createElement("li"), c=gcat(x.c);
@@ -476,6 +491,15 @@
     if(list.length<total){ var mas=document.createElement("li"); mas.innerHTML='<button type="button" class="btn gmas">Ver los '+total+'</button>'; ul.appendChild(mas);
       mas.firstChild.addEventListener("click",function(){ gTodos=llave; renderGList(gMonthData(gMonth)); }); }
   }
+  function pgLista(m,busca){
+    gMonth=m||gMonth; gFilter=null; if(state.tab!=="gastos") showTab("gastos"); else{ renderGastos(); foldAll(); }
+    openPg({k:"lista",t:"Gastos",cards:["gListBox"],fin:function(){ verLista=false; gFilter=null; gTodos=gQ=$("gQ").value=""; gAmt=0; $("gAmt").querySelectorAll("button").forEach(function(x){ x.setAttribute("aria-pressed","false"); }); $("gList").textContent=""; }});
+    verLista=true; renderGList(gMonthData(gMonth));
+    if(busca) $("gQ").focus();
+  }
+  $("gBusca").addEventListener("click",function(){ pgLista(gMonth,true); });
+  $("gLPrev").addEventListener("click",function(){ gMonth=addMonths(gMonth,-1); renderGastos(); pg.scrollTop=0; });
+  $("gLNext").addEventListener("click",function(){ if(gMonth<ym()){ gMonth=addMonths(gMonth,1); renderGastos(); pg.scrollTop=0; } });
   var gSortPaint=sortChips($("gSort"),state.gSort,function(m){ state.gSort=m; save(); renderGList(gMonthData(gMonth)); });
   var gQT=0;
   $("gQ").addEventListener("input",function(){ var v=this.value; clearTimeout(gQT); gQT=setTimeout(function(){ gQ=v; renderGList(gMonthData(gMonth)); },120); });
@@ -560,54 +584,3 @@
     });
   }
   function sortGastos(){ state.gastos.sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:0}); }
-  // apuntar un gasto a mano (efectivo, otra tarjeta…)
-  /* «Apuntar» (el «+» de la barra de abajo): una hoja y un selector para elegir qué. Al cambiar, lo escrito en el importe se conserva. */
-  var AP_K=[["gas","Gasto"],["inc","Ingreso"],["inv","Inversión"]];
-  function apHead(k){ return '<h2 id="sheetTitle">Apuntar</h2><div class="seg ap" role="group" aria-label="Qué quieres apuntar">'+AP_K.map(function(x){ return '<button type="button" data-ap="'+x[0]+'" aria-pressed="'+(x[0]===k)+'">'+x[1]+'</button>'; }).join("")+'</div>'; }
-  function openApuntar(k,amt){
-    var f=k==="inc"?openIncome(null):k==="inv"?openFlow(null):openNewGasto(), A="#n-amt,#s-amt,#fl-v";
-    if(amt) f.querySelector(A).value=amt;
-    f.querySelectorAll(".ap button").forEach(function(b){ b.addEventListener("click",function(){ if(b.dataset.ap!==k) openApuntar(b.dataset.ap,f.querySelector(A).value); }); });
-  }
-  // «+» está en todas las pestañas: se dice que ha quedado apuntado, y se puede deshacer
-  function apuntado(t,k,x,mas){ toast(t,function(){ state[k]=state[k].filter(function(y){ return y!==x; }); if(mas) mas(); save(); render(); }); }
-  function openNewGasto(pre){
-    pre=pre&&pre.inbox?pre:null;   // desde «Por revisar», con lo que se sabe del aviso
-    var sel=null, today=dayKey(Date.now()), def=pre?pre.day:gMonth===ym()?today:(gMonth<ym()?addDays(addMonths(gMonth,1)+"-01",-1):today);
-    var f=openSheet({title:"Apuntar un gasto",head:pre?null:apHead("gas"),saveLabel:"Añadir",
-      body:'<div class="two"><div class="fl"><label for="n-amt">Importe</label><div class="field big1"><input id="n-amt" inputmode="decimal" autocomplete="off" placeholder="0"><span class="unit">€</span></div></div>'+
-        '<label class="fl">Día<div class="field"><input type="date" id="n-day"></div></label></div>'+
-        '<label class="fl">Concepto<div class="field"><input type="text" id="n-name" maxlength="60" autocomplete="off" placeholder="Cena, peluquería, mercadillo…"></div></label>'+
-        '<div class="chips hab" id="n-hab" role="group" aria-label="Los que más apuntas" hidden></div>'+
-        '<div class="fl" id="n-cathost"><span>Categoría</span>'+pickerHTML(null)+'</div>'+
-        '<label class="fl">Descripción<div class="field"><textarea id="n-note" rows="2" maxlength="200" placeholder="Qué es (opcional)"></textarea></div></label>'+
-        '<div class="fl"><span>Ticket</span><div class="tks" id="n-tks"></div></div>',
-      onSave:function(fm){
-        var nm=fm.querySelector("#n-name").value.trim().replace(/\s+/g," ").slice(0,60), a=parseNum(fm.querySelector("#n-amt").value), day=fm.querySelector("#n-day").value;
-        if(!nm&&sel) nm=gcat(sel).n;   // con la categoría basta
-        if(!nm) return "Escribe qué has pagado o elige una categoría.";
-        if(a===null||!isFinite(a)||a<=0) return "Escribe el importe, por ejemplo 25 o 12,50.";
-        if(!isDay(day)) return "Elige el día del gasto.";
-        var g={id:"m"+uid(),d:day,desc:nm,amt:Math.round(a*100)/100,ccy:"EUR",t:"MANUAL",k:"out"}, nt=fm.querySelector("#n-note").value.trim().replace(/\s+/g," ").slice(0,200); if(nt) g.nt=nt; if(sel) g.cat=sel; if(pend.length) g.tk=pend.slice();
-        kept=true; state.gastos.push(g); var av=pre&&state.inbox.filter(function(x){ return x.id===pre.inbox; })[0]; if(pre) state.inbox=state.inbox.filter(function(x){ return x!==av; }); sortGastos(); gMonth=day.slice(0,7); gFilter=null; save(); apuntado("Gasto apuntado","gastos",g,av&&function(){ state.inbox.push(av); });   // al deshacer, el aviso vuelve a «Por revisar»
-      }});
-    var pend=[], kept=false;   // fotos hechas antes de guardar: si se cancela, se borran
-    tkWire(f.querySelector("#n-tks"),{title:function(){ return f.querySelector("#n-name").value.trim()||"Gasto nuevo"; },day:def,
-      ids:function(){ return pend; }, set:function(ids){ pend=ids; }, noBlur:true});
-    sheet.addEventListener("close",function drop(){ sheet.removeEventListener("close",drop); if(!kept) tkDel(pend); });
-    f.querySelector("#n-day").value=def; f.querySelector("#n-day").max=today;
-    function onPick(c2,created){ sel=c2; if(created){ var host=f.querySelector("#n-cathost"); host.innerHTML='<span>Categoría</span>'+pickerHTML(sel); wirePicker(host,onPick); } }
-    wirePicker(f.querySelector("#n-cathost"),onPick);
-    if(pre){ f.querySelector("#n-name").value=pre.name||""; if(pre.amt) f.querySelector("#n-amt").value=fmtIn(pre.amt,2); f.querySelector("#n-note").value=(pre.note||"").slice(0,200); }
-    else setTimeout(function(){ f.querySelector("#n-amt").focus(); },60);
-    // la categoría se adivina al escribir el concepto (si no la has elegido tú); los que más apuntas a mano, a un toque
-    var ni=f.querySelector("#n-name"), hb=f.querySelector("#n-hab"), cnt={};
-    function guess(){ if(sel) return; var c=ni.value.trim()?gClassify(ni.value,""):"sin";
-      f.querySelectorAll("#n-cathost [data-c]").forEach(function(x){ x.classList.toggle("sug",x.dataset.c===c); }); }
-    ni.addEventListener("input",guess); guess();
-    state.gastos.forEach(function(g){ if(!gManual(g)||g.k!=="out") return; var k=gKey(g.desc)||g.desc; (cnt[k]=cnt[k]||{n:0,g:g}).n++; });   // state.gastos va de más nuevo a más viejo
-    var hs=pre?[]:Object.keys(cnt).map(function(k){ return cnt[k]; }).sort(function(a,z){ return z.n-a.n||(a.g.d<z.g.d?1:-1); }).slice(0,5);
-    hb.hidden=!hs.length; hs.forEach(function(h){ var x=document.createElement("button"); x.type="button"; x.textContent=gDesc(h.g);
-      x.addEventListener("click",function(){ ni.value=gDesc(h.g); var c=gCat(h.g), bt=f.querySelector('#n-cathost [data-c="'+c+'"]'); if(bt&&sel!==c) bt.click(); if(!f.querySelector("#n-amt").value) f.querySelector("#n-amt").focus(); }); hb.appendChild(x); });
-    return f;
-  }

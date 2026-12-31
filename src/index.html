@@ -17,6 +17,7 @@
 /* @include css/fuentes.css */
 /* @include css/app.css */
 /* @include css/objetos.css */
+/* @include css/detalles.css */
 </style>
 </head>
 <body class="locked">
@@ -91,8 +92,8 @@
     <section class="stage slim"><h1 class="ptitle">Análisis</h1></section>
     <div class="cuads" id="cuads" hidden></div>
     <div class="secs" data-secs="analisis">
-    <section class="card" id="cBench" data-m="cBench"></section>
-    <section class="card" id="cHist" data-m="cHist">
+    <section class="card" id="cBench" data-m="cBench" data-fila></section>
+    <section class="card" id="cHist" data-m="cHist" data-fila>
       <h2>Patrimonio por mes</h2>
       <div id="chartBox"></div>
       <p class="muted" id="chartNote"></p>
@@ -111,13 +112,13 @@
       <div class="cmp" id="cmp"></div>
       <div class="kv" id="cmpInc"></div>
     </section>
-    <section class="card" id="cDist" data-m="cDist"></section>
-    <section class="card" id="cTarget" data-m="cTarget"></section>
-    <section class="card" id="cMovers" data-m="cMovers"></section>
-    <section class="card" id="cSect" data-m="cSect"></section>
-    <section class="card" id="cXray" data-m="cXray"></section>
-    <section class="card" id="cDivs" data-m="cDivs"></section>
-    <section class="card" id="cReal" data-m="cReal"></section>
+    <section class="card" id="cDist" data-m="cDist" data-fila></section>
+    <section class="card" id="cTarget" data-m="cTarget" data-fila></section>
+    <section class="card" id="cMovers" data-m="cMovers" data-fila></section>
+    <section class="card" id="cSect" data-m="cSect" data-fila></section>
+    <section class="card" id="cXray" data-m="cXray" data-fila></section>
+    <section class="card" id="cDivs" data-m="cDivs" data-fila></section>
+    <section class="card" id="cReal" data-m="cReal" data-fila></section>
     </div>
     <section class="card" id="cMore" hidden></section>
   </main>
@@ -133,22 +134,25 @@
         <button type="button" class="stsub" id="mStS" data-act="lim" aria-label="Cambiar el límite de gasto"></button>
       </div>
     </section>
+    <button type="button" class="anob" id="anoBtn" hidden><span class="cb"></span><span class="tx">Tu año,<br>en un minuto</span></button>
     <div class="dia" id="mDiaBox" hidden>
       <div class="desl" id="mDesl" role="slider" tabindex="0" aria-label="Día del mes"></div>
       <div class="ranura" aria-hidden="true"></div>
       <div class="tkw"><div class="tkt" id="mTkt"></div></div>
-      <div class="mlinks"><button type="button" class="tlink" id="storyBtn" hidden><span id="storyTxt">Resumen del mes</span></button><button type="button" class="tlink ver" id="verTodos">Ver todos</button></div>
+      <div class="mlinks"><button type="button" class="tlink" id="storyBtn" hidden><span id="storyTxt">Resumen del mes</span></button><button type="button" class="tlink" id="anoLnk" hidden></button><button type="button" class="tlink ver" id="verTodos">Ver todos</button></div>
+      <button type="button" class="mtraer" id="mTraer" hidden><svg aria-hidden="true"><use href="#i-download"/></svg><span></span><b>Traer</b></button>
     </div>
     <div id="auBox" class="au-box" hidden></div>
     <div class="secs" id="mCards" data-secs="gastos">
     <section class="card" id="gFixCard" data-m="fijos" data-nofold hidden><div class="card-h"><h2 id="gFixH">Próximos cobros</h2><button type="button" class="tlink ver" id="gFixVer">Ver todos</button></div><div class="hojas" id="gHojas"></div></section>
     <section class="card" id="mSum" data-m="mes" aria-live="polite"></section>
 
-    <section class="card" id="iSec" data-m="inv">
+    <section class="card" id="iSec" data-m="inv" data-fila>
       <div class="card-h"><h2>Inversión</h2><span class="hv" id="iTot">—</span></div>
+      <p class="fsub" id="iSub"></p>
       <div class="seg" id="iSeg" role="group" aria-label="Qué se ve"><button type="button" data-v="todo">Total</button><button type="button" data-v="ano">Año</button><button type="button" data-v="mes">Mes</button></div>
       <div id="iBody"></div>
-      <div class="cfoot"><button type="button" class="btn" id="iAdd"><svg aria-hidden="true"><use href="#i-plus"/></svg>Inversión</button><button type="button" class="btn" id="iGoal"></button></div>
+      <div class="cfoot"><button type="button" class="btn" id="iGoal"></button></div>
     </section>
 
     <div id="gWrap" data-m="gastos">
@@ -166,13 +170,20 @@
     </div>
       <section class="card" id="gCatCard" data-m="cats"><div class="card-h"><h2>Por categoría</h2><span class="hv s" id="gCatN"></span></div><div class="gcats" id="gCats"></div>
         <div class="cfoot"><button type="button" class="btn" id="gBudBtn">Presupuestos</button><button type="button" class="btn" id="gEditCats">Editar categorías</button></div></section>
-      <section class="card" id="gListBox" data-m="lista"><div class="card-h"><h2 id="gListH">Todos los gastos</h2><span class="hv s" id="gListN"></span></div>
-        <div class="gfind"><label class="field"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="gQ" placeholder="Buscar en todos los meses" autocomplete="off" enterkeyhint="search" aria-label="Buscar gastos"></label>
-          <div class="gfilt"><div class="chips" id="gSort" role="group" aria-label="Ordenar"></div><div class="chips" id="gAmt" role="group" aria-label="Importe"><button type="button" data-a="20" aria-pressed="false">+20 €</button><button type="button" data-a="50" aria-pressed="false">+50 €</button><button type="button" data-a="100" aria-pressed="false">+100 €</button></div></div></div>
-        <ul class="list" id="gList"></ul>
-        <div class="cfoot" id="gListFoot"><button type="button" class="btn" data-gimp><svg aria-hidden="true"><use href="#i-download"/></svg>Importar extracto</button><button type="button" class="btn" id="gExcl" hidden></button><button type="button" class="btn" id="gClear" hidden>Ver todos los gastos</button></div></section>
     </div>
+    <button type="button" class="busca" id="gBusca" hidden><svg aria-hidden="true"><use href="#i-search"/></svg>Buscar un gasto</button>
   </main>
+
+  <!-- la lista entera de gastos: se abre como página (pgLista) -->
+  <div id="fuera" hidden>
+    <section class="card" id="gListBox">
+      <div class="gfind"><label class="field"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="gQ" placeholder="Buscar en todos los meses" autocomplete="off" enterkeyhint="search" aria-label="Buscar gastos"></label>
+        <div class="gfilt"><div class="chips" id="gSort" role="group" aria-label="Ordenar"></div><div class="chips" id="gAmt" role="group" aria-label="Importe"><button type="button" data-a="20" aria-pressed="false">+20 €</button><button type="button" data-a="50" aria-pressed="false">+50 €</button><button type="button" data-a="100" aria-pressed="false">+100 €</button></div></div></div>
+      <div class="lnav"><button type="button" class="iconbtn" id="gLPrev" aria-label="Mes anterior"><svg aria-hidden="true"><use href="#i-back"/></svg></button><h2 id="gListH"></h2><button type="button" class="iconbtn sig" id="gLNext" aria-label="Mes siguiente"><svg aria-hidden="true"><use href="#i-back"/></svg></button><span class="hv s" id="gListN"></span></div>
+      <ul class="list" id="gList"></ul>
+      <div class="cfoot" id="gListFoot"><button type="button" class="btn" data-gimp><svg aria-hidden="true"><use href="#i-download"/></svg>Importar extracto</button><button type="button" class="btn" id="gExcl" hidden></button><button type="button" class="btn" id="gClear" hidden>Ver todos los gastos</button></div>
+    </section>
+  </div>
 
   <!-- ============ INGRESOS ============ -->
   <main class="tab" id="tab-ingresos" hidden>
@@ -279,6 +290,7 @@
       <button type="button" class="setr" id="keyBtn"><span class="si"><svg aria-hidden="true"><use href="#i-key"/></svg></span><span class="sl">Clave de Finnhub</span><span class="sv" id="keyVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
     </div><details class="how"><summary>De dónde salen los precios</summary><div class="kv" id="srcInfo"></div></details></section>
     <p class="snote ver" id="appVer">Jxxvault · versión web</p>
+    <p class="firma">Hecha para una sola persona: tú</p>
   </div>
 </dialog>
 <dialog class="thv pg" id="pg" aria-labelledby="pgT">
@@ -305,14 +317,18 @@
 /* @include js/09-gastos.js */
 /* @include js/09a-marcas.js */
 /* @include js/09b-automatico.js */
+/* @include js/09c-apuntar.js */
 /* @include js/10-tickets.js */
 /* @include js/10b-ritmo.js */
 /* @include js/10c-inversion.js */
 /* @include js/10d-dia.js */
 /* @include js/10e-paginas.js */
+/* @include js/10f-cierre.js */
+/* @include js/10g-sintrabajar.js */
 /* @include js/11-ingresos-evolucion.js */
 /* @include js/12-interfaz.js */
 /* @include js/12b-resumen.js */
+/* @include js/12c-ano.js */
 /* @include js/13-pintar-y-precios.js */
 /* @include js/14-copia.js */
 /* @include js/15-controles-y-acceso.js */

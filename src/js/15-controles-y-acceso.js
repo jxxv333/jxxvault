@@ -47,33 +47,22 @@
   setInterval(function(){ if(market&&$("status").dataset.s!=="error"&&!inflight) liveStatus() },15000);
 
   /* ingresos: hoja para añadir o editar */
+  // cambiar un ingreso (para apuntar uno nuevo, el «+»: openApuntar("inc"))
   function openIncome(e){
-    var isNew=!e; e=e||{concept:"",amount:null,cur:state.cur,month:incMonth,d:incMonth===ym()?dayKey(Date.now()):""};
-    var f=openSheet({title:"Ingreso",head:isNew?apHead("inc"):null,saveLabel:isNew?"Añadir":"Guardar",body:
+    var f=openSheet({title:"Ingreso",body:
       '<div class="fl"><label for="s-amt">Importe</label><div class="inline"><div class="field big1"><input id="s-amt" inputmode="decimal" autocomplete="off" placeholder="0"></div>'+curSeg(e.cur)+'</div></div>'+
       '<label class="fl">Concepto<div class="field"><input type="text" id="s-con" maxlength="40" autocomplete="off" placeholder="Nómina, alquiler, intereses…"></div></label>'+
-      '<div class="chips hab" id="s-hab" role="group" aria-label="Los de otros meses" hidden></div>'+
       '<div class="two"><label class="fl">Día<div class="field"><input type="date" id="s-day"></div></label><label class="fl">Cuenta en<div class="field"><input type="month" id="s-mon"></div></label></div>',
       onSave:function(f){
-        var con=f.querySelector("#s-con").value.trim()||"Ingreso", amt=parseNum(f.querySelector("#s-amt").value), mon=f.querySelector("#s-mon").value;
+        var con=f.querySelector("#s-con").value.trim()||"Ingreso", amt=parseNum(f.querySelector("#s-amt").value), mon=f.querySelector("#s-mon").value, day=f.querySelector("#s-day").value;
         if(amt===null||!isFinite(amt)||amt<0) return "Escribe el importe, por ejemplo 1.800 o 250,75.";
         if(!isYM(mon)) return "Elige el mes del ingreso.";
-        var day=f.querySelector("#s-day").value;
-        var rec={id:e.id||uid(),month:mon,concept:con.slice(0,40),amount:Math.round(amt*100)/100,cur:f.querySelector(".seg[data-cur]").dataset.cur};
+        var rec={id:e.id,month:mon,concept:con.slice(0,40),amount:Math.round(amt*100)/100,cur:f.querySelector(".seg[data-cur]").dataset.cur};
         if(isDay(day)) rec.d=day;
-        if(isNew) state.income.push(rec); else state.income=state.income.map(function(x){return x.id===e.id?rec:x});
-        incMonth=mon; save(); if(isNew) apuntado("Ingreso apuntado","income",rec);
+        state.income=state.income.map(function(x){return x.id===e.id?rec:x}); incMonth=mon; save();
       },
-      onDelete:isNew?null:function(){ state.income=state.income.filter(function(x){return x.id!==e.id}); save(); }});
+      onDelete:function(){ state.income=state.income.filter(function(x){return x.id!==e.id}); save(); }});
     f.querySelector("#s-con").value=e.concept; f.querySelector("#s-amt").value=fmtIn(e.amount); f.querySelector("#s-mon").value=e.month; f.querySelector("#s-day").value=e.d||"";
-    var mi=f.querySelector("#s-mon"), di=f.querySelector("#s-day"), monTouched=!isNew;
-    mi.addEventListener("input",function(){ monTouched=true; });
-    di.addEventListener("input",function(){ if(!monTouched&&isDay(di.value)) mi.value=di.value.slice(0,7); });   // el mes sigue al día, salvo que lo hayas cambiado tú
-    if(isNew){   // los conceptos de los últimos meses, con su último importe
-      var seen={}, hb=f.querySelector("#s-hab"); state.income.slice().sort(function(a,b){ return a.month<b.month?1:-1; }).forEach(function(x){ var k=gNorm(x.concept); if(seen[k]||Object.keys(seen).length>=5) return; seen[k]=1;
-        var b=document.createElement("button"); b.type="button"; b.textContent=x.concept; b.addEventListener("click",function(){ f.querySelector("#s-con").value=x.concept; if(!f.querySelector("#s-amt").value) f.querySelector("#s-amt").value=fmtIn(x.amount,2); }); hb.appendChild(b); });
-      hb.hidden=!hb.children.length;
-      setTimeout(function(){f.querySelector("#s-amt").focus()},50); }
     return f;
   }
   /* ---------- pantalla de acceso ---------- */
@@ -100,7 +89,7 @@
     if(themeOk(state.theme)) put(TH_LS,state.theme); else state.theme=themeKey();
     themeApply();
     state.priv=hayDatos(); gMonth=ym();            // siempre se abre en Mi mes, en el mes actual y con los importes ocultos (recién creada no hay nada que ocultar)
-    buildRows(); applySecs(); wireSecs(); showTab("gastos"); render(); renderAccount(); if(market) liveStatus(); load(); schedule(); tkCleanTmp(); notifSync(); pideAntes(); setTimeout(autoStart,700); setTimeout(function(){ copiaAuto().then(copiaFuera); },6000); setTimeout(tipMover,2500);
+    buildRows(); applySecs(); wireSecs(); save(); showTab("gastos"); render(); renderAccount(); if(market) liveStatus(); load(); schedule(); tkCleanTmp(); notifSync(); pideAntes(); setTimeout(autoStart,700); setTimeout(function(){ copiaAuto().then(copiaFuera); },6000); setTimeout(tipMover,2500);
   }
   function acctMsg(t){ var i=$("acctInfo"); i.textContent=t||""; i.hidden=!t; }
   function renderAccount(){
@@ -201,6 +190,9 @@
   lockUI();
   if(!$("bioBtn").hidden) setTimeout(function(){ bioTry(true); },300);   // pide la huella nada más abrir
   else setTimeout(function(){ try{ ($("usr").value?$("pw1"):$("usr")).focus(); }catch(e){} },150);
+
+  // los dibujos se cargan mientras se escribe la contraseña: al entrar ya están y no aparecen a saltos
+  var dibujos=[]; setTimeout(function(){ "clip,torres,sobre,hucha,taco,acc,tarta,tumbona,cifras,cartera,btc,oro,plata,cash,casa".split(",").forEach(function(n){ var i=new Image(); i.src="img/"+n+".webp"; dibujos.push(i); }); },600);
 
   // sw.js es solo para la web: en la APK los archivos ya van dentro (CLAUDE.md, regla 8)
   if(!NATIVE&&"serviceWorker" in navigator) window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});

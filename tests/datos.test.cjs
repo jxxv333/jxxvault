@@ -1,13 +1,13 @@
 // Que no se pierda nada: importar una copia se puede deshacer y no borra fotos, avisa si no puede guardar, y sin conexión
 // las acciones siguen contando con su último precio. Además: textos raros en los datos no se ejecutan como código.
 const fs = require("fs"), path = require("path");
-const { ok, browser, page, login, reveal, tab, settings, jpeg, demo, demoFile, nativeMock, tmp, PW, BASE, done } = require("./lib.cjs");
+const { ok, browser, page, login, reveal, tab, lista, cierra, settings, jpeg, demo, demoFile, nativeMock, tmp, PW, BASE, done } = require("./lib.cjs");
 const importada = (p, re) => p.waitForFunction((r) => new RegExp(r).test(document.getElementById("backupMsg").textContent), re || "importada", { timeout: 20000 });
 (async () => {
   const b = await browser(), a = await page(b);
   await login(a, { demo: true });
   ok(await a.getAttribute("#privBtn", "aria-pressed") === "true", "importar una copia no destapa los importes");
-  await reveal(a); await tab(a, "gastos");
+  await reveal(a); await tab(a, "gastos"); await lista(a);
   await a.locator("#gList .grow").first().click(); await a.waitForTimeout(200);
   await a.setInputFiles("#g-tks input[data-in=gal]", await jpeg(a));
   await a.waitForFunction(() => document.querySelectorAll("#g-tks .tk[data-i]").length === 1, null, { timeout: 15000 });
@@ -17,11 +17,11 @@ const importada = (p, re) => p.waitForFunction((r) => new RegExp(r).test(documen
   const otra = demo(); otra.data.gastos = otra.data.gastos.slice(-6, -5); const f = path.join(tmp, "otra.json"); fs.writeFileSync(f, JSON.stringify(otra));
   await a.setInputFiles("#importFile", f); await importada(a, "importada: 1 gasto");
   await settings(a); ok(await a.isVisible("#undoImp"), "sale «Deshacer importación»");
-  await a.click("#undoImp"); await importada(a, "Han vuelto"); await a.click("#setvX"); await tab(a, "gastos");
+  await a.click("#undoImp"); await importada(a, "Han vuelto"); await a.click("#setvX"); await tab(a, "gastos"); await lista(a);
   ok(await a.locator("#gList .tki").count() === 1, "al deshacer vuelve todo, también la foto");
   await a.locator("#gList .grow:has(.tki)").first().click();
   await a.waitForFunction(() => { const i = document.querySelector("#g-tks .tk img"); return i && i.naturalWidth > 0; }, null, { timeout: 8000 });
-  ok(true, "la foto se abre"); await a.click("#sheet [data-x]"); await a.waitForTimeout(250);
+  ok(true, "la foto se abre"); await a.click("#sheet [data-x]"); await a.waitForTimeout(250); await cierra(a);
   // almacenamiento lleno
   await a.evaluate(() => { const o = Storage.prototype.setItem; window.__o = o; Storage.prototype.setItem = function (k, v) { if (k === "micartera.enc.v1") throw new DOMException("lleno", "QuotaExceededError"); return o.call(this, k, v); }; });
   await a.click("#privBtn"); await a.waitForTimeout(500);
@@ -54,8 +54,8 @@ const importada = (p, re) => p.waitForFunction((r) => new RegExp(r).test(documen
   const hf = path.join(tmp, "html.json"); fs.writeFileSync(hf, JSON.stringify(h));
   await login(x); await x.setInputFiles("#importFile", hf); await importada(x); await reveal(x);
   for (const t of ["gastos", "cartera", "analisis", "ingresos"]) await tab(x, t);
-  await tab(x, "gastos"); await x.locator("#gList .grow").nth(1).click(); await x.waitForTimeout(300); await x.click("#sheet [data-x]"); await x.waitForTimeout(200);
-  await x.click("#storyBtn"); await x.waitForTimeout(300);
+  await tab(x, "gastos"); await lista(x); await x.locator("#gList .grow").nth(1).click(); await x.waitForTimeout(300); await x.click("#sheet [data-x]"); await x.waitForTimeout(200); await cierra(x);
+  await x.click("#gPrev"); await x.waitForTimeout(300); await x.click("#storyBtn"); await x.waitForTimeout(300);
   for (let i = 0; i < 4; i++) { await x.locator("#story").click({ position: { x: 330, y: 500 } }).catch(() => {}); await x.waitForTimeout(150); }
   ok(!(await x.evaluate(() => window.__xss)) && !(await x.locator('img[src="x"]').count()), "un texto con HTML se enseña como texto");
   // y la app no puede mandar nada a otro sitio

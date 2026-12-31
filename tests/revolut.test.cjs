@@ -1,6 +1,6 @@
 // Revolut automático en la APK simulada: activar, apuntar avisos (gastos, inversión, lo que no es gasto), «Por revisar»,
 // que el extracto no duplique lo apuntado y el extracto compartido desde Revolut.
-const { ok, browser, page, login, tab, settings, nativeMock, demoFile, done } = require("./lib.cjs");
+const { ok, browser, page, login, tab, lista, cierra, settings, nativeMock, demoFile, done } = require("./lib.cjs");
 (async () => {
   const b = await browser(), p = await page(b, { viewport: { width: 360, height: 780 } });
   await p.addInitScript(nativeMock);
@@ -16,7 +16,7 @@ const { ok, browser, page, login, tab, settings, nativeMock, demoFile, done } = 
   ok(!(await p.isVisible(".au-promo")), "ya activado, sin anuncio");
   await settings(p); ok(await p.textContent("#autoVal") === "Activado" && await p.isVisible("#shareHint"), "Ajustes: «Activado» y la pista de Compartir");
   await p.click("#setvX"); await p.waitForTimeout(150);
-  const n0 = await p.locator("#gList .grow").count();
+  await lista(p); const n0 = await p.locator("#gList .grow").count(); ok(n0 > 0, "gastos de antes: " + n0);   // con la lista abierta: lo que entra sale solo
   await p.evaluate(async () => {
     await __aviso("Mercadona Prueba", "Has pagado 23,45 € en Mercadona Prueba. Saldo: 512,10 €");
     await __aviso("Revolut", "Has gastado 12,50 € en Bar Roma 🛒");
@@ -35,19 +35,19 @@ const { ok, browser, page, login, tab, settings, nativeMock, demoFile, done } = 
   ok(await rows("Luis Prueba").count() === 1, "un envío es una transferencia a esa persona");
   ok(/pagos? de Revolut apuntados?/.test(await p.textContent("#toast")), "lo dice abajo: " + await p.textContent("#toast"));
   ok(await p.locator(".au-inbox li").count() === 1 && /9,99/.test(await p.textContent(".au-inbox")), "lo dudoso va a «Por revisar»");
-  await p.evaluate(() => { const d = document.querySelector(".au-inbox"); d.scrollIntoView(); });
+  await cierra(p); await p.evaluate(() => { const d = document.querySelector(".au-inbox"); d.scrollIntoView(); });
   await p.click(".au-inbox [data-inadd]"); await p.waitForTimeout(250);
   ok(await p.inputValue("#n-amt") === "9,99", "la hoja viene rellena con el importe");
   await p.fill("#n-name", "Kiosko"); await p.click("#sheet button[type=submit]"); await p.waitForTimeout(300);
-  ok(!(await p.locator(".au-inbox").count()) && await rows("Kiosko").count() === 1, "apuntado y fuera de «Por revisar»");
+  await lista(p); ok(!(await p.locator(".au-inbox").count()) && await rows("Kiosko").count() === 1, "apuntado y fuera de «Por revisar»");
   // una descripción en el de Mercadona: tiene que sobrevivir al extracto
-  await rows("Mercadona Prueba").click(); await p.waitForTimeout(250);
+  await lista(p); await rows("Mercadona Prueba").click(); await p.waitForTimeout(250);
   ok(/Aviso de Revolut/.test(await p.textContent("#sheet")) && await p.locator("#sheet [data-del]").count() === 1, "la ficha enseña el aviso y se puede borrar");
-  await p.fill("#g-note", "Cena del viernes"); await p.click("#sheet button[type=submit]"); await p.waitForTimeout(300);
+  await p.fill("#g-note", "Cena del viernes"); await p.click("#sheet button[type=submit]"); await p.waitForTimeout(300); await cierra(p);
   // el mismo aviso otra vez no duplica
   await p.evaluate(async () => { const at = Date.now() - 60000; await __aviso("Cafe Dos", "Has pagado 3 € en Cafe Dos", at); await __aviso("Cafe Dos", "Has pagado 3 € en Cafe Dos", at); await __cbs["Captura.avisos"]({}); });
   await p.waitForTimeout(900);
-  ok(await rows("Cafe Dos").count() === 1, "el mismo aviso dos veces cuenta una");
+  await lista(p); ok(await rows("Cafe Dos").count() === 1, "el mismo aviso dos veces cuenta una");
   // el extracto, compartido desde Revolut: trae el movimiento del banco y no lo duplica
   const d = new Date(), pad = (x) => String(x).padStart(2, "0"), today = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
   const csv = "Type,Product,Started Date,Completed Date,Description,Amount,Fee,Currency,State,Balance\n" +
@@ -65,16 +65,16 @@ const { ok, browser, page, login, tab, settings, nativeMock, demoFile, done } = 
   ok(await p.textContent("#sheetTitle") === "Apuntar" && await p.isVisible("#n-amt"), "el atajo del icono abre «Apuntar» en Gasto");
   await p.click("#sheet [data-x]");
   // redondeo comprado: a Inversión y ahorro, no a gastos
-  await p.click('#iSeg [data-v="mes"]'); await p.waitForTimeout(150);
-  ok(!(await rows("Bitcoin").count()) && /Bitcoin/i.test(await p.textContent("#iBody")), "comprar bitcoin es inversión");
+  await p.click('#mSum .iv[data-go="iSec"]'); await p.waitForTimeout(450);
+  const enInv = await p.textContent("#iBody"); await lista(p); ok(!(await rows("Bitcoin").count()) && await rows("Bar Roma").count() === 1 && /Bitcoin/i.test(enInv), "comprar bitcoin es inversión"); await cierra(p);
   // importar una copia, que entren un pago y un gasto a mano, y deshacer: vuelve lo de antes sin perder lo nuevo
   await p.evaluate(() => { document.getElementById("backupMsg").textContent = ""; }); await p.setInputFiles("#importFile", demoFile());
   await p.waitForFunction(() => /importada/.test(document.getElementById("backupMsg").textContent), null, { timeout: 15000 }); await p.waitForTimeout(300);
   await p.evaluate(async () => { await __aviso("Revolut", "Has pagado 7,77 € en Kiosco Entremedias"); await __cbs["Captura.avisos"]({}); }); await p.waitForTimeout(700);
   await p.click("#addBtn"); await p.waitForTimeout(150); await p.fill("#n-amt", "5"); await p.fill("#n-name", "A mano Entremedias"); await p.click("#sheet button[type=submit]"); await p.waitForTimeout(300);
-  ok(await rows("Entremedias").count() === 2 && await rows("Panaderia Nueva").count() === 0, "tras importar, entran un pago y uno a mano");
+  await lista(p); ok(await rows("Entremedias").count() === 2 && await rows("Panaderia Nueva").count() === 0, "tras importar, entran un pago y uno a mano");
   await p.evaluate(() => document.getElementById("undoImp").click()); await p.waitForFunction(() => /Han vuelto/.test(document.getElementById("backupMsg").textContent), null, { timeout: 10000 }); await p.waitForTimeout(300);
-  ok(await rows("Entremedias").count() === 2 && await rows("Panaderia Nueva").count() === 1 && /más 2 gastos/.test(await p.textContent("#backupMsg")), "al deshacer no se pierde lo que entró entre medias: " + await p.textContent("#backupMsg"));
+  await lista(p); ok(await rows("Entremedias").count() === 2 && await rows("Panaderia Nueva").count() === 1 && /más 2 gastos/.test(await p.textContent("#backupMsg")), "al deshacer no se pierde lo que entró entre medias: " + await p.textContent("#backupMsg"));
   // APK sin el servicio de avisos (JXX_AVISOS=no): no se ofrece, pero compartir el extracto sigue funcionando
   const q = await page(b, { viewport: { width: 360, height: 780 } }); await q.addInitScript(nativeMock); await q.addInitScript(() => { window.JXX_SIN_AVISOS = true; });
   await login(q, { native: true, demo: true }); await tab(q, "gastos");

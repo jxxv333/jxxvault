@@ -192,7 +192,7 @@
     },280);
   }
   function posEur(p,q){ var qt=quoteOf(p.sym); if(qt&&qt.price>0) return eur(qt.price*q,"USD"); if(p.avg>0) return eur(p.avg*q,p.ccy||"USD"); return null; }
-  // apuntar o cambiar una aportación a mano
+  // ver o cambiar una aportación (para apuntar una nueva, el «+»: openApuntar("inv"))
   function openFlow(fl){
     if(fl&&fl.src==="met"){ openMet(fl.p.k,fl.p); return; }
     if(fl&&fl.src==="cuenta"){ var gs=fl.gs.slice().sort(function(a,b){ return a.d<b.d?1:-1; }), key=gKey(gs[0].desc), sale=fl.v<0, name=FCL[fl.c].name, auto=INV_AUTO.test(gs[0].desc);
@@ -203,32 +203,23 @@
       f0.querySelector("#fl-noinv").addEventListener("click",function(){ state.gInvR[key]="no"; gs.forEach(function(g){ delete g.inv; }); save(); sheet.close(); render(); });
       return; }
     if(fl&&fl.src==="revolut"){ openSheet({title:fl.n,body:'<p class="lead">'+'<b>'+esc(money(Math.abs(fl.v),2))+'</b>, el '+esc(dLabel(fl.d))+'</p><p class="muted">Viene de tu extracto de Revolut. Para cambiarla, impórtalo de nuevo.</p>'}); return; }
-    var rec=fl&&fl.f, isNew=!rec, sel=rec?rec.c:null, out=rec?rec.v<0:false;
-    var f=openSheet({title:"Inversión o ahorro",head:isNew?apHead("inv"):null,saveLabel:isNew?"Añadir":"Guardar",
+    var rec=fl.f, sel=rec.c, out=rec.v<0;
+    var f=openSheet({title:"Inversión o ahorro",
       body:'<div class="two"><div class="fl"><label for="fl-v">Importe</label><div class="field big1"><input id="fl-v" inputmode="decimal" autocomplete="off" placeholder="0"><span class="unit">€</span></div></div>'+
         '<label class="fl">Día<div class="field"><input type="date" id="fl-d"></div></label></div>'+
         '<div class="seg fit" data-k="'+(out?"out":"in")+'" role="group" aria-label="Tipo"><button type="button" data-v="in" aria-pressed="'+(!out)+'">Meto dinero</button><button type="button" data-v="out" aria-pressed="'+out+'">Saco dinero</button></div>'+
         '<div class="fl"><span>Dónde</span><div class="gpick" role="radiogroup" aria-label="Dónde">'+FCLS.map(function(c){ return '<button type="button" role="radio" data-fc="'+c.k+'" aria-checked="'+(c.k===sel)+'">'+fChip(c.k,"sm")+'<span>'+esc(c.name)+'</span></button>'; }).join("")+'</div></div>'+
-        (isNew?'<button type="button" class="btn" id="fl-met" hidden><svg aria-hidden="true"><use href="#i-plus"/></svg><span></span></button>':'')+
         '<label class="fl">Nota (opcional)<div class="field"><input type="text" id="fl-n" maxlength="60" autocomplete="off" placeholder="Compra de oro…"></div></label>',
       onSave:function(fm){
         var v=parseNum(fm.querySelector("#fl-v").value), d=fm.querySelector("#fl-d").value, n=fm.querySelector("#fl-n").value.trim().slice(0,60), o=fm.querySelector(".seg[data-k]").dataset.k==="out";
         if(!sel) return "Elige dónde lo has metido o de dónde lo has sacado.";
         if(v===null||!isFinite(v)||v<=0) return "Escribe el importe, por ejemplo 500.";
         if(!isDay(d)) return "Elige el día.";
-        var r=rec||{}; r.d=d; r.c=sel; r.v=(o?-1:1)*Math.round(v*100)/100; r.n=n||FCL[sel].name; if(isNew){ r.src="manual"; addFlow(r); }
-        gMonth=d.slice(0,7); save(); if(isNew) apuntado(o?"Retirada apuntada":"Inversión apuntada","flows",r);
+        rec.d=d; rec.c=sel; rec.v=(o?-1:1)*Math.round(v*100)/100; rec.n=n||FCL[sel].name; gMonth=d.slice(0,7); save();
       },
-      onDelete:isNew?null:function(){ state.flows=state.flows.filter(function(x){return x!==rec}); save(); }});
-    f.querySelectorAll("[data-fc]").forEach(function(b){ b.addEventListener("click",function(){ sel=b.dataset.fc; f.querySelectorAll("[data-fc]").forEach(function(x){ x.setAttribute("aria-checked",String(x===b)); }); metBtn(); }); });
-    // oro y plata: mejor apuntar la pieza, que entra en Cartera y cuenta sola en su mes
-    var mb=f.querySelector("#fl-met"); function metBtn(){ if(!mb) return; mb.hidden=!(METALS.indexOf(sel)>-1&&f.querySelector(".seg[data-k]").dataset.k==="in"); mb.lastChild.textContent="Elegir la moneda o el lingote"; }
-    if(mb){ f.querySelector(".seg[data-k]").addEventListener("change",metBtn);
-      mb.addEventListener("click",function(){ openMet(sel,null,{c:parseNum(f.querySelector("#fl-v").value),d:f.querySelector("#fl-d").value}); }); }
-    var today=dayKey(Date.now()); f.querySelector("#fl-d").max=today;
-    f.querySelector("#fl-d").value=rec?rec.d:(gMonth===ym()?today:addDays(addMonths(gMonth,1)+"-01",-1));
-    if(rec){ f.querySelector("#fl-v").value=fmtIn(Math.abs(rec.v),2); f.querySelector("#fl-n").value=rec.n||""; }
-    else setTimeout(function(){ f.querySelector("#fl-v").focus(); },60);
+      onDelete:function(){ state.flows=state.flows.filter(function(x){return x!==rec}); save(); }});
+    f.querySelectorAll("[data-fc]").forEach(function(b){ b.addEventListener("click",function(){ sel=b.dataset.fc; f.querySelectorAll("[data-fc]").forEach(function(x){ x.setAttribute("aria-checked",String(x===b)); }); }); });
+    f.querySelector("#fl-d").max=dayKey(Date.now()); f.querySelector("#fl-d").value=rec.d; f.querySelector("#fl-v").value=fmtIn(Math.abs(rec.v),2); f.querySelector("#fl-n").value=rec.n||"";
     return f;
   }
 
@@ -317,6 +308,7 @@
     var el=$("cMovers"), its=b.items.filter(function(it){return it.type==="pos"&&it.gp!=null}).sort(function(x,y){return y.gp-x.gp});
     var h='<div class="card-h"><h2>Mejores y peores</h2></div>';
     if(!its.length){ el.innerHTML=h+'<p class="muted vac">Pon el precio medio de tus posiciones o importa el extracto.</p>'; return; }
+    DICE.cMovers={f:its[0].p.sym+" "+pct(its[0].gp,1),c:cls(its[0].gp),t:{k:"La que mejor va",v:pct(its[0].gp,1),s:its[0].name+", "+signed(its[0].gain,0),c:cls(its[0].gp)}};
     var list=its.length<=6?its:its.slice(0,3).concat(its.slice(-3));
     h+='<div class="movers">'+list.map(function(it,i){ return '<button type="button" class="mv" data-i="'+i+'"><span class="lg"></span><span class="n">'+esc(it.name)+'<small>'+esc(money(it.val,0))+'</small></span>'+
       '<span class="g '+cls(it.gp)+'">'+esc(pct(it.gp,1))+'<small>'+esc(signed(it.gain,0))+'</small></span></button>'+(its.length>6&&i===2?'<div class="sep"></div>':''); }).join("")+'</div>';
@@ -335,7 +327,8 @@
       else { var s=sectorOf(it.p.ind); if(!s){ s="pending"; pending++; } by[s]=(by[s]||0)+it.val; } });
     var h='<div class="card-h"><h2>Sectores</h2></div>';
     if(!(eq>0)){ el.innerHTML=h+'<p class="muted vac">Aparecen cuando tengas acciones o ETFs con precio.</p>'; return; }
-    var name={other:"Otros",etf_nd:"ETFs sin desglose",pending:"Cargando sector…"}, rows=Object.keys(by).sort(function(a,z){return by[z]-by[a]});
+    var name={other:"Otros",etf_nd:"ETFs sin desglose",pending:"Cargando sector…"}, rows=Object.keys(by).sort(function(a,z){return by[z]-by[a]}), k0=rows.filter(function(k){ return !name[k]; })[0];
+    DICE.cSect=k0?{f:SECT_ES[k0]+", "+peso(by[k0]/eq*100),t:{k:"El que más pesa",v:peso(by[k0]/eq*100),s:SECT_ES[k0]}}:null;
     h+='<div class="hbars">'+rows.map(function(k){ var p=by[k]/eq*100;
       return '<div class="hb"><span class="n">'+esc(SECT_ES[k]||name[k]||k)+'</span><span class="p">'+esc(peso(p))+'</span><span class="trk"><i class="a" style="width:'+p.toFixed(1)+'%"></i></span></div>'; }).join("")+'</div>'+
       (nodata?'<p class="muted">'+pl(nodata,"ETF aún sin desglose","ETFs aún sin desglose")+'.</p>':'');
@@ -354,7 +347,8 @@
     if(!Object.keys(FONDOS).length){ el.innerHTML=h+'<p class="muted">Tus ETFs también tienen acciones dentro. Para verlo hace falta la composición de los índices'+(NATIVE?', que se está cargando de Yahoo.':'. En la web ya no se actualiza: en la app de Android llega sola.')+'</p>'; return; }
     state.pos.forEach(function(p){ if(names[XKEY[p.sym]||p.sym]&&p.name) names[XKEY[p.sym]||p.sym]=p.name; });
     var rows=Object.keys(ex).map(function(k){return {k:k,d:ex[k].d,e:ex[k].e,t:ex[k].d+ex[k].e}}).sort(function(a,z){return z.t-a.t}).slice(0,10), mx=rows.length?rows[0].t:1;
-    h+='<p class="muted">Las empresas que más pesan, contando las que hay dentro de tus ETFs.</p>'+
+    DICE.cXray=rows.length?{f:(names[rows[0].k]||rows[0].k)+", "+peso(rows[0].t/eq*100),t:{k:"La empresa que más pesa",v:peso(rows[0].t/eq*100),s:(names[rows[0].k]||rows[0].k)+", contando la que hay dentro de tus ETFs"}}:null;
+    h+=
       '<div class="keyrow"><span><i style="background:var(--bar)"></i>Directo</span><span><i style="background:color-mix(in srgb,var(--bar) 45%,transparent)"></i>Dentro de tus ETFs</span></div>'+
       '<div class="hbars">'+rows.map(function(r){
         return '<div class="hb"><span class="n">'+esc(names[r.k]||r.k)+'</span><span class="p">'+esc(peso(r.t/eq*100))+'</span>'+
@@ -372,7 +366,9 @@
     var y=String(new Date().getFullYear()), py=String(+y-1), ty=0, tp=0, all=0, bySym={}, byM={};
     dv.forEach(function(t){ var v=t.disp||0; all+=v; if(t.d.slice(0,4)===y) ty+=v; if(t.d.slice(0,4)===py) tp+=v; bySym[t.sym]=(bySym[t.sym]||0)+v; byM[t.d.slice(0,7)]=(byM[t.d.slice(0,7)]||0)+v; });
     var months=[]; for(var i=11;i>=0;i--) months.push(addMonths(ym(),-i)); var mx=Math.max.apply(null,months.map(function(m){return byM[m]||0}))||1;
-    h+='<div class="stats">'+statCell("En "+y,esc(money(ty,2)))+statCell("En "+py,esc(money(tp,2)))+statCell("Últimos 12 meses",esc(money(months.reduce(function(s,m){return s+(byM[m]||0)},0),2)))+statCell("Desde el principio",esc(money(all,2)))+'</div>'+
+    var u12=months.reduce(function(s,m){ return s+(byM[m]||0); },0);
+    DICE.cDivs={f:money(u12,2),t:{k:"En los últimos 12 meses",v:money(u12,2),s:"Desde el principio, "+money(all,2)}};
+    h+='<div class="stats">'+(ty>0?statCell("En "+y,esc(money(ty,2))):"")+(tp>0?statCell("En "+py,esc(money(tp,2))):"")+'</div>'+
       '<div class="mbars" aria-label="Dividendos por mes">'+months.map(function(m){ var v=byM[m]||0; return '<div><i class="'+(v>0?"":"z")+'" style="height:'+(v>0?Math.max(v/mx*70,4):2).toFixed(0)+'px"></i><span>'+esc(MONTHS[+m.slice(5)-1].slice(0,1).toUpperCase())+'</span></div>'; }).join("")+'</div>'+
       '<div class="kv">'+Object.keys(bySym).sort(function(a,z){return bySym[z]-bySym[a]}).slice(0,6).map(function(s){
         var p=state.pos.filter(function(x){return x.sym===s})[0]; return '<span class="k">'+esc(p&&p.name||s)+'</span><span class="num">'+esc(money(bySym[s],2))+'</span>'; }).join("")+'</div>'+
@@ -391,6 +387,7 @@
       if(state.cur==="EUR"&&x.procE!=null&&x.costE!=null){ g=x.procE-x.costE; o.proc+=x.procE; }
       else if(x.procN!=null&&x.costN!=null){ g=conv(x.procN-x.costN,x.ccy==="EUR"?"EUR":"USD"); o.proc+=conv(x.procN,x.ccy==="EUR"?"EUR":"USD")||0; }
       if(g==null) o.ok=false; else o.g+=g; });
+    var ys=Object.keys(by).sort().reverse(), o0=by[ys[0]]; DICE.cReal=o0.ok?{f:signed(o0.g,0),c:cls(o0.g),t:{k:"Al vender, en "+ys[0],v:signed(o0.g,0),s:pl(o0.n,"venta","ventas")+" por "+money(o0.proc,0),c:cls(o0.g)}}:null;
     h+='<div class="ytable"><span class="h">Año</span><span class="h r">Ventas</span><span class="h r">Resultado</span>'+Object.keys(by).sort().reverse().map(function(yr){ var o=by[yr];
       return '<span>'+yr+'</span><span class="r muted">'+o.n+' por '+esc(money(o.proc,0))+'</span><span class="r num '+(o.ok?cls(o.g):"")+'"><b>'+(o.ok?esc(signed(o.g,2)):"—")+'</b></span>'; }).join("")+'</div>'+
       '<p class="muted">Orientativo y sin comisiones. Para la renta, usa el informe de Revolut.'+(r.warn.length?" Hay ventas de "+esc(r.warn.filter(function(s,i,a){return a.indexOf(s)===i}).join(", "))+" sin compras anteriores en el extracto: descarga el extracto desde el principio.":"")+'</p>';
@@ -402,7 +399,7 @@
     Promise.resolve().then(foldAll);
     var b=book();
     renderBench(b); renderDist(b); renderTarget(b); renderMovers(b); renderSect(b); renderXray(b); renderDivs(); renderReal();
-    ["cBench","cDist","cTarget","cMovers","cSect","cXray","cDivs","cReal"].forEach(function(id){ var el=$(id); el.hidden=(!el.innerHTML||!!el.querySelector(".vac"))&&!pg.contains(el); });
+    ["cBench","cDist","cTarget","cMovers","cSect","cXray","cDivs","cReal"].forEach(function(id){ var el=$(id); el.hidden=(!el.innerHTML||!!el.querySelector(".vac")||id==="cBench"&&!state.pos.length)&&!pg.contains(el); });
     renderCuads(b); [["spx","cBench"],["reparto","cDist"],["reparto","cTarget"]].forEach(function(x){ var el=$(x[1]); if(!pg.contains(el)&&$("cuads").querySelector('[data-q="'+x[0]+'"]')) el.hidden=true; });   // lo que tiene cuadro se abre desde él
     var algo=hayDatos(), falta=[]; $("cHist").hidden=!algo; if(!algo) $("cmpCard").hidden=true;
     if(!state.tx.length) falta=["si le ganas al S&P 500","tus dividendos","lo ganado al vender"]; if($("cMovers").hidden) falta.push("tus mejores y peores posiciones");

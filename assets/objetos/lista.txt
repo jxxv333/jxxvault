@@ -47,3 +47,14 @@ otros.py 44 pinza 4
 otros.py 44 pinza 5
 otros.py 44 pinza 6
 otros.py 44 pinza 7
+vacas.py 56 tumbona
+vacas.py 40 num 0
+vacas.py 40 num 1
+vacas.py 40 num 2
+vacas.py 40 num 3
+vacas.py 40 num 4
+vacas.py 40 num 5
+vacas.py 40 num 6
+vacas.py 40 num 7
+vacas.py 40 num 8
+vacas.py 40 num 9
