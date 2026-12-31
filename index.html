@@ -1133,6 +1133,12 @@ button.caja:active{filter:brightness(.96)}
 @keyframes sto{from{opacity:0;transform:translateY(16px) scale(.94)}}
 
 @media (prefers-reduced-motion:reduce){.caja,.tkw,.tj,.cuad{transition:none}.hucha.cae img,.tkt.sale,.pg[open],.big .dg,.st-o>*{animation:none}}
+/* un WebView de antes de 2021 no entiende aspect-ratio ni inset: las medidas, a mano */
+@supports not (aspect-ratio:1){
+.spr.clip{height:101px} .spr.sobre{height:105px} .cuad .im .sobre{height:92px} .caja{height:116px} .lock .caja{width:200px;height:138px} .hucha{height:129px} .taco{height:126px} .taco.mini{height:93px} .thp{height:180px}
+.caja img,.caja .pt,.hucha img,.taco img,.bille .bf,.tms,.torres canvas,.ani>svg{top:0;left:0} .tjs{top:14px;left:13px;right:13px}
+.st-o>*{position:static;display:block} .st-o>.taco{width:122px;height:126px;position:relative}
+}
 </style>
 </head>
 <body class="locked">
