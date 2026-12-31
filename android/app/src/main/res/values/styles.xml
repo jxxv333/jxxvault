@@ -13,15 +13,16 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
-        <!-- Tinta, como la app: es lo que se ve mientras carga y detrás de las barras del sistema con un WebView anterior al 140
-             (Capacitor deja ahí ese hueco). Por defecto sería blanco con el móvil en claro. -->
-        <item name="android:windowBackground">@color/tinta</item>
+        <!-- Papel (o tinta, con el móvil en oscuro): es lo que se ve mientras carga y detrás de las barras del sistema con un WebView anterior al 140
+             (Capacitor deja ahí ese hueco). -->
+        <item name="android:windowBackground">@color/fondo</item>
     </style>
 
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
-        <item name="android:statusBarColor">@color/tinta</item>
-        <item name="android:navigationBarColor">@color/tinta</item>
+        <item name="windowSplashScreenBackground">@color/fondo</item>
+        <item name="android:statusBarColor">@color/fondo</item>
+        <item name="android:navigationBarColor">@color/fondo</item>
     </style>
 </resources>

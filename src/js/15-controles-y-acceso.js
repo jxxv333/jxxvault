@@ -34,8 +34,8 @@
   $("impBtn2").addEventListener("click",function(){ $("revFile").click(); });
   $("keyBtn").addEventListener("click",function(){ openKeySheet(); });
   document.querySelectorAll("[data-incadd]").forEach(function(b){ b.addEventListener("click",function(){ openApuntar("inc"); }); });
-  $("incPrev").addEventListener("click",function(){incMonth=addMonths(incMonth,-1);renderIngresos()});
-  $("incNext").addEventListener("click",function(){incMonth=addMonths(incMonth,1);renderIngresos()});
+  $("incPrev").addEventListener("click",function(){incMonth=addMonths(incMonth,-1);renderIngresos(true)});
+  $("incNext").addEventListener("click",function(){incMonth=addMonths(incMonth,1);renderIngresos(true)});
   $("selA").addEventListener("change",function(){ if(isDay(this.value)){ selA=this.value; quick=null; } renderEvol(); });
   $("selB").addEventListener("change",function(){ if(isDay(this.value)){ selB=this.value; quick=null; } renderEvol(); });
   $("cmpQuick").querySelectorAll("button").forEach(function(b){ b.addEventListener("click",function(){ setQuick(b.dataset.days); renderEvol(); }); });
@@ -92,10 +92,11 @@
     $("pw1").value=""; $("pw2").value="";
     var lk=$("lock");   // al entrar, la pantalla de acceso se desvanece
     if(REDUCED) lk.hidden=true;
-    else{ lk.classList.add("out"); setTimeout(function(){ lk.hidden=true; lk.classList.remove("out"); },320); }
+    else{ puerta($("lkCaja"),true); setTimeout(function(){ lk.classList.add("out"); },still()?0:330); setTimeout(function(){ lk.hidden=true; lk.classList.remove("out"); puerta($("lkCaja"),false,true); },still()?320:650); }   // la caja se abre y se entra
     document.body.classList.remove("locked");
     sysBars();
     if(started) return; started=true;
+    if(!state.v41){ state.v41=true; state.theme="papel"; put(TH_LS,"papel"); }   // la 41 estrena el tema Papel: se pone una vez y después manda lo que se elija
     if(themeOk(state.theme)) put(TH_LS,state.theme); else state.theme=themeKey();
     themeApply();
     state.priv=hayDatos(); gMonth=ym();            // siempre se abre en Mi mes, en el mes actual y con los importes ocultos (recién creada no hay nada que ocultar)

@@ -1,6 +1,6 @@
   /* ---------- state ---------- */
   var state = {q:{spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}, fiatCur:"EUR", cur:"EUR", income:[], snaps:{}, days:{}, tab:"cartera",
-               pos:[], fh:"", cost:{}, tx:[], imp:null, priv:false, pview:"total", rng:{}, gSort:"amt", iSort:"amt", dview:"cls", range:"30", gastos:[], gRules:{}, gInvR:{}, gNext:{}, gImp:null, gCats:[], aOrder:[], banks:[], gBud:{}, target:{}, gLim:0, gLimM:{}, bkAt:0, lockAfter:300000, nBk:false, nExt:false, flows:[], fold:{}, mOrder:[], sOrder:{}, iv:"todo", iGoal:0, gFixR:{}, gView:"cal", theme:"", auto:{on:false}, inbox:[], lq:{}, cAuto:true, cAt:0, bkTo:null, met:[]};
+               pos:[], fh:"", cost:{}, tx:[], imp:null, priv:false, pview:"total", rng:{}, gSort:"amt", iSort:"amt", dview:"cls", range:"30", gastos:[], gRules:{}, gInvR:{}, gNext:{}, gImp:null, gCats:[], aOrder:[], banks:[], gBud:{}, target:{}, gLim:0, gLimM:{}, bkAt:0, lockAfter:300000, nBk:false, nExt:false, flows:[], fold:{}, mOrder:[], sOrder:{}, iv:"todo", iGoal:0, gFixR:{}, gView:"cal", theme:"", v41:false, auto:{on:false}, inbox:[], lq:{}, cAuto:true, cAt:0, bkTo:null, met:[]};
   // posiciones: {id, sym, kind:"etf"|"stock", q, name, avg (precio medio en su moneda), ccy, cEur (coste total en € con el cambio de cada compra), logo, ind, ctry, meta}
   function cleanPos(list){ return (Array.isArray(list)?list:[]).filter(function(p){return p&&isSym(p.sym)&&isFinite(p.q)&&p.q>0})
     .map(function(p){
@@ -81,6 +81,7 @@
     if(TABS.indexOf(saved.tab)>-1) state.tab=saved.tab;
     state.aOrder=cleanAOrder(saved.aOrder);
     if(typeof saved.theme==="string"&&/^[a-z]{2,10}$/.test(saved.theme)) state.theme=saved.theme;
+    state.v41=saved.v41===true;
     state.bkAt=+saved.bkAt>0&&isFinite(saved.bkAt)?+saved.bkAt:0;
     state.lockAfter=LOCK_OPTS.some(function(o){ return o.v===+saved.lockAfter; })&&saved.lockAfter!=null?+saved.lockAfter:300000;
     state.nBk=saved.nBk===true; state.nExt=saved.nExt===true;
@@ -96,7 +97,7 @@
     return ASSETS.slice().sort(function(a,b){ var i=o.indexOf(a.key), j=o.indexOf(b.key); return (i<0?99+ASSETS.indexOf(a):i)-(j<0?99+ASSETS.indexOf(b):j); }); }
   function stateData(){ syncFiat(); return {banks:state.banks,q:state.q,fiatCur:state.fiatCur,cur:state.cur,income:state.income,snaps:state.snaps,days:state.days,tab:state.tab,
     pos:state.pos,fh:state.fh,cost:state.cost,tx:state.tx,imp:state.imp,priv:state.priv,pview:state.pview,rng:state.rng,gSort:state.gSort,iSort:state.iSort,dview:state.dview,range:state.range,
-    gastos:state.gastos,gRules:state.gRules,gInvR:state.gInvR,gNext:state.gNext,gFixR:state.gFixR,gView:state.gView,gImp:state.gImp,gCats:state.gCats,gBud:state.gBud,target:state.target,gLim:state.gLim,gLimM:state.gLimM,flows:state.flows,fold:state.fold,mOrder:state.mOrder,sOrder:state.sOrder,iv:state.iv,iGoal:state.iGoal,aOrder:state.aOrder,theme:state.theme,bkAt:state.bkAt,lockAfter:state.lockAfter,nBk:state.nBk,nExt:state.nExt,auto:state.auto,inbox:state.inbox,lq:state.lq,cAuto:state.cAuto,cAt:state.cAt,bkTo:state.bkTo,met:state.met}; }
+    gastos:state.gastos,gRules:state.gRules,gInvR:state.gInvR,gNext:state.gNext,gFixR:state.gFixR,gView:state.gView,gImp:state.gImp,gCats:state.gCats,gBud:state.gBud,target:state.target,gLim:state.gLim,gLimM:state.gLimM,flows:state.flows,fold:state.fold,mOrder:state.mOrder,sOrder:state.sOrder,iv:state.iv,iGoal:state.iGoal,aOrder:state.aOrder,theme:state.theme,v41:state.v41,bkAt:state.bkAt,lockAfter:state.lockAfter,nBk:state.nBk,nExt:state.nExt,auto:state.auto,inbox:state.inbox,lq:state.lq,cAuto:state.cAuto,cAt:state.cAt,bkTo:state.bkTo,met:state.met}; }
   var saveFail=false;
   // si el almacenamiento está lleno, primero se sueltan las cachés (precios públicos, se vuelven a pedir)
   function putData(rec){
@@ -172,7 +173,15 @@
   }
   function fmtIn(n,dec){ if(n==null||!isFinite(n)) return ""; var s=dec==null?String(+n.toFixed(8)):n.toFixed(dec); return s.replace(".",","); }
   // cifra grande: los céntimos y el símbolo van más pequeños
-  function bigMoney(el,v){
+  // y las cifras que cambian entran rodando (ya: sin rodar, mientras se desliza)
+  function bigMoney(el,v,ya){ var antes=el.textContent; bigTxt(el,v); fitBig(el); if(!ya) rueda(el,antes); }
+  function fitBig(el){ el.style.fontSize=""; var w=el.clientWidth, s=el.scrollWidth; if(w&&s>w) el.style.fontSize=Math.floor(parseFloat(getComputedStyle(el).fontSize)*w/s*10)/10+"px"; }   // más de un millón: cabe más pequeño
+  function fitBigs(){ document.querySelectorAll("main.tab:not([hidden]) .big").forEach(fitBig); }
+  function rueda(el,antes){ var t=el.textContent; if(t===antes||!el.offsetParent||still()) return;
+    var n=t.length, k=antes.length, i=0, d=0;
+    (function anda(nodo){ [].slice.call(nodo.childNodes).forEach(function(h){ if(h.nodeType!==3){ anda(h); return; } var fr=document.createDocumentFragment();
+      h.data.split("").forEach(function(c){ var igual=antes.charAt(k-(n-i))===c; i++; if(igual||!/[\d•]/.test(c)){ fr.appendChild(document.createTextNode(c)); return; } var s=document.createElement("span"); s.className="dg"; s.style.setProperty("--i",d++); s.textContent=c; fr.appendChild(s); }); nodo.replaceChild(fr,h); }); })(el); }
+  function bigTxt(el,v){
     if(v==null||!isFinite(v)){ el.textContent="—"; return; }
     if(state.priv){ el.textContent=money(v); return; }
     var parts=new Intl.NumberFormat("es-ES",{style:"currency",currency:state.cur,minimumFractionDigits:2,maximumFractionDigits:2}).formatToParts(v), a="", b="", dec=false;

@@ -168,7 +168,7 @@
     setTimeout(function(){ f.querySelector("#l-amt").focus(); },60);
   }
   // presupuesto mensual por categoría, con la media de los últimos 3 meses como guía
-  function openBudgets(){
+  function openBudgets(k){   // k: la categoría que se va a cambiar
     var cats=gCats(), avg={}, ms=[1,2,3].map(function(i){return addMonths(ym(),-i)});
     ms.forEach(function(m){ var D=gMonthData(m); Object.keys(D.byC).forEach(function(c){ avg[c]=(avg[c]||0)+D.byC[c]/3; }); });
     var f=openSheet({title:"Presupuestos",saveLabel:"Guardar",
@@ -180,7 +180,7 @@
         if(bad) return "Revisa los importes: escribe un número, por ejemplo 200, o déjalo vacío.";
         state.gBud=out; save();
       }});
-    f.querySelectorAll(".gbud input").forEach(function(inp){ var v=state.gBud[inp.dataset.k]; if(v>0) inp.value=fmtIn(v,v%1?2:0); });
+    f.querySelectorAll(".gbud input").forEach(function(inp){ var v=state.gBud[inp.dataset.k]; if(v>0) inp.value=fmtIn(v,v%1?2:0); if(inp.dataset.k===k) setTimeout(function(){ inp.scrollIntoView({block:"center"}); inp.focus(); inp.select(); },80); });
   }
   /* Gastos fijos: lo que se cobra casi todos los meses, una vez, con un importe parecido y por las mismas fechas (alquiler, seguro,
      suscripciones). En suscripciones y facturas basta con que se repita: la fecha y el importe bailan más. Así el cine de cada mes no cuenta.

@@ -28,7 +28,7 @@
     if(!isCur) h+=statRow("Media al día",money(M.out/n,M.out/n<10?2:0));
     else if(!lim) h+=statRow("Media al día",money(M.out/dom,M.out/dom<10?2:0));
     var pv=P.out, mName=MONTHS[+pm.slice(5)-1];
-    if(pv>0) h+=statRow(isCur?"Frente al "+dom+" de "+mName:"Frente a "+mName,signed(M.out-pv,0),pct((M.out-pv)/pv*100,0).replace(" %","\u00a0%"),M.out>pv?"down":"up");
+    if(pv>0) h+=statRow(isCur&&dom<daysIn(pm)?"Frente al "+dom+" de "+mName:"Frente a "+mName,signed(M.out-pv,0),pct((M.out-pv)/pv*100,0).replace(" %","\u00a0%"),M.out>pv?"down":"up");
     $("gStats").innerHTML=h;
     ritData={m:m,pm:pm,n:n,dom:dom,isCur:isCur,lim:lim,M:M,cur:cumul(M,m),prev:PF.items.length?cumul(PF,pm):null,fc:fc,pend:isCur?fixed.filter(porCobrar):[]};
     ritPaint();
@@ -89,10 +89,8 @@
     state.income.forEach(function(e){ if(e.d&&e.d.slice(0,7)===R.m) D[Math.min(+e.d.slice(8),n)].inc.push(e); });
     R.pend.forEach(function(x){ D[Math.min(n,Math.max(x.day,R.dom))].pv.push(x); });   // lo que se retrasa, en hoy
     D.forEach(function(o){ o.l.sort(function(a,z){ return z.v-a.v; }); o.pv.sort(function(a,z){ return z.v-a.v; }); o.t=o.l.reduce(function(a,x){ return a+x.v; },0); });
-    if(!calDay||calDay.slice(0,7)!==R.m){   // el último día con algo apuntado
-      var d0=last; while(d0>1&&!D[d0].l.length) d0--;
-      calDay=R.m+"-"+String(D[d0].l.length?d0:last).padStart(2,"0"); }
-    var sel=Math.min(+calDay.slice(8),n), h='<div class="cal'+(state.priv?" oc":"")+'" role="group" aria-label="Lo de cada día">'+["L","M","X","J","V","S","D"].map(function(x){ return '<span class="wd" aria-hidden="true">'+x+'</span>'; }).join("");
+    if(calDay&&calDay.slice(0,7)!==R.m) calDay=null;   // sin día tocado no hay lista: lo del último ya está en el ticket
+    var sel=calDay?Math.min(+calDay.slice(8),n):0, h='<div class="cal'+(state.priv?" oc":"")+'" role="group" aria-label="Lo de cada día">'+["L","M","X","J","V","S","D"].map(function(x){ return '<span class="wd" aria-hidden="true">'+x+'</span>'; }).join("");
     for(i=0;i<first;i++) h+='<span></span>';
     for(i=1;i<=n;i++){ var o=D[i], c=o.l.length+o.inc.length+o.pv.length, ic="", v="", cl="", say="nada", ti=0;
       if(o.l.length){ ic=gIco(o.l[0].g,o.l[0].c); v=(o.t<-0.005?"+":"")+calNum(Math.abs(o.t)); if(o.t<-0.005) cl=" up"; say=money(o.t,0); }
@@ -103,6 +101,7 @@
     el.innerHTML=h;
     function row(ic,nm,sub,am,cls){ return '<li><button type="button"'+(cls?' class="'+cls+'"':'')+'>'+ic+'<span class="n">'+esc(nm)+(sub?' <small>'+esc(sub)+'</small>':'')+'</span><span class="a'+(am.charAt(0)==="+"?" up":"")+'">'+esc(am)+'</span></button></li>'; }
     function day(){
+      if(!sel){ el.querySelector(".cal-day").textContent=""; return; }
       var o=D[sel], box=el.querySelector(".cal-day"), go=[], h="", tp=o.pv.reduce(function(a,x){ return a+x.v; },0);
       o.l.forEach(function(it){ h+=row(gIco(it.g,it.c,"sm"),gDesc(it.g),"",(it.v<0?"+":"")+money(Math.abs(it.v),2)); go.push(function(){ openGasto(it.g); }); });
       o.inc.forEach(function(e){ h+=row(INC_IC.replace("inc","inc sm"),e.concept||"Ingreso","","+"+money(conv(e.amount,e.cur),2)); go.push(function(){ openIncome(e); }); });
@@ -110,8 +109,8 @@
       box.innerHTML='<div class="cal-dh"><span>'+esc(dayName(R.m+"-"+String(sel).padStart(2,"0")))+'</span>'+(o.l.length||!go.length?'<b>'+esc((o.t<-0.005?"+":"")+money(Math.abs(o.t),2))+'</b>':o.pv.length&&!o.inc.length?'<b>'+esc(money(tp,2))+'</b>':'')+'</div>'+(h?'<ul>'+h+'</ul>':'<p class="muted">Sin gastos.</p>');
       box.querySelectorAll("li button").forEach(function(b,k){ b.addEventListener("click",go[k]); });
     }
-    el.querySelectorAll(".cd").forEach(function(b){ b.addEventListener("click",function(){ sel=+b.dataset.d; calDay=R.m+"-"+String(sel).padStart(2,"0");
-      el.querySelectorAll(".cd").forEach(function(x){ x.setAttribute("aria-pressed",String(x===b)); }); day(); }); });
+    el.querySelectorAll(".cd").forEach(function(b){ b.addEventListener("click",function(){ sel=sel===+b.dataset.d?0:+b.dataset.d; calDay=sel?R.m+"-"+String(sel).padStart(2,"0"):null;   // tocarlo otra vez lo cierra
+      el.querySelectorAll(".cd").forEach(function(x){ x.setAttribute("aria-pressed",String(x===b&&!!sel)); }); day(); }); });
     day();
   }
   // «Hoy», «Ayer» o «viernes 12»
@@ -128,14 +127,12 @@
   function fijoDia(x,m){ return m+"-"+String(Math.min(x.day,daysIn(m))).padStart(2,"0"); }
   function enDias(d){ var k=Math.round((dDate(d)-dDate(dayKey(Date.now())))/864e5); return k<=0?"hoy":k===1?"mañana":k<=7?"en "+k+" días":"el "+dShort(d); }
   function may(s){ return s.charAt(0).toUpperCase()+s.slice(1); }
-  function renderFixed(fx){
-    var card=$("gFixCard"), isCur=gMonth===ym(), dom=new Date().getDate(); card.hidden=!fx.length; if(!fx.length) return;
-    var sum=function(l){ return l.reduce(function(s,x){ return s+x.v; },0); }, tot=sum(fx), pend=isCur?fx.filter(porCobrar).sort(function(a,z){ return a.day-z.day; }):[];
-    $("gFixTot").textContent=money(tot,0)+" al mes";
-    var luego=addMonths(gMonth,1), sig=fx.slice().sort(function(a,z){ return a.day-z.day; })[0];   // con todo cobrado, el primero del mes que viene
-    var h='<div class="rstats">'+(!isCur?"":pend.length?statRow("Por cobrar este mes",money(sum(pend),0),pl(pend.length,"cobro","cobros")+", el próximo "+enDias(fijoDia(pend[0],gMonth))):statRow("Próximo cobro",may(enDias(fijoDia(sig,luego))),sig.n+", "+money(sig.v,2)))+statRow("Al año",money(tot*12,0))+'</div>', all=[];
+  function renderFixed(fx){   // dentro de la página «Suscripciones y fijos»
+    var isCur=gMonth===ym(), dom=new Date().getDate(), sum=function(l){ return l.reduce(function(s,x){ return s+x.v; },0); }, tot=sum(fx), pend=isCur?fx.filter(porCobrar).sort(function(a,z){ return a.day-z.day; }):[];
+    var luego=addMonths(gMonth,1);
+    var h=!isCur?"":'<div class="kpis"><div class="kpi"><span class="k">Al mes</span><span class="v">'+esc(money(tot,0))+'</span><span class="hint">'+esc(money(tot*12,0))+' al año</span></div>'+(isCur?'<div class="kpi"><span class="k">Falta por cobrar</span><span class="v">'+(pend.length?esc(money(sum(pend),0)):"Nada")+'</span><span class="hint">'+(pend.length?pl(pend.length,"cobro","cobros"):"este mes")+'</span></div>':'')+'</div>', all=[];
     [["Suscripciones",fx.filter(function(x){ return x.sub; })],["Otros fijos",fx.filter(function(x){ return !x.sub; })]].forEach(function(q,i,dos){ var l=q[1]; if(!l.length) return;
-      if(dos[0][1].length&&dos[1][1].length) h+='<div class="fixg"><span>'+q[0]+'</span><span>'+esc(money(sum(l),2))+'</span></div>';
+      h+='<div class="fixg"><h2>'+q[0]+'</h2><span>'+esc(money(sum(l),2))+'</span></div>';
       l.sort(function(a,z){ return (a.last?1:0)-(z.last?1:0)||a.day-z.day; });
       h+='<ul class="fix">'+l.map(function(x){ var when, late=false, d=x.day-dom; all.push(x);
         if(x.last){ var nx=isCur?enDias(fijoDia(x,luego)):""; when="Cobrado el "+x.paid+(nx&&nx.indexOf("el ")!==0?", y otra vez "+nx:""); }

@@ -1,0 +1,12 @@
+# Los objetos de la app
+
+Los dibujos de `img/` (caja fuerte, cartera, pinza de billetes, hucha, sobre, taco, monedas, iconos de cada activo) son modelos hechos con
+código y dibujados con Blender (Cycles), todos con la misma luz y los mismos materiales: petróleo `#0F5560`, latón `#DDAA45` y marfil `#F2ECDF`.
+
+    pip install bpy pillow numpy          # Python 3.11, en un entorno aparte
+    ESC=88 xargs -L1 python < lista.txt   # dibuja los 49 PNG en esta carpeta (unos 15 min; no se suben)
+    python pasa.py ../../img              # recorta, suaviza la sombra y los pasa a WebP
+
+`com.py`, `obj.py` y `base.py`: luz, materiales y piezas comunes. `cofre.py`: la caja fuerte por capas (cuerpo, lo de dentro y 14 fotogramas de la
+puerta). `ico.py`: los iconos de Activos. `otros.py`: lo demás. La letra de los billetes es IBM Plex Sans 600 (`Plex600_2.ttf`, de
+`@fontsource/ibm-plex-sans`, que no va en el repo).

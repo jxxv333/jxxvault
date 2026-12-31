@@ -9,13 +9,14 @@
 <title>Jxxvault</title>
 <meta name="description" content="Tu patrimonio en privado: acciones, ETFs, oro, plata, bitcoin y efectivo con precio en directo, rentabilidad y análisis.">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#0B0C10">
+<meta name="theme-color" content="#F5F2EA">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
 /* @include css/fuentes.css */
 /* @include css/app.css */
+/* @include css/objetos.css */
 </style>
 </head>
 <body class="locked">
@@ -25,7 +26,7 @@
 <div class="lock" id="lock">
   <div class="aura" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
   <div class="box">
-    <svg class="vmark" aria-hidden="true"><use href="#i-vault"/></svg>
+    <span class="caja" id="lkCaja" data-f="0" aria-hidden="true"><img src="img/caja.webp" alt=""><i class="pt"></i></span>
     <div class="wordmark">Jxxvault</div>
     <form id="lockForm" novalidate>
       <p class="lead" id="lockLead">Inicia sesión</p>
@@ -59,10 +60,13 @@
 
   <!-- ============ CARTERA ============ -->
   <main class="tab" id="tab-cartera">
-    <section class="stage" aria-live="polite">
-      <p class="hl">Patrimonio</p>
-      <div class="big" id="total">—</div>
-      <p class="chg" id="pLabel"></p>
+    <section class="stage obj" aria-live="polite">
+      <button type="button" class="caja" id="caja" data-f="0" aria-label="Mostrar importes"><img src="img/caja.webp" alt=""><img data-c="stock" src="img/caja-stock.webp" alt="" hidden><img data-c="btc" src="img/caja-btc.webp" alt="" hidden><img data-c="gold" src="img/caja-gold.webp" alt="" hidden><img data-c="silver" src="img/caja-silver.webp" alt="" hidden><img data-c="fiat" src="img/caja-fiat.webp" alt="" hidden><img data-c="dep" src="img/caja-dep.webp" alt="" hidden><i class="pt"></i></button>
+      <div class="htx">
+        <p class="hl">Patrimonio</p>
+        <div class="big" id="total">—</div>
+        <p class="chg" id="pLabel"></p>
+      </div>
     </section>
     <section class="card" id="cChart">
       <div class="pchart" id="pchart"></div>
@@ -77,7 +81,6 @@
     </section>
 
     <section class="card" id="aCard"><div class="card-h"><h2>Activos</h2></div>
-      <div class="alloc" id="alloc" aria-hidden="true"></div>
       <ul class="list" id="assets"></ul>
       <div class="cfoot"><button type="button" class="btn" data-act="add"><svg aria-hidden="true"><use href="#i-plus"/></svg>Acción o ETF</button><button type="button" class="btn" data-act="imp"><svg aria-hidden="true"><use href="#i-download"/></svg>Extracto de Revolut</button></div></section>
     <div class="status" id="status" data-s="loading"><span id="statusText">Conectando…</span><button type="button" class="btn" id="refresh" aria-label="Actualizar precios"><svg aria-hidden="true"><use href="#i-refresh"/></svg></button></div>
@@ -86,6 +89,7 @@
   <!-- ============ ANÁLISIS ============ -->
   <main class="tab" id="tab-analisis" hidden>
     <section class="stage slim"><h1 class="ptitle">Análisis</h1></section>
+    <div class="cuads" id="cuads" hidden></div>
     <div class="secs" data-secs="analisis">
     <section class="card" id="cBench" data-m="cBench"></section>
     <section class="card" id="cHist" data-m="cHist">
@@ -120,15 +124,24 @@
 
   <!-- ============ MI MES ============ -->
   <main class="tab" id="tab-gastos" hidden>
-    <section class="stage" aria-live="polite">
-      <div class="mpill"><button type="button" id="gPrev" aria-label="Mes anterior">‹</button><span id="gMonth">—</span><button type="button" id="gNext" aria-label="Mes siguiente">›</button></div>
-      <p class="hl" id="mStK">Gastado</p>
-      <div class="big" id="mStV">—</div>
-      <button type="button" class="stsub" id="mStS" data-act="lim" aria-label="Cambiar el límite de gasto"></button>
-      <button type="button" class="linkrow" id="storyBtn" hidden><span id="storyTxt">Resumen del mes</span><svg aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <section class="stage obj">
+      <span class="spr clip" id="mObj" data-f="6" aria-hidden="true"></span>
+      <div class="htx" aria-live="polite">
+        <div class="mpill"><button type="button" id="gPrev" aria-label="Mes anterior"><svg aria-hidden="true"><use href="#i-chev"/></svg></button><span id="gMonth">—</span><button type="button" id="gNext" aria-label="Mes siguiente"><svg aria-hidden="true"><use href="#i-chev"/></svg></button></div>
+        <p class="hl" id="mStK">Gastado</p>
+        <div class="big" id="mStV">—</div>
+        <button type="button" class="stsub" id="mStS" data-act="lim" aria-label="Cambiar el límite de gasto"></button>
+      </div>
     </section>
+    <div class="dia" id="mDiaBox" hidden>
+      <div class="desl" id="mDesl" role="slider" tabindex="0" aria-label="Día del mes"></div>
+      <div class="ranura" aria-hidden="true"></div>
+      <div class="tkw"><div class="tkt" id="mTkt"></div></div>
+      <div class="mlinks"><button type="button" class="tlink" id="storyBtn" hidden><span id="storyTxt">Resumen del mes</span></button><button type="button" class="tlink ver" id="verTodos">Ver todos</button></div>
+    </div>
     <div id="auBox" class="au-box" hidden></div>
     <div class="secs" id="mCards" data-secs="gastos">
+    <section class="card" id="gFixCard" data-m="fijos" data-nofold hidden><div class="card-h"><h2 id="gFixH">Próximos cobros</h2><button type="button" class="tlink ver" id="gFixVer">Ver todos</button></div><div class="hojas" id="gHojas"></div></section>
     <section class="card" id="mSum" data-m="mes" aria-live="polite"></section>
 
     <section class="card" id="iSec" data-m="inv">
@@ -153,7 +166,6 @@
     </div>
       <section class="card" id="gCatCard" data-m="cats"><div class="card-h"><h2>Por categoría</h2><span class="hv s" id="gCatN"></span></div><div class="gcats" id="gCats"></div>
         <div class="cfoot"><button type="button" class="btn" id="gBudBtn">Presupuestos</button><button type="button" class="btn" id="gEditCats">Editar categorías</button></div></section>
-      <section class="card" id="gFixCard" data-m="fijos" hidden><div class="card-h"><h2>Suscripciones y fijos</h2><span class="hv s" id="gFixTot"></span></div><div id="gFix"></div></section>
       <section class="card" id="gListBox" data-m="lista"><div class="card-h"><h2 id="gListH">Todos los gastos</h2><span class="hv s" id="gListN"></span></div>
         <div class="gfind"><label class="field"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="gQ" placeholder="Buscar en todos los meses" autocomplete="off" enterkeyhint="search" aria-label="Buscar gastos"></label>
           <div class="gfilt"><div class="chips" id="gSort" role="group" aria-label="Ordenar"></div><div class="chips" id="gAmt" role="group" aria-label="Importe"><button type="button" data-a="20" aria-pressed="false">+20 €</button><button type="button" data-a="50" aria-pressed="false">+50 €</button><button type="button" data-a="100" aria-pressed="false">+100 €</button></div></div></div>
@@ -164,11 +176,15 @@
 
   <!-- ============ INGRESOS ============ -->
   <main class="tab" id="tab-ingresos" hidden>
-    <section class="stage" aria-live="polite">
-      <div class="mpill"><button type="button" id="incPrev" aria-label="Mes anterior">‹</button><span id="incMonth">—</span><button type="button" id="incNext" aria-label="Mes siguiente">›</button></div>
-      <p class="hl">Ha entrado</p>
-      <div class="big" id="incTotal">—</div>
-      <p class="chg" id="incChg"></p>
+    <section class="stage obj">
+      <span class="hucha" id="hucha" aria-hidden="true"><img class="mo" src="img/moneda.webp" alt=""><img src="img/hucha.webp" alt=""></span>
+      <div class="htx" aria-live="polite">
+        <div class="mpill"><button type="button" id="incPrev" aria-label="Mes anterior"><svg aria-hidden="true"><use href="#i-chev"/></svg></button><span id="incMonth">—</span><button type="button" id="incNext" aria-label="Mes siguiente"><svg aria-hidden="true"><use href="#i-chev"/></svg></button></div>
+        <p class="hl" id="incK">Te has quedado</p>
+        <div class="big" id="incKeep">—</div>
+        <p class="chg" id="incPc"></p>
+      </div>
+      <div class="kpis"><div class="kpi"><span class="k">Ha entrado</span><span class="v" id="incTotal">—</span><span class="hint" id="incChg"></span></div><div class="kpi" id="incOutK"><span class="k">Has gastado</span><span class="v" id="incOut">—</span></div></div>
     </section>
     <div class="secs" data-secs="ingresos">
     <section class="card" id="incCard" data-m="incCard"><div class="card-h"><h2>Ingresos</h2></div>
@@ -265,6 +281,10 @@
     <p class="snote ver" id="appVer">Jxxvault · versión web</p>
   </div>
 </dialog>
+<dialog class="thv pg" id="pg" aria-labelledby="pgT">
+  <div class="thv-top"><button type="button" class="iconbtn" id="pgX" aria-label="Volver"><svg aria-hidden="true"><use href="#i-back"/></svg></button><h2 id="pgT"></h2><button type="button" class="iconbtn" id="pgA" hidden><svg aria-hidden="true"><use href="#i-plus"/></svg></button></div>
+  <div class="pg-body" id="pgB"></div>
+</dialog>
 <dialog class="story" id="story" aria-label="Resumen del mes">
   <div class="st-top"><div class="st-prog" id="stProg" aria-hidden="true"></div><button type="button" class="iconbtn" id="stX" aria-label="Cerrar"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
   <div class="st-body" id="stBody" aria-live="polite"></div>
@@ -278,6 +298,7 @@
 /* @include js/04-precios.js */
 /* @include js/05-cartera.js */
 /* @include js/05b-metales.js */
+/* @include js/05c-caja.js */
 /* @include js/06-hoja.js */
 /* @include js/07-analisis.js */
 /* @include js/08-revolut.js */
@@ -287,6 +308,8 @@
 /* @include js/10-tickets.js */
 /* @include js/10b-ritmo.js */
 /* @include js/10c-inversion.js */
+/* @include js/10d-dia.js */
+/* @include js/10e-paginas.js */
 /* @include js/11-ingresos-evolucion.js */
 /* @include js/12-interfaz.js */
 /* @include js/12b-resumen.js */

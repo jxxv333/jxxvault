@@ -398,16 +398,8 @@
     if(!has) $("storyBtn").hidden=true;
     $("gEmpty").hidden=has; ["gMain","gCatCard","gListBox"].forEach(function(k){ $(k).hidden=!has; }); if(!has) $("gFixCard").hidden=true;
     renderMes(has?M:{out:0});
-    var inc=monthIncome(gMonth), lim=gLimFor(gMonth), stS=$("mStS"), fx=has?gFixed(gMonth):[], fc=has&&isCur?gForecast(gMonth,M,fx):null;
-    // escenario (arriba, sobre el fondo): con límite, lo que te queda y cuánto al día (una sola cuenta: ya sin los fijos que faltan); sin límite, lo gastado
-    if(lim&&has){ var left=lim-M.out, rr=M.out/lim, free=fc?left-fc.pend:0, dl=fc?fc.left+1:0;
-      $("mStK").textContent=left>=0?(isCur?"Te quedan":"Te sobraron"):"Te has pasado"; bigMoney($("mStV"),Math.abs(left));
-      stS.innerHTML='<span class="stbar"><i style="width:'+(Math.min(rr,1)*100).toFixed(1)+'%;background:'+limColor(rr)+'"></i></span><span class="two2"><span>Gastado <b>'+esc(money(M.out,0))+'</b> de '+esc(money(lim,0))+'</span>'+
-        (fc&&left>0?'<span id="mDia">'+(free>0?'<b>'+esc(money(free/dl,free/dl<10?2:0))+'</b> al día':'los fijos no caben')+'</span>':'')+'</span>';
-      auraKey.gastos=rr>1?"over":rr>=0.85?"near":rr>=0.6?"mid":"ok"; }
-    else{ $("mStK").textContent="Gastado"; bigMoney($("mStV"),has?M.out:0);
-      stS.innerHTML=(has&&inc>0?'<span><b>'+esc(num(M.out/inc*100,0))+' %</b> de lo que ha entrado</span>':'')+'<b class="u">Poner un límite de gasto</b>';
-      auraKey.gastos="calm"; }
+    var inc=monthIncome(gMonth), lim=gLimFor(gMonth), fx=has?gFixed(gMonth):[], fc=has&&isCur?gForecast(gMonth,M,fx):null;
+    renderDia(has?M:{out:0,items:[]},lim,inc,fc);   // arriba: lo que te queda, los días y el ticket (10d-dia.js)
     auraSet();
     if(!has) return;
     bigMoney($("gTotal"),M.out);
@@ -416,7 +408,7 @@
     $("gPend").hidden=!pend.length;
     if(pend.length) $("gPendT").textContent=pl(pend.length,"comercio","comercios")+" sin clasificar: "+pl(pn,"gasto","gastos")+" en todos los meses ("+money(pv,0)+").";
     renderRitmo(M,P,fx,fc);
-    $("storyBtn").hidden=!M.items.length; $("storyTxt").textContent="Ver el resumen de "+MONTHS[+gMonth.slice(5)-1];
+    $("storyBtn").hidden=!M.items.length; $("storyTxt").textContent="Resumen de "+MONTHS[+gMonth.slice(5)-1];
     // categorías
     var cats=Object.keys(M.byC); gCats().forEach(function(c){ if(gBudOf(c.k)&&cats.indexOf(c.k)<0) cats.push(c.k); });   // con presupuesto aparecen aunque aún no haya gastos
     cats.sort(function(a,z){return (a==="sin")-(z==="sin")||(M.byC[z]||0)-(M.byC[a]||0)});
@@ -438,7 +430,7 @@
       var its=M.items.filter(function(it){return it.c===c}).sort(function(a,z){return Math.abs(z.v)-Math.abs(a.v)||(a.g.d<z.g.d?1:-1)});
       w.querySelectorAll("[data-gi]").forEach(function(b){ var it=its[+b.dataset.gi]; b.querySelector(".n").textContent=gDesc(it.g); b.addEventListener("click",function(){ openGasto(it.g); }); }); });
     // comercios
-    renderFixed(fx);
+    renderHojas(fx);
     renderGList(M);
   }
   /* Todos los gastos: los del mes de mayor a menor importe. Al buscar, se busca en todos los meses (nombre, comercio o

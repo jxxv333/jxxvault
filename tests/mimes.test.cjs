@@ -8,7 +8,8 @@ const { ok, PW, browser, page, login, reveal, tab, demo, tmp, ymOff, done } = re
   await p.click('#tab-gastos [data-act="lim"]'); await p.waitForTimeout(200); await p.fill("#l-amt", "1000"); await p.click("#sheet button[type=submit]"); await p.waitForTimeout(300);
   await p.click('[data-rm="rit"]'); await p.waitForTimeout(200);
   ok(await p.locator(".rit-svg path.cur").count() === 1 && await p.locator(".rit-svg path.prev").count() === 1, "gráfico: este mes y el anterior");
-  ok(await p.locator("#gStats .rst").count() === 2, "dos cifras debajo: cómo acabarás y frente al mes pasado");
+  const fin = new Date(Date.now() + 864e5).getDate() === 1;   // el último día del mes ya no hay previsión
+  ok(await p.locator("#gStats .rst").count() === (fin ? 1 : 2), "dos cifras debajo: cómo acabarás y frente al mes pasado");
   const lim = await p.evaluate(() => document.querySelector(".rit-svg .lim") ? document.querySelector(".rit-leg").textContent : "");
   ok(/Límite/.test(lim), "con límite, la línea de límite: " + lim);
   await p.locator(".rit-svg").scrollIntoViewIfNeeded(); await p.waitForTimeout(200);
@@ -23,7 +24,8 @@ const { ok, PW, browser, page, login, reveal, tab, demo, tmp, ymOff, done } = re
   await p.locator(".cal-day li button").first().click(); await p.waitForTimeout(250);
   ok(await p.locator("#sheet[open] #g-name").count() === 1, "y desde ahí se abre la ficha");
   await p.click("#sheet [data-x]"); await p.waitForTimeout(150);
-  ok(await p.locator("#gFix li").count() > 0 && /Cobrado el \d+|Hacia el \d+|aún no|Mañana|Hoy/.test(await p.textContent("#gFix")), "gastos fijos con su día");
+  await p.click("#gFixVer"); await p.waitForTimeout(300);
+  ok(await p.locator("#gFix li").count() > 0 && /Cobrado el \d+|Hacia el \d+|aún no|Mañana|Hoy/.test(await p.textContent("#gFix")), "gastos fijos con su día"); await p.click("#pgX"); await p.waitForTimeout(150);
   await p.click('#gSort button:has-text("Fecha")'); await p.waitForTimeout(200);
   ok(await p.locator("#gList li.gday").count() > 0, "por fecha, separados por días");
   await p.click('#gSort button:has-text("Importe")'); await p.waitForTimeout(200);
@@ -48,6 +50,6 @@ const { ok, PW, browser, page, login, reveal, tab, demo, tmp, ymOff, done } = re
   const q = await page(b), d = demo(); [[-3, 10, 3], [-2, 22, 12], [-1, 35, 20]].forEach(([m, amt, dia], i) => d.data.gastos.push({ id: "bar" + i, d: ymOff(m) + "-" + String(dia).padStart(2, "0"), desc: "Bar Variable", amt, k: "out", ccy: "EUR", t: "CARD_PAYMENT" }));
   const f = path.join(tmp, "fijos.json"); fs.writeFileSync(f, JSON.stringify(d));
   await login(q); await q.setInputFiles("#importFile", f); await q.waitForFunction(() => /importada/.test(document.getElementById("backupMsg").textContent)); await tab(q, "gastos"); await q.click("#gPrev"); await q.waitForTimeout(300);
-  const fijos = await q.textContent("#gFix"); ok(/Telefonía Ejemplo/.test(fijos) && !/Bar Variable/.test(fijos), "gastos fijos: la telefonía sí, el bar de cada mes no");
+  await q.click("#gFixVer"); await q.waitForTimeout(300); const fijos = await q.textContent("#gFix"); ok(/Telefonía Ejemplo/.test(fijos) && !/Bar Variable/.test(fijos), "gastos fijos: la telefonía sí, el bar de cada mes no");
   await done(b, [p, q]);
 })();

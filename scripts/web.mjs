@@ -10,6 +10,7 @@ const PLUGINS = ["App", "Filesystem", "Share", "NativeBiometric", "LocalNotifica
 rmSync("www", { recursive: true, force: true });
 mkdirSync("www");
 for (const f of FILES) cpSync(f, `www/${f}`);
+cpSync("img", "www/img", { recursive: true });   // los objetos (caja, cartera, hucha…)
 cpSync("node_modules/@capacitor/core/dist/capacitor.js", "www/capacitor.js");
 
 const html = readFileSync("www/index.html", "utf8");

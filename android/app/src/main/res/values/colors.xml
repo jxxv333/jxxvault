@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="tinta">#0B0C10</color>
+    <!-- Lo que se ve mientras abre: el papel del tema por defecto; con el móvil en oscuro, tinta (values-night) -->
+    <color name="fondo">#F5F2EA</color>
 </resources>

@@ -1,0 +1,49 @@
+ico.py 48 acc
+ico.py 48 oro
+ico.py 48 plata
+ico.py 48 btc
+ico.py 48 cash
+ico.py 48 casa
+cofre.py 48 fiat
+cofre.py 48 stock
+cofre.py 48 btc
+cofre.py 48 gold
+cofre.py 48 silver
+cofre.py 48 dep
+cofre.py 48 cuerpo
+cofre.py 40 puerta 0
+cofre.py 40 puerta 7
+cofre.py 40 puerta 16
+cofre.py 40 puerta 28
+cofre.py 40 puerta 40
+cofre.py 40 puerta 52
+cofre.py 40 puerta 64
+cofre.py 40 puerta 76
+cofre.py 40 puerta 88
+cofre.py 40 puerta 100
+cofre.py 40 puerta 112
+cofre.py 40 puerta 122
+cofre.py 40 puerta 131
+cofre.py 40 puerta 138
+otros.py 48 hucha
+otros.py 48 moneda
+otros.py 48 bloque
+otros.py 48 mon
+otros.py 48 monp
+otros.py 48 tarta
+otros.py 48 torres
+otros.py 48 piel
+otros.py 48 fondo
+otros.py 44 sobre 0
+otros.py 44 sobre 1
+otros.py 44 sobre 2
+otros.py 44 sobre 3
+otros.py 44 sobre 4
+otros.py 44 pinza 0
+otros.py 44 pinza 1
+otros.py 44 pinza 2
+otros.py 44 pinza 3
+otros.py 44 pinza 4
+otros.py 44 pinza 5
+otros.py 44 pinza 6
+otros.py 44 pinza 7

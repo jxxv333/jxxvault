@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.webkit.WebView;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.pm.ShortcutInfoCompat;
 import androidx.core.content.pm.ShortcutManagerCompat;
 import androidx.core.graphics.drawable.IconCompat;
@@ -21,6 +22,7 @@ public class MainActivity extends BridgeActivity {
             WebView wv = getBridge().getWebView();
             wv.setVerticalScrollBarEnabled(false);
             wv.setHorizontalScrollBarEnabled(false);
+            wv.setBackgroundColor(ContextCompat.getColor(this, R.color.fondo));   // hasta que se pinta la app, el mismo fondo que la ventana
         }
         // Al cambiar de app, la miniatura de «recientes» no enseña tus importes (las capturas de pantalla siguen funcionando).
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false);

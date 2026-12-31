@@ -143,8 +143,8 @@
      Las compras y ventas del extracto de Revolut cuentan solas (txFlows); al cambiar cantidades en Cartera la app pregunta (askFlow). */
   var FCLS=CLASSES.filter(function(c){return c.k!=="dep"}).map(function(c){ return {k:c.k,name:c.k==="fiat"?"Efectivo y ahorro":c.name,c:c.c}; }).concat([{k:"otro",name:"Otros",c:"--muted"}]);
   var FCL={}; FCLS.forEach(function(c){ FCL[c.k]=c; });
-  var FMARK={stock:'<svg aria-hidden="true"><use href="#i-stocks"/></svg>',etf:'<b class="t">ETF</b>',gold:'<b class="t">Au</b>',silver:'<b class="t">Ag</b>',btc:'<b class="t">₿</b>',fiat:'<b class="t">€</b>',otro:'<svg aria-hidden="true"><use href="#gi-tag"/></svg>'};
-  function fChip(k,size){ var c=FCL[k]||FCL.otro; return '<span class="gico'+(size?" "+size:"")+'" style="--c:var('+c.c+')">'+(FMARK[k]||FMARK.otro)+'</span>'; }
+  var FOBJ={stock:"acc",etf:"tarta",gold:"oro",silver:"plata",btc:"btc",fiat:"cash"};   // los mismos objetos que en Cartera; los ETFs, una tarta (un trozo de muchas empresas)
+  function fChip(k,size){ var c=FCL[k]||FCL.otro; return '<span class="gico ob'+(size?" "+size:"")+'" style="--c:var('+c.c+')">'+(FOBJ[k]?'<img src="img/'+FOBJ[k]+'.webp" alt="">':'<svg aria-hidden="true"><use href="#gi-tag"/></svg>')+'</span>'; }
   function cleanFlows(list){ return (Array.isArray(list)?list:[]).filter(function(f){ return f&&isDay(f.d)&&FCL[f.c]&&isFinite(f.v)&&+f.v!==0; }).slice(-2000)
     .map(function(f){ var o={id:String(f.id||uid()).slice(0,40),d:f.d,c:f.c,v:Math.round(+f.v*100)/100,n:str(f.n,60),src:f.src==="cartera"?"cartera":"manual"}; if(isSym(f.s)) o.s=String(f.s).toUpperCase(); return o; }); }
   function low1(n){ return n==="ETFs"?n:n.toLowerCase(); }
@@ -402,7 +402,8 @@
     Promise.resolve().then(foldAll);
     var b=book();
     renderBench(b); renderDist(b); renderTarget(b); renderMovers(b); renderSect(b); renderXray(b); renderDivs(); renderReal();
-    ["cBench","cDist","cTarget","cMovers","cSect","cXray","cDivs","cReal"].forEach(function(id){ var el=$(id); el.hidden=!el.innerHTML||!!el.querySelector(".vac"); });
+    ["cBench","cDist","cTarget","cMovers","cSect","cXray","cDivs","cReal"].forEach(function(id){ var el=$(id); el.hidden=(!el.innerHTML||!!el.querySelector(".vac"))&&!pg.contains(el); });
+    renderCuads(b); [["spx","cBench"],["reparto","cDist"],["reparto","cTarget"]].forEach(function(x){ var el=$(x[1]); if(!pg.contains(el)&&$("cuads").querySelector('[data-q="'+x[0]+'"]')) el.hidden=true; });   // lo que tiene cuadro se abre desde él
     var algo=hayDatos(), falta=[]; $("cHist").hidden=!algo; if(!algo) $("cmpCard").hidden=true;
     if(!state.tx.length) falta=["si le ganas al S&P 500","tus dividendos","lo ganado al vender"]; if($("cMovers").hidden) falta.push("tus mejores y peores posiciones");
     $("cMore").hidden=!falta.length;
