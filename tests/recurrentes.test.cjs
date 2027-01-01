@@ -6,15 +6,15 @@ const { ok, browser, page, login, reveal, tab, lista, cierra, anio, importa, rel
   const b = await browser(), p = await page(b, { viewport: { width: 360, height: 780 }, hoy: "2027-01-08T10:00:00" }), d = anio();
   d.banks.push({ id: "b2", name: "Banco Inventado", amount: 50, cur: "EUR" });
   await login(p); await importa(p, d); await reveal(p); await tab(p, "gastos"); await p.waitForTimeout(300);
-  const t = async (s) => (await p.textContent(s)).replace(/\s+/g, " ").trim(), hojas = () => p.$$eval("#gHojas .hoja:not(.mas)", (l) => l.map((x) => x.textContent.replace(/\s+/g, " ").trim()));
+  const t = async (s) => (await p.textContent(s)).replace(/\s+/g, " ").trim(), hojas = () => p.$$eval("#gCal .cal-day li", (l) => l.map((x) => x.textContent.replace(/\s+/g, " ").trim()));
   const pon = async (k, o) => { if (k) await p.click(`#sheet .seg [data-v="${k}"]`); for (const [s, v] of Object.entries(o)) { if (s === "ev" || s === "acc") await p.selectOption("#r-" + s, v); else if (s === "cat") await p.click(`#r-cat [data-c="${v}"]`); else await p.fill("#r-" + s, v); } await p.click("#sheet button[type=submit]"); await p.waitForTimeout(450); };
   const fila = (n) => p.$$eval("#gFix li", (l, n) => (l.map((x) => x.textContent.replace(/\s+/g, " ").trim()).find((x) => x.startsWith(n)) || ""), n);
   const anota = async (n) => { await lista(p); const r = await p.$$eval("#gList .grow", (l, n) => l.map((x) => x.textContent.replace(/\s+/g, " ").trim()).filter((x) => x.includes(n)), n); await cierra(p); return r; };
 
   // desde Mi mes, «+»: lo que falta se dice
-  await p.click("#gHojas .mas"); await p.waitForTimeout(250); await p.click("#sheet button[type=submit]"); await p.waitForTimeout(150); ok(/Ponle un nombre/.test(await t("#sheet .err")), "sin nombre, lo dice");
+  await p.click("#gCal [data-rec]"); await p.waitForTimeout(250); await p.click("#sheet button[type=submit]"); await p.waitForTimeout(150); ok(/Ponle un nombre/.test(await t("#sheet .err")), "sin nombre, lo dice");
   await pon("", { n: "Gimnasio Inventado", v: "29,90", d: "2027-01-10", acc: "Banco Inventado", cat: "salud" });
-  ok(/Gimnasio Inventado, en 2 días/.test(await t("#toast")) && (await hojas()).some((x) => /^ene10Gimnasio Inventado29,90/.test(x)), "un gasto que se repite sale en «Próximos cobros»: " + (await hojas())[0]);
+  ok(/Gimnasio Inventado, en 2 días/.test(await t("#toast")) && (await hojas()).some((x) => /^Gimnasio Inventado en 2 días ?29,90/.test(x)), "un gasto que se repite sale en «Próximos cobros»: " + (await hojas())[0]);
   await p.click("#gFixVer"); await p.waitForTimeout(300); ok(/Día 10 de cada mes, Banco Inventado/.test(await fila("Gimnasio")), "con su día y su cuenta: " + await fila("Gimnasio"));
   ok(/Alquiler Inventado/.test(await t("#gFix")), "junto a lo que se reconoce solo por el extracto");
   // una deuda: cuántas cuotas quedan
@@ -27,7 +27,7 @@ const { ok, browser, page, login, reveal, tab, lista, cierra, anio, importa, rel
   ok(Math.abs(await mes() - m0 - 20) <= 1 && /Cada año, el 5 de marzo/.test(await fila("Seguro")), "lo anual suma una doceava parte al mes: " + m0 + " → " + await mes());
   // un ingreso
   await p.click("#pgA"); await p.waitForTimeout(250); await pon("in", { n: "Alquiler plaza", v: "70", d: "2027-01-09" }); ok(/Ingresos/.test(await t("#gFix")) && /\+70,00 €/.test(await fila("Alquiler plaza")), "y los ingresos, aparte"); await cierra(p);
-  await tab(p, "ingresos"); await p.waitForTimeout(250); ok(/pv up/.test(await p.getAttribute('.cd[data-d="9"]', "class")) && /\bpv\b/.test(await p.getAttribute('.cd[data-d="20"]', "class")), "en el calendario, lo que tiene que entrar y lo que se va a cobrar");
+  await cierra(p); await tab(p, "gastos"); await p.waitForTimeout(250); ok(/pv up/.test(await p.getAttribute('.cd[data-d="9"]', "class")) && /\bpv\b/.test(await p.getAttribute('.cd[data-d="20"]', "class")), "en el calendario, lo que tiene que entrar y lo que se va a cobrar");
   ok(!(await t("#incList")).includes("Alquiler plaza"), "antes de su día no está apuntado");
 
   // el día 10 se apuntan solos, y se puede deshacer
@@ -35,7 +35,7 @@ const { ok, browser, page, login, reveal, tab, lista, cierra, anio, importa, rel
   ok(/2 recurrentes apuntados/.test(await t("#toast")), "el día que toca, se apuntan solos: " + await t("#toast")); await tab(p, "gastos"); ok((await anota("Gimnasio Inventado")).length === 1, "el gimnasio, en los gastos");
   await tab(p, "ingresos"); ok(/Alquiler plaza/.test(await t("#incList")), "y el ingreso, en los ingresos");
   await login(p); await reveal(p); await tab(p, "gastos"); ok((await anota("Gimnasio Inventado")).length === 1, "al volver a entrar no se repite");
-  ok((await hojas()).some((x) => /^feb10Gimnasio/.test(x)), "el siguiente, el mes que viene");
+  ok((await hojas()).some((x) => /^Gimnasio.*el 10 feb/.test(x)), "el siguiente, el mes que viene");
 
   // llega el extracto: el del banco se queda en su sitio, con su nombre de siempre, y no hay dos
   const csv = path.join(tmp, "rec.csv"); fs.writeFileSync(csv, "Type,Product,Started Date,Completed Date,Description,Amount,Fee,Currency,State,Balance\nCARD_PAYMENT,Current,2027-01-10 08:00:00,2027-01-10 08:00:00,GYM INVENTADO SL,-29.90,0,EUR,COMPLETED,100\nCARD_PAYMENT,Current,2027-01-09 08:00:00,2027-01-09 08:00:00,Mercadona,-31,0,EUR,COMPLETED,100");

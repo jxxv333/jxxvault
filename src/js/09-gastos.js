@@ -457,7 +457,7 @@
       var its=M.items.filter(function(it){return it.c===c}).sort(function(a,z){return Math.abs(z.v)-Math.abs(a.v)||(a.g.d<z.g.d?1:-1)});
       w.querySelectorAll("[data-gi]").forEach(function(b){ var it=its[+b.dataset.gi]; b.querySelector(".n").textContent=gDesc(it.g); b.addEventListener("click",function(){ openGasto(it.g); }); }); });
     // comercios
-    renderHojas(fx); renderRacha();
+    renderCal(fx); renderRacha();
     if(verLista) renderGList(M);
   }
   /* Todos los gastos, en su página (pgLista): los del mes de mayor a menor importe. Al buscar, se busca en todos los meses (nombre, comercio o
@@ -543,7 +543,7 @@
       (rc?'<button type="button" class="tlink" id="g-rec">Se repite: '+esc(low1(recCada(rc)))+'</button>':canAmt&&k&&!fijo?'<button type="button" class="tlink" id="g-fix">Se cobra todos los meses</button>':'')+
       '<button type="button" class="tlink" id="g-inv">Es una inversión o ahorro</button>'+
       '<div class="fl" id="g-invbox" hidden><span>¿A dónde va?</span><div class="gpick" role="radiogroup" aria-label="A dónde va">'+FCLS.map(function(x){ return '<button type="button" role="radio" data-fc="'+x.k+'" aria-checked="false">'+fChip(x.k,"sm")+'<span>'+esc(x.name)+'</span></button>'; }).join("")+'</div></div>';
-    var f=openSheet({head:'<h2 id="sheetTitle"></h2>',body:body,
+    var f=openSheet({head:icoHead(gIco(g,c,"lg")),body:body,
       onSave:function(fm){
         var nm=fm.querySelector("#g-name").value.trim().replace(/\s+/g," ").slice(0,60), a=null, day=null, nt=fm.querySelector("#g-note").value.trim().replace(/\s+/g," ").slice(0,200);
         if(canAmt){ a=parseNum(fm.querySelector("#g-amt").value);
@@ -573,7 +573,7 @@
       else g.cat=cat;
       save();
     }
-    f.querySelector("#sheetTitle").textContent=gDesc(g);
+    f.querySelector("#sheetTitle").textContent=gDesc(g); icoWire(f,g,c,gDesc(g));
     f.querySelector("#g-name").value=gDesc(g); f.querySelector("#g-note").value=g.nt||"";
     if(canAmt) f.querySelector("#g-amt").value=fmtIn(g.my!=null?g.my:g.amt,2);
     var di=f.querySelector("#g-day"); di.value=g.d;

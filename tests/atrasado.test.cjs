@@ -20,7 +20,7 @@ const { anio, browser, cierra, done, importa, login, ok, page, reveal, tab } = r
   const dif = +(st.match(/Frente al 8 de diciembre([−+-]?)(\d+)/) || [])[2]; ok(dif < 60, "sin la semana y media que falta: " + dif + " €");
   await p.click("#gDias"); await p.waitForTimeout(300); ok(/3 días sin gastar/.test(await T('#pgB [data-m="2027-01"]')), "los días sin traer no son días sin gastar: " + await T('#pgB [data-m="2027-01"]')); await cierra(p);
   ok(/Hasta el 8 de enero/.test(await T("#rCard")), "la racha llega hasta donde se sabe: " + await T("#rCard"));
-  const gim = await p.$$eval("#gHojas .hoja", (l) => l.map((x) => x.textContent).find((x) => /Gimnasio/.test(x)) || ""); ok(/^feb/i.test(gim) && /12/.test(gim), "lo que tocaba el 12 ya se habrá cobrado: sale el de febrero (" + gim + ")");
+  const gim = await p.$$eval("#gCal .cal-day li", (l) => l.map((x) => x.textContent).find((x) => /Gimnasio/.test(x)) || ""); ok(/el 12 feb/.test(gim), "lo que tocaba el 12 ya se habrá cobrado: sale el de febrero (" + gim + ")");
   await p.click("#storyBtn"); await p.waitForTimeout(300); ok(/Enero, hasta el 8/.test(await T("#stBody")) && /a estas alturas/.test(await T("#stBody")), "las historias, también"); await p.click("#stX"); await p.waitForTimeout(200);
   await tab(p, "analisis"); await p.waitForTimeout(400); const c = await T('#cuads [data-q="meses"]'); ok(/en enero, hasta el 8/.test(c) && !/menos/.test(c), "el cuadro de gasto dice hasta cuándo: " + c);
   ok(/en enero/.test(await T('#cuads [data-q="ahorro"]')), "el ahorro, el de este mes: " + await T('#cuads [data-q="ahorro"]'));

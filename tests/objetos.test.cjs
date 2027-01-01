@@ -37,8 +37,8 @@ const { ok, browser, page, login, reveal, tab, demo, tmp, ymOff, done } = requir
   await p.keyboard.press("ArrowLeft"); await p.waitForTimeout(500); await p.click("#mTkt li button"); await p.waitForTimeout(250); ok(await p.locator("#sheet[open] #g-name").count() === 1, "tocar un gasto del ticket abre su ficha"); await p.click("#sheet [data-x]");
 
   // próximos cobros
-  ok(await p.locator("#gHojas .hoja:not(.mas)").count() > 0, "próximos cobros, uno al lado de otro"); await p.locator("#gHojas .hoja:not(.mas)").first().click(); await p.waitForTimeout(250);
-  ok(/Próximo cobro/.test(await p.textContent("#sheet")), "tocar una abre su ficha"); await p.click("#sheet [data-x]"); await p.waitForTimeout(150);
+  ok(await p.locator("#gCal .cal-day li").count() > 0, "próximos cobros, debajo del calendario"); await p.locator("#gCal .cal-day li button").first().click(); await p.waitForTimeout(250);
+  ok(/Próximo cobro/.test(await p.textContent("#sheet")), "tocar uno abre su ficha"); await p.click("#sheet [data-x]"); await p.waitForTimeout(150);
 
   // cuadros de Análisis y sus páginas
   await tab(p, "analisis"); await p.waitForTimeout(300); const qs = await p.evaluate(() => [...document.querySelectorAll("#cuads .cuad")].map((x) => x.dataset.q));

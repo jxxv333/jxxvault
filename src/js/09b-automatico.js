@@ -206,7 +206,7 @@
   /* ---- aviso breve abajo ---- */
   var toastT=0;
   // por encima de todo; con Ajustes abierto va dentro, porque lo que queda fuera de una ventana modal se ve pero no se puede tocar
-  function toastCasa(){ var el=$("toast"), casa=$("setv").open?$("setv"):pg.open?pg:document.body; if(el.hidden) return;
+  function toastCasa(){ var el=$("toast"), casa=icv.open?icv:$("setv").open?$("setv"):pg.open?pg:document.body; if(el.hidden) return;
     if(el.parentNode!==casa) casa.appendChild(el);
     if(el.showPopover) try{ if(el.matches(":popover-open")) el.hidePopover(); el.showPopover(); }catch(e){} }
   $("setv").addEventListener("close",toastCasa);

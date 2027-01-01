@@ -2,7 +2,7 @@
    cada pantalla lo cuenta un objeto (img/, hechos en Blender: petróleo, latón y marfil) a la izquierda y su cifra a la derecha.
    Petróleo (--acc) es lo que se toca o está elegido; verde y rojo, solo lo que gana o pierde; cada categoría, el suyo. Figtree para
    todo, con cifras tabulares; la serifa («Brand», DM Serif Display) solo en el logo. Las listas van directamente sobre el fondo.
-   Los objetos (ticket, hojas, cartera, caja) están en objetos.css. */
+   Los objetos (ticket, cartera, caja) están en objetos.css. */
 :root,:root.papel{
   --bg:#F5F2EA; --surface:#FCFAF5; --card:#FFFDF9; --raise:#ECE8DD; --ink:#1C1B18; --muted:#67635A; --line:#E0DBCE; --soft:#EAE6DA; --on:#FFFFFF; --free:#CFC9BA;
   --acc:#0F5F68; --acc-on:#FFFFFF; --acc-s:#DCE6E2; --hero:#0D4F57;
