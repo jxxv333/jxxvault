@@ -179,6 +179,16 @@
 .fxb{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:14px 0 6px}
 .fix .ent .a{color:var(--up)} .fix .ent .a small{color:var(--muted)}
 .fixg{align-items:baseline} .fixg h2{font-size:var(--fs-md);font-weight:700;color:var(--ink);margin:0}
+/* elegirlos de lo pagado el mes pasado */
+.rqb{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;margin:0 0 20px;padding:10px 14px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--card);color:var(--ink);text-align:left;cursor:pointer;font:inherit} .rqb:active{background:var(--surface)}
+.rqb span{flex:1;min-width:0} .rqb b{display:block;font-size:var(--fs-row);font-weight:600} .rqb small{display:block;font-size:var(--fs-sm);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .rqb svg{width:20px;height:20px;flex:none;color:var(--muted);transform:rotate(-90deg)}
+.lead+.rqb{margin:18px 0 4px} .sheet-f .rqb{margin:0 0 4px} .rq-p{margin:0}
+.rq h3{font-size:var(--fs-sm);font-weight:600;color:var(--muted);margin:18px 0 2px} .rq h3:first-child{margin-top:4px} .rq ul{list-style:none;margin:0;padding:0}
+.rq li{display:flex;align-items:center;gap:10px;min-height:56px;border-bottom:1px solid var(--line)} .rq li:last-child{border-bottom:0}
+.rq label{flex:1;min-width:0;display:grid;grid-template-columns:22px 28px minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;cursor:pointer} .rq input{width:20px;height:20px;margin:0;accent-color:var(--acc)}
+.rq .n,.rq .s{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .rq .n{font-size:var(--fs-row);font-weight:600} .rq .s{font-size:var(--fs-sm);color:var(--muted)}
+.rq .a{flex:none;text-align:right} .rq .a b{display:block;font-size:var(--fs-row);font-weight:600;white-space:nowrap}
+.rq select{appearance:none;-webkit-appearance:none;border:0;background:none;color:var(--acc);font:inherit;font-size:var(--fs-sm);font-weight:600;min-height:34px;margin:-6px 0 -8px;padding:0;text-align:right;text-align-last:right;cursor:pointer} .rq select[hidden]{display:none}
 /* presupuestos: la barra de la cabecera */
 .balw{display:block;position:relative;margin:16px 0 22px} .balw small{position:absolute;top:18px;font-size:11px;color:var(--muted);font-weight:600;transform:translateX(-50%)}
 
