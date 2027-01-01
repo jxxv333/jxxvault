@@ -100,7 +100,7 @@
     function n2(v){ return v==null||!isFinite(v)?"":(Math.round(v*100)/100).toFixed(2).replace(".",","); }
     var T={out:"Gasto",in:"Entrada",excl:"No cuenta"}, rows=[["Fecha","Nombre","Concepto del extracto","Descripción","Categoría","Tipo","Importe","Tu parte","Moneda","Fotos","Origen"]];
     state.gastos.slice().sort(function(a,b){ return a.d<b.d?-1:a.d>b.d?1:0; }).forEach(function(g){ var c=gCat(g), man=gManual(g);
-      rows.push([g.d,gDesc(g),man?"":g.desc,g.nt||"",g.k==="in"||gInv(g)?"":gcat(c).n,gInv(g)?"Inversión: "+FCL[gInv(g)].name:c==="excl"?"No cuenta":T[g.k]||"",n2(g.k==="excl"?-g.amt:g.amt),g.k==="out"&&g.my!=null?n2(g.my):"",g.ccy==="USD"?"USD":"EUR",tkIds(g).length||"",man?"A mano":"Revolut"]); });
+      rows.push([g.d,gDesc(g),man?"":g.desc,g.nt||"",g.k==="in"||gInv(g)?"":gcat(c).n,gInv(g)?"Inversión: "+FCL[gInv(g)].name:c==="excl"?"No cuenta":T[g.k]||"",n2(g.k==="excl"?-g.amt:g.amt),g.k==="out"&&g.my!=null?n2(g.my):"",g.ccy==="USD"?"USD":"EUR",tkIds(g).length||"",g.t==="REC"?"Recurrente":man?"A mano":"Revolut"]); });
     return "\ufeff"+rows.map(function(r){ return r.map(q).join(";"); }).join("\r\n")+"\r\n";
   }
   $("csvBtn").addEventListener("click",function(){
@@ -126,9 +126,9 @@
   }
   function ponDatos(d,tickets){
     var tema=themeKey(), priv=state.priv||!hayDatos(), auto=state.auto, inbox=state.inbox, bkTo=state.bkTo;
-    state.q={spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}; state.fiatCur="EUR"; state.aOrder=[]; state.days={}; state.pos=[]; state.tx=[]; state.cost={}; state.met=[]; state.imp=null; state.gastos=[]; state.gRules={}; state.gInvR={}; state.gNext={}; state.gFixR={}; state.gImp=null; state.gCats=[]; state.banks=[]; state.gBud={}; state.target={}; state.gLim=0; state.gLimM={}; state.flows=[]; state.fold={}; state.iGoal=0;
+    state.q={spx:0,gold:0,btc:0,silver:0,fiat:0,dep:0}; state.fiatCur="EUR"; state.aOrder=[]; state.days={}; state.pos=[]; state.tx=[]; state.cost={}; state.met=[]; state.imp=null; state.gastos=[]; state.gRules={}; state.gInvR={}; state.gNext={}; state.gFixR={}; state.gImp=null; state.gCats=[]; state.banks=[]; state.gBud={}; state.target={}; state.gLim=0; state.gLimM={}; state.flows=[]; state.rec=[]; state.fold={}; state.iGoal=0;
     stocks={}; metaTried={}; applySaved(d); if(!state.v41){ state.v41=true; state.theme=tema; } state.priv=priv; state.bkTo=bkTo; if(auto.on){ state.auto=auto; state.inbox=inbox; }
-    if(themeOk(state.theme)) put(TH_LS,state.theme); themeApply(); save(); lastVals={}; render(); loadStocks(); loadEU();
+    if(themeOk(state.theme)) put(TH_LS,state.theme); themeApply(); recSync(); save(); lastVals={}; render(); loadStocks(); loadEU();
     return tkImport(tickets).then(function(nt){ return save().then(function(){ render(); renderSettings(); return nt; }); });
   }
   function applyBackup(d,tickets){
@@ -140,7 +140,7 @@
       backupMsg("Copia importada: "+l.slice(0,-1).join(", ")+" y "+l[l.length-1]+"."); }); });
   }
   // gastos que han entrado en este móvil después de t: los que apuntó Revolut (at) y los puestos a mano (el id lleva la hora)
-  function trasAntes(t){ return state.gastos.filter(function(g){ return (g.t==="NOTIF"?+g.at:g.t==="MANUAL"?parseInt(String(g.id).slice(1,9),36):0)>=t-60000; }); }
+  function trasAntes(t){ return state.gastos.filter(function(g){ return (g.t==="NOTIF"?+g.at:gManual(g)?parseInt(String(g.id).slice(1,9),36):0)>=t-60000; }); }
   $("undoImp").addEventListener("click",function(){
     if(!confirm("Vuelven los datos que tenías antes de importar la copia. ¿Continuar?")) return;
     var nuevos=[], n=0;

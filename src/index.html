@@ -19,6 +19,7 @@
 /* @include css/objetos.css */
 /* @include css/detalles.css */
 /* @include css/metales.css */
+/* @include css/graficos.css */
 </style>
 </head>
 <body class="locked">
@@ -127,7 +128,7 @@
   <!-- ============ MI MES ============ -->
   <main class="tab" id="tab-gastos" hidden>
     <section class="stage obj">
-      <span class="spr clip" id="mObj" data-f="6" aria-hidden="true"></span>
+      <span class="esf" id="mObj" aria-hidden="true"></span>
       <div class="htx" aria-live="polite">
         <div class="mpill"><button type="button" id="gPrev" aria-label="Mes anterior"><svg aria-hidden="true"><use href="#i-chev"/></svg></button><span id="gMonth">—</span><button type="button" id="gNext" aria-label="Mes siguiente"><svg aria-hidden="true"><use href="#i-chev"/></svg></button></div>
         <p class="hl" id="mStK">Gastado</p>
@@ -145,6 +146,7 @@
     </div>
     <div id="auBox" class="au-box" hidden></div>
     <div class="secs" id="mCards" data-secs="gastos">
+    <section class="card" id="rCard" data-m="racha" data-nofold hidden></section>
     <section class="card" id="gFixCard" data-m="fijos" data-nofold hidden><div class="card-h"><h2 id="gFixH">Próximos cobros</h2><button type="button" class="tlink ver" id="gFixVer">Ver todos</button></div><div class="hojas" id="gHojas"></div></section>
     <section class="card" id="mSum" data-m="mes" aria-live="polite"></section>
 
@@ -163,9 +165,10 @@
       <div class="actions"><button type="button" class="btn primary" data-gimp>Importar extracto</button><button type="button" class="btn" data-gadd>Apuntar un gasto</button></div>
       <details class="how"><summary>Cómo descargar el extracto</summary><p>Revolut → tu cuenta en euros → ··· → Extracto → Excel o CSV.</p></details>
     </section>
-    <section class="card" id="gMain"><div class="card-h"><h2 id="gSecH">Gastos</h2><span class="hv" id="gTotal">—</span></div>
+    <section class="card" id="gMain"><div class="card-h"><h2 id="gSecH">Evolución</h2><span class="hv" id="gTotal">—</span></div>
         <div class="rit" id="gRit"></div>
         <div class="rstats" id="gStats"></div>
+        <div class="cfoot"><button type="button" class="btn" id="gDias">Todos los meses, día a día</button></div>
       <section class="card gpend" id="gPend" hidden><p class="lead" id="gPendT"></p><div class="actions"><button type="button" class="btn primary" id="gPendBtn">Clasificar ahora</button></div></section>
     </section>
     </div>
@@ -186,17 +189,20 @@
     </section>
   </div>
 
-  <!-- ============ INGRESOS ============ -->
+  <!-- ============ MOVIMIENTOS (por dentro, «ingresos») ============ -->
   <main class="tab" id="tab-ingresos" hidden>
-    <section class="stage obj">
-      <span class="hucha" id="hucha" aria-hidden="true"><img class="mo" src="img/moneda.webp" alt=""><img src="img/hucha.webp" alt=""></span>
+    <section class="stage">
       <div class="htx" aria-live="polite">
         <div class="mpill"><button type="button" id="incPrev" aria-label="Mes anterior"><svg aria-hidden="true"><use href="#i-chev"/></svg></button><span id="incMonth">—</span><button type="button" id="incNext" aria-label="Mes siguiente"><svg aria-hidden="true"><use href="#i-chev"/></svg></button></div>
         <p class="hl" id="incK">Te has quedado</p>
         <div class="big" id="incKeep">—</div>
         <p class="chg" id="incPc"></p>
       </div>
-      <div class="kpis"><div class="kpi"><span class="k">Ha entrado</span><span class="v" id="incTotal">—</span><span class="hint" id="incChg"></span></div><div class="kpi" id="incOutK"><span class="k">Has gastado</span><span class="v" id="incOut">—</span></div></div>
+      <div class="mk3"><button type="button" id="mvIn"><span class="k">Ingresado</span><span class="v up" id="incTotal">—</span><span class="hint" id="incChg"></span></button><button type="button" id="mvOut"><span class="k">Gastado</span><span class="v" id="incOut">—</span><span class="hint" id="mvOutH"></span></button><button type="button" id="mvPay"><span class="k" id="mvPayK">Por pagar</span><span class="v" id="mvPayV">—</span><span class="hint" id="mvPayH"></span></button></div>
+    </section>
+    <section class="card" id="mvCard" data-nofold>
+      <div class="mv-h"><div class="seg" id="mvSeg" role="group" aria-label="Vista"><button type="button" data-v="cal">Calendario</button><button type="button" data-v="lista">Lista</button></div><button type="button" class="iconbtn" id="mvQ" aria-label="Buscar un gasto"><svg aria-hidden="true"><use href="#i-search"/></svg></button></div>
+      <div id="mvBody"></div>
     </section>
     <div class="secs" data-secs="ingresos">
     <section class="card" id="incCard" data-m="incCard"><div class="card-h"><h2>Ingresos</h2></div>
@@ -227,7 +233,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Mi mes
     </button>
     <button type="button" data-tab="ingresos">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Ingresos
+      <svg aria-hidden="true"><use href="#i-flechas"/></svg>Movimientos
     </button>
   </div>
 </nav>
@@ -284,7 +290,7 @@
     </div><p class="snote" id="shareHint" hidden>En Revolut puedes «Compartir» el extracto directamente con Jxxvault.</p><details class="how"><summary>Dónde se descargan</summary><p>Inversiones: Revolut → Invertir → Más → Documentos → Acciones → Extracto de cuenta (Excel, desde el principio). Sustituye al anterior.</p><p>Cuenta: Revolut → tu cuenta en euros → ··· → Extracto → Excel o CSV. Solo se añade lo que falta.</p></details></section>
     <section class="sgrp"><h3>Mi mes</h3><div>
       <button type="button" class="setr" data-act="lim"><span class="si"><svg aria-hidden="true"><use href="#i-gauge"/></svg></span><span class="sl">Límite de gasto</span><span class="sv" id="limVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
-      <button type="button" class="setr" data-sbud><span class="si"><svg aria-hidden="true"><use href="#i-piggy"/></svg></span><span class="sl">Presupuestos</span><span class="sv" id="budVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button type="button" class="setr" data-sbud><span class="si"><svg aria-hidden="true"><use href="#i-mandos"/></svg></span><span class="sl">Presupuestos</span><span class="sv" id="budVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button type="button" class="setr" data-scats><span class="si"><svg aria-hidden="true"><use href="#i-tags"/></svg></span><span class="sl">Categorías</span><span class="sv" id="catVal"></span><svg class="sc" aria-hidden="true"><use href="#i-chev"/></svg></button>
     </div></section>
     <section class="sgrp"><h3>Precios</h3><div>
@@ -327,6 +333,10 @@
 /* @include js/10e-paginas.js */
 /* @include js/10f-cierre.js */
 /* @include js/10g-sintrabajar.js */
+/* @include js/10h-graficos.js */
+/* @include js/10i-recurrentes.js */
+/* @include js/10j-racha.js */
+/* @include js/10k-movimientos.js */
 /* @include js/11-ingresos-evolucion.js */
 /* @include js/12-interfaz.js */
 /* @include js/12b-resumen.js */

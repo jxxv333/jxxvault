@@ -3,8 +3,9 @@
      Las tarjetas que se repintan llevan su .card-h; a las fijas (con un <h2> al principio) se les crea al vuelo. */
   /* Orden de las secciones de cada pestaña: se cambia manteniendo pulsada una sección y arrastrándola. Mientras se arrastra solo
      se ven los títulos (.compact), para que quepan todas. En Cartera lo que se ordena son los activos (buildRows). */
-  var SECS={ gastos:["fijos","mes","inv","gastos","cats"], ingresos:["incCard","incHist"],
-    analisis:["cBench","cHist","cmpCard","cDist","cTarget","cMovers","cSect","cXray","cDivs","cReal"] };
+  var SECS={ gastos:["racha","fijos","mes","inv","gastos","cats"], ingresos:["incCard","incHist"],
+    analisis:["cBench","cHist","cmpCard","cDist","cTarget","cMovers","cSect","cXray","cDivs","cReal"],
+    cuads:["vida","meses","presu","ahorro","fijos","spx","reparto"] };   // los cuadros de Análisis
   function cleanSOrder(t,l){ return (Array.isArray(l)?l:[]).filter(function(k,i,a){ return SECS[t].indexOf(k)>-1&&a.indexOf(k)===i; }); }
   function secOrder(t){   // el orden elegido; una sección nueva entra detrás de la que tiene delante por defecto
     var def=SECS[t], o=cleanSOrder(t,t==="gastos"?state.mOrder:state.sOrder[t]);

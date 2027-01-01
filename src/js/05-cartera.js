@@ -51,14 +51,13 @@
   }
 
   /* ---------- filas de la cartera ---------- */
-  var OBJ={gold:"oro",silver:"plata",btc:"btc",fiat:"cash",dep:"casa"};   // el objeto de cada activo (img/)
   function buildRows(){
     var ul=$("assets");
     orderedAssets().forEach(function(a){
       var li=document.createElement("li"); li.id="a-"+a.key;
       if(a.group){
         li.innerHTML='<button type="button" class="row" aria-expanded="false" aria-controls="f-spx">'+
-            '<span class="mark"><img src="img/acc.webp" alt=""></span>'+
+            aIco("stock")+
             '<span class="info"><span class="name"></span><span class="sub"></span></span>'+
             '<span class="val"><span class="v">—</span><span class="pill flat">—</span></span></button>'+
           '<div class="panel" id="f-spx" hidden>'+
@@ -77,7 +76,7 @@
         li.querySelectorAll("#pview button").forEach(function(b){ b.addEventListener("click",function(){ state.pview=b.dataset.v; save(); renderCartera(); }); });
       }else{
         li.innerHTML='<button type="button" class="row">'+
-            '<span class="mark"><img src="img/'+OBJ[a.key]+'.webp" alt=""></span>'+
+            aIco(a.key)+
             '<span class="info"><span class="name"></span><span class="sub"><span>Cargando…</span></span></span>'+
             '<span class="val"><span class="v">—</span><span class="pill flat">—</span></span></button>';
         if(a.grams){

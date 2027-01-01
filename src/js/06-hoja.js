@@ -55,7 +55,7 @@
   /* Borra sin preguntar, pero con «Deshacer» unos segundos. Al deshacer solo vuelve lo que se quitó: lo que haya entrado
      mientras tanto (un pago de Revolut, por ejemplo) se queda. */
   function borrar(fn){
-    var KS=["gastos","pos","banks","flows","income"], antes={}; KS.forEach(function(k){ antes[k]=state[k].slice(); });
+    var KS=["gastos","pos","banks","flows","income","rec"], antes={}; KS.forEach(function(k){ antes[k]=state[k].slice(); });
     fn(); if(sheet.open) sheet.close(); render();
     var fuera=[]; KS.forEach(function(k){ antes[k].forEach(function(x,i){ if(state[k].indexOf(x)<0) fuera.push([k,i,x]); }); });
     if(!fuera.length) return;
@@ -189,7 +189,7 @@
   /* bitcoin (el oro y la plata tienen su lista: 05b-metales.js) */
   function openCoin(k){
     var a=ASSET[k], b=book(), it=b.items.filter(function(x){return x.key===k})[0]||{}, pu=coinUSD(k), u=pu==null?null:conv(pu,"USD"), c=market&&market.by[a.id], cst=state.cost[k];
-    var head='<div class="shead"><span class="mark"><img src="img/'+OBJ[k]+'.webp" alt=""></span><div class="info"><span class="name" id="sheetTitle">'+esc(a.name)+'</span>'+
+    var head='<div class="shead">'+aIco(k)+'<div class="info"><span class="name" id="sheetTitle">'+esc(a.name)+'</span>'+
       '<span class="sub"><span>'+"Precio por bitcoin"+'</span></span></div></div>'+
       '<div class="price-l"><span class="p">'+esc(u==null?"—":money(u,0))+'</span>'+
       (c&&typeof c.pct==="number"?'<span class="'+pillCls(c.pct)+'">'+esc(pct(c.pct))+' 24 h</span>':'')+'</div>'+

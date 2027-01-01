@@ -83,6 +83,10 @@
   function apPon(inp,v){ if(cuenta(inp.value)>0&&!inp.dataset.at) return;   // lo que has escrito tú no se pisa; lo de otro atajo, sí
     inp.value=v>0?fmtIn(v,v%1?2:0):""; inp.dispatchEvent(new Event("input",{bubbles:true})); inp.focus({preventScroll:true}); inp.select(); inp.dataset.at=v>0?"1":""; }
 
+  // «Se repite cada mes»: además de apuntarlo, queda como recurrente
+  function apRepWire(b){ b.addEventListener("click",function(){ var on=b.getAttribute("aria-pressed")!=="true"; b.setAttribute("aria-pressed",String(on)); b.classList.toggle("on",on); toque("tecla"); if(on) toast("Se apuntará solo cada mes, este día."); }); }
+  function apRep(x,k,n,v,d,cat){ var r={id:uid(),n:n,v:Math.round(v*100)/100,k:k,day:+d.slice(8),ev:1,m0:d.slice(0,7),u:d.slice(0,7)}; if(cat) r.cat=cat; x.rec=r.id; state.rec.push(r); return r; }
+
   /* un gasto */
   function apGasto(pre){
     var sel=null, hoy=dayKey(Date.now()), def=pre?pre.day:gMonth===ym()?hoy:gMonth<ym()?finMes(gMonth):hoy, pend=[], kept=false, D={}, P={};   // pend: fotos hechas antes de guardar; si se cancela, se borran
@@ -90,7 +94,7 @@
       '<div class="chips hab" id="n-hab" role="group" aria-label="Los que más apuntas" hidden></div>'+
       '<div id="n-cathost">'+pickerHTML(null,true)+'</div>'+
       '<div class="apr"><div class="field"><input type="text" id="n-name" maxlength="60" autocomplete="off" placeholder="Dónde" aria-label="Dónde o qué"></div>'+apDia("n-day")+
-        '<button type="button" class="pil" data-ver="n-notab" aria-expanded="false">Nota</button><button type="button" class="pil ic" data-ver="n-tks" aria-expanded="false" aria-label="Foto del ticket"><svg aria-hidden="true"><use href="#i-camera"/></svg></button></div>'+
+        '<button type="button" class="pil" data-ver="n-notab" aria-expanded="false">Nota</button><button type="button" class="pil ic" data-ver="n-tks" aria-expanded="false" aria-label="Foto del ticket"><svg aria-hidden="true"><use href="#i-camera"/></svg></button><button type="button" class="pil ic" id="n-rep" aria-pressed="false" aria-label="Se repite cada mes"><svg aria-hidden="true"><use href="#i-repite"/></svg></button></div>'+
       '<div class="field" id="n-notab" hidden><textarea id="n-note" rows="2" maxlength="200" placeholder="Qué es" aria-label="Descripción"></textarea></div><div class="tks" id="n-tks" hidden></div>';
     P.queda=function(v){
       if(state.priv){ P.mal=false; return ""; }
@@ -107,7 +111,8 @@
       if(!isDay(day)) return "Elige el día del gasto.";
       var g={id:"m"+uid(),d:day,desc:nm,amt:a,ccy:"EUR",t:"MANUAL",k:"out"}; if(nt) g.nt=nt; if(sel) g.cat=sel; if(pend.length) g.tk=pend.slice();
       kept=true; state.gastos.push(g); var av=pre&&state.inbox.filter(function(x){ return x.id===pre.inbox; })[0]; if(pre) state.inbox=state.inbox.filter(function(x){ return x!==av; });
-      sortGastos(); gMonth=day.slice(0,7); gFilter=null; diaVer(day,g); save(); apuntado("Gasto apuntado","gastos",g,av&&function(){ state.inbox.push(av); });   // al deshacer, el aviso vuelve a «Por revisar»
+      sortGastos(); gMonth=day.slice(0,7); gFilter=null; diaVer(day,g); var rc=f.querySelector("#n-rep").getAttribute("aria-pressed")==="true"?apRep(g,"out",nm,a,day,sel):null;
+      save(); apuntado(rc?"Apuntado, y se repetirá cada mes":"Gasto apuntado","gastos",g,function(){ if(av) state.inbox.push(av); if(rc) recQuita(rc); });   // al deshacer, el aviso vuelve a «Por revisar»
     };
     P.monta=function(f){
       var ni=f.querySelector("#n-name"), di=f.querySelector("#n-day"), host=f.querySelector("#n-cathost"), foto=f.querySelector('[data-ver="n-tks"]'), cnt={};
@@ -115,13 +120,13 @@
       sheet.addEventListener("close",function drop(){ sheet.removeEventListener("close",drop); if(!kept) tkDel(pend); });
       di.value=def; di.max=hoy; function dia(){ di.previousSibling.textContent=diaCorto(di.value); } di.addEventListener("input",dia); dia();
       function elige(c,nueva){ sel=c; toque("tecla"); if(nueva){ host.innerHTML=pickerHTML(sel,true); wirePicker(host,elige); } P.pinta(); }
-      wirePicker(host,elige);
+      wirePicker(host,elige); apRepWire(f.querySelector("#n-rep"));
       f.querySelectorAll("[data-ver]").forEach(function(b){ b.addEventListener("click",function(){ var x=f.querySelector("#"+b.dataset.ver), v=x.hidden; x.hidden=!v; b.setAttribute("aria-expanded",String(v)); if(v){ var t=x.querySelector("textarea"); if(t) t.focus(); x.scrollIntoView({block:"center"}); } }); });
       function guess(){ var c=!sel&&ni.value.trim()?gClassify(ni.value,""):"sin"; host.querySelectorAll("[data-c]").forEach(function(x){ x.classList.toggle("sug",!sel&&x.dataset.c===c); }); }   // la categoría se adivina por el nombre, si no la has elegido tú
       ni.addEventListener("input",guess);
       if(pre){ ni.value=pre.name||""; if(pre.note){ f.querySelector("#n-note").value=pre.note.slice(0,200); f.querySelector("#n-notab").hidden=false; } guess(); return; }
       // los que más apuntas a mano (state.gastos va de más nuevo a más viejo); los que solo llevan la categoría ya la tienen arriba
-      state.gastos.forEach(function(g){ if(!gManual(g)||g.k!=="out"||gVago(g)) return; var k=gKey(g.desc)||g.desc, x=cnt[k]=cnt[k]||{n:0,g:g,v:g.amt}; x.n++; if(x.n<4&&Math.abs(g.amt-x.v)>0.005) x.v=0; });
+      state.gastos.forEach(function(g){ if(g.t!=="MANUAL"||g.k!=="out"||gVago(g)) return; var k=gKey(g.desc)||g.desc, x=cnt[k]=cnt[k]||{n:0,g:g,v:g.amt}; x.n++; if(x.n<4&&Math.abs(g.amt-x.v)>0.005) x.v=0; });
       apAtajos(f.querySelector("#n-hab"),Object.keys(cnt).map(function(k){ return cnt[k]; }).sort(function(a,z){ return z.n-a.n||(a.g.d<z.g.d?1:-1); }).slice(0,6).map(function(x){ return {n:gDesc(x.g),v:x.n>1?x.v:0,g:x.g}; }),
         function(x){ ni.value=x.n; var c=gCat(x.g), b=host.querySelector('[data-c="'+c+'"]'); if(b){ if(sel!==c) b.click(); } else guess(); apPon(P.inp,x.v); });
     };
@@ -133,7 +138,7 @@
     var P={}, tocado=false;
     P.body=apImporte("s-amt","Importe del ingreso")+'<div class="chips hab" id="s-hab" role="group" aria-label="Los de otros meses" hidden></div>'+
       '<div class="field"><input type="text" id="s-con" maxlength="40" autocomplete="off" placeholder="De qué: nómina, alquiler…" aria-label="Concepto"></div>'+
-      '<div class="apr">'+apDia("s-day")+apDia("s-mon","Mes en que cuenta")+curSeg(state.cur)+'</div>';
+      '<div class="apr">'+apDia("s-day")+apDia("s-mon","Mes en que cuenta")+'<button type="button" class="pil ic" id="s-rep" aria-pressed="false" aria-label="Se repite cada mes"><svg aria-hidden="true"><use href="#i-repite"/></svg></button>'+curSeg(state.cur)+'</div>';
     P.cur=function(){ return P.f?P.f.querySelector(".seg[data-cur]").dataset.cur:state.cur; };
     P.queda=function(v){ var m=P.f.querySelector("#s-mon").value, t=isYM(m)?monthIncome(m):null, x=conv(v,P.cur()); P.mal=false;
       return state.priv||t==null||x==null||!(t+x>0)?"":(v?"Habrán entrado ":"Han entrado ")+money(t+x,0)+" en "+MONTHS[+m.slice(5)-1]; };
@@ -141,9 +146,11 @@
       var con=f.querySelector("#s-con").value.trim()||"Ingreso", mon=f.querySelector("#s-mon").value, day=f.querySelector("#s-day").value;
       if(!isYM(mon)) return "Elige el mes en que cuenta.";
       var rec={id:uid(),month:mon,concept:con.slice(0,40),amount:a,cur:P.cur()}; if(isDay(day)) rec.d=day;
-      state.income.push(rec); incMonth=mon; save(); apuntado("Ingreso apuntado","income",rec);
+      var rc=f.querySelector("#s-rep").getAttribute("aria-pressed")==="true"?apRep(rec,"in",rec.concept,conv(a,P.cur())!=null&&P.cur()==="USD"?a/((market&&market.rate)||1.15):a,isDay(day)?day:mon+"-01",null):null; if(rc&&mon>(isDay(day)?day:mon).slice(0,7)) rc.sig=1;
+      state.income.push(rec); incMonth=mon; save(); apuntado(rc?"Apuntado, y se repetirá cada mes":"Ingreso apuntado","income",rec,rc&&function(){ recQuita(rc); });
     };
     P.monta=function(f){
+      apRepWire(f.querySelector("#s-rep"));
       var mi=f.querySelector("#s-mon"), di=f.querySelector("#s-day"), sg=f.querySelector(".seg[data-cur]"), u=f.querySelector(".apv .unit"), seen={}, l=[];
       di.value=incMonth===ym()?dayKey(Date.now()):""; mi.value=incMonth;
       function txt(){ di.previousSibling.textContent=diaCorto(di.value); mi.previousSibling.textContent=isYM(mi.value)?"Cuenta en "+MONTHS[+mi.value.slice(5)-1]:"Mes"; }

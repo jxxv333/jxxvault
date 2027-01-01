@@ -27,7 +27,7 @@
   }
   function ivPinta(fl,S,has){
     var box=$("iBody"), m=gMonth, vw=state.iv, y=m.slice(0,4), mn=MONTHS[+m.slice(5)-1];
-    function cab(k,v,h){ DICE.iSec={t:{i:"acc",k:k,v:money(v||0,0),h:h||""}}; }   // la cabecera de la página
+    function cab(k,v,h){ DICE.iSec={t:{k:k,v:money(v||0,0),h:h||""}}; }   // la cabecera de la página
     var lab={todo:"Total",ano:y,mes:mn.charAt(0).toUpperCase()+mn.slice(1)};
     $("iSeg").querySelectorAll("button").forEach(function(b){ b.textContent=lab[b.dataset.v]; b.setAttribute("aria-pressed",String(b.dataset.v===vw)); });
     $("iGoal").textContent=state.iGoal>0?"Objetivo":"Poner un objetivo al mes"; $("iGoal").hidden=vw!=="mes";
