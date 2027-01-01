@@ -36,7 +36,8 @@
       '<span class="k">Acciones de EE. UU.</span><span class="num">'+(state.fh?(stkErr==="key"?"Finnhub: clave no válida":"Finnhub, en directo"):NATIVE?"Yahoo, en directo":"Falta la clave de Finnhub")+'</span>'+
       '<span class="k">ETFs europeos</span><span class="num">'+(euN?"Yahoo, "+esc(when(e.t*1000)):(NATIVE?"Sin datos todavía":"Sin datos en la web"))+'</span>'+
       '<span class="k">Histórico del S&amp;P 500</span><span class="num">'+(HIST.SPY?(NATIVE?"Yahoo, desde ":"Desde ")+esc(dLabel(HIST.SPY.d[0],true)):(NATIVE?"Sin datos todavía":"Sin datos en la web"))+'</span>'+
-      '<span class="k">Qué lleva cada ETF</span><span class="num">'+(Object.keys(FONDOS).length?(NATIVE?"Yahoo":"Yahoo, sin actualizar"):(NATIVE?"Sin datos todavía":"Sin datos en la web"))+'</span>';
+      '<span class="k">Qué lleva cada ETF</span><span class="num">'+(Object.keys(FONDOS).length?(NATIVE?"Yahoo":"Yahoo, sin actualizar"):(NATIVE?"Sin datos todavía":"Sin datos en la web"))+'</span>'+
+      '<span class="k">Logos e iconos</span><span class="num">Simple Icons, Arcticons (CC BY-SA 4.0), Font Awesome y Lucide</span>';
     $("keyVal").textContent=state.fh?(stkErr==="key"?"No válida":"Puesta"):NATIVE?"Opcional":"Falta";
     $("impVal").textContent=state.imp?shortDay(state.imp.at):"Sin importar";
   }

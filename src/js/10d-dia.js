@@ -88,17 +88,8 @@
   $("mTraer").addEventListener("click",function(){ openTraer(); });
   $("verTodos").addEventListener("click",function(){ pgLista(gMonth); });
 
-  /* Próximos cobros: una ficha por cobro, de hoy a un mes vista; en un mes pasado, los que hubo */
+  /* lo que se va a cobrar, de lo primero a lo último (lo enseñan el calendario, 10k-movimientos.js, y Recurrentes) */
   function proximos(fx){ var m=ym(), hoy=dayKey(Date.now()), sab=bancoHasta();   // lo que tocaba un día que aún no se ha traído del banco ya se habrá cobrado; si se conoce y no está, se retrasa
     return fx.map(function(x){ if(x.r){ var p=x.toca&&!x.last&&porCobrar(x)?fijoDia(x,m):recProx(x.r); return p?{x:x,d:p<hoy?hoy:p}:null; }
       var t=fijoDia(x,m), d=porCobrar(x)&&(t>=hoy||t<=sab)?t:fijoDia(x,addMonths(m,1)); return {x:x,d:d<hoy?hoy:d}; }).filter(Boolean).sort(function(a,z){ return a.d<z.d?-1:a.d>z.d?1:z.x.v-a.x.v; }); }
-  function renderHojas(fx){
-    var cur=gMonth===ym(), tope=addDays(dayKey(Date.now()),35), l=cur?proximos(fx).filter(function(o){ return o.d<=tope; }):fx.filter(function(x){ return x.last; }).map(function(x){ return {x:x,d:fijoDia({day:x.paid},gMonth)}; }).sort(function(a,z){ return a.d<z.d?-1:1; });
-    $("gFixCard").hidden=!l.length&&!(cur&&state.gastos.length); if($("gFixCard").hidden) return;
-    $("gFixH").textContent=cur?"Próximos cobros":"Cobros de "+MONTHS[+gMonth.slice(5)-1];
-    var el=$("gHojas"); el.innerHTML=(cur?'<button type="button" class="hoja mas'+(l.length?"":" solo")+'" data-rec aria-label="Añadir un recurrente"><svg aria-hidden="true"><use href="#i-plus"/></svg>'+(l.length?"":"<span>Añadir un recibo, una deuda o un ingreso que se repita</span>")+'</button>':'')+l.map(function(o,i){ var k=cur?enDias(o.d):"";
-      return '<button type="button" class="hoja" data-i="'+i+'"><span class="h"><span class="m'+(k==="hoy"||k==="mañana"?" ya":"")+'">'+esc(k==="hoy"||k==="mañana"?k:MONTHS[+o.d.slice(5,7)-1].slice(0,3))+'</span>'+gIco(o.x.g,o.x.c)+'</span><b class="d">'+(+o.d.slice(8))+'</b><span class="n"></span><span class="v">'+esc(money(o.x.v,2))+'</span></button>'; }).join("");
-    var ad=el.querySelector("[data-rec]"); if(ad) ad.addEventListener("click",function(){ openRec(); });
-    el.querySelectorAll(".hoja[data-i]").forEach(function(b){ var x=l[+b.dataset.i].x; b.querySelector(".n").textContent=x.n; b.addEventListener("click",function(){ openFijo(x); }); });
-  }
   $("gFixVer").addEventListener("click",function(){ pgFijos(); });

@@ -4,12 +4,12 @@
      el del banco (mergeAvisos, en 09b-automatico.js).
      state.rec: {id, n: nombre, v: importe en euros, k: "out" | "in" | "debt", day: día del mes, ev: cada cuántos meses, m0: desde qué mes, fin: último
      mes (las deudas), cat: categoría, acc: de qué cuenta, mk: con qué comercio del extracto se corresponde, sig: el ingreso cuenta en el mes
-     siguiente, u: último mes ya apuntado}. Lo apuntado lleva rec: id (los gastos, además, t: "REC"). */
+     siguiente, u: último mes ya apuntado, ic: su icono, si lo ha elegido}. Lo apuntado lleva rec: id (los gastos, además, t: "REC"). */
   var REC_EV=[[1,"Cada mes"],[2,"Cada 2 meses"],[3,"Cada 3 meses"],[6,"Cada 6 meses"],[12,"Cada año"]];
   function cleanRec(l){ return (Array.isArray(l)?l:[]).filter(function(r){ return r&&typeof r.n==="string"&&r.n.trim()&&+r.v>0&&isFinite(r.v)&&isYM(r.m0)&&+r.day>=1&&+r.day<=31&&/^(out|in|debt)$/.test(r.k)&&/^[a-z0-9]{4,30}$/.test(r.id); }).slice(0,200)
     .map(function(r){ var o={id:r.id,n:r.n.trim().slice(0,60),v:Math.round(+r.v*100)/100,k:r.k,day:Math.floor(+r.day),ev:[1,2,3,6,12].indexOf(+r.ev)>-1?+r.ev:1,m0:r.m0};
       if(isYM(r.fin)&&r.fin>=r.m0) o.fin=r.fin; if(isYM(r.u)) o.u=r.u; if(r.sig&&r.k==="in") o.sig=1;
-      if(typeof r.cat==="string"&&/^[a-z0-9_]{1,24}$/.test(r.cat)) o.cat=r.cat; if(typeof r.acc==="string"&&r.acc.trim()) o.acc=r.acc.trim().slice(0,40); if(typeof r.mk==="string"&&r.mk) o.mk=r.mk.slice(0,80);
+      if(typeof r.cat==="string"&&/^[a-z0-9_]{1,24}$/.test(r.cat)) o.cat=r.cat; if(typeof r.acc==="string"&&r.acc.trim()) o.acc=r.acc.trim().slice(0,40); if(typeof r.mk==="string"&&r.mk) o.mk=r.mk.slice(0,80); if(icoVale(r.ic)) o.ic=r.ic;
       return o; }); }
   function recOf(id){ return id?state.rec.filter(function(r){ return r.id===id; })[0]||null:null; }
   function mDif(a,z){ return (+a.slice(0,4)-+z.slice(0,4))*12+(+a.slice(5)-+z.slice(5)); }
@@ -135,7 +135,7 @@
         if(x.r&&x.r.acc) s+=", "+x.r.acc; if(x.antes) s+=". Antes, "+money(x.antes,2);
         if(x.toca&&x.last) q="cobrado el "+x.paid; else if(!isCur) q="no llegó"; else if(!x.toca) q=x.r&&recProx(x.r)?enDias(recProx(x.r)):""; else q=d<-10?"no ha llegado":late?"aún no":enDias(fijoDia(x,gMonth));
         if(nq) s+=". Faltan "+pl(nq,"cuota","cuotas");
-        return row(gIco(x.g,x.c),x.n,s,money(x.v,2),q,x.toca&&x.last?"ok":late?"late":"",x); }).join("")+'</ul>'; });
+        return row(gIco(x.g,x.c,"",x.r),x.n,s,money(x.v,2),q,x.toca&&x.last?"ok":late?"late":"",x); }).join("")+'</ul>'; });
     if(inn.length) h+='<div class="fixg"><h2>Ingresos</h2><span>'+esc(money(conv(inn.reduce(function(s,r){ return s+r.v/r.ev; },0),"EUR"),2))+' al mes</span></div><ul class="fix">'+inn.map(function(r){ return row(INC_IC,r.n,recCada(r)+(r.acc?", "+r.acc:""),"+"+money(conv(r.v,"EUR"),2),enDias(recProx(r)),"ent",r); }).join("")+'</ul>';
     $("gFix").innerHTML=h;
     $("gFix").querySelectorAll(".frow").forEach(function(b,i){ b.addEventListener("click",function(){ if(all[i].m0) openRec(all[i]); else openFijo(all[i]); }); });
@@ -145,13 +145,13 @@
   function openFijo(x){
     var R=x.r, r=state.gFixR[x.k], ev=x.ev||1, l=state.gastos.filter(function(g){ return g.k==="out"&&!gInv(g)&&(R&&g.rec===R.id||(gKey(g.desc)||g.desc)===x.k&&(!(r>0||R)||!MULTI.test(x.k)||Math.abs(gVal(g)-x.v)<=x.v*0.25)); }).sort(function(a,z){ return a.d<z.d?1:a.d>z.d?-1:0; }), y=addMonths(ym(),-12), ult=l.filter(function(g){ return g.d.slice(0,7)>y; });
     var isCur=gMonth===ym(), prox=R?recProx(R):isCur?fijoDia(x,porCobrar(x)?gMonth:addMonths(gMonth,1)):"", v12=l.slice(0,12), nq=R&&x.deb?recQuedan(R):0;
-    var f=openSheet({head:'<h2 id="sheetTitle"></h2>',
+    var f=openSheet({head:icoHead(gIco(x.g,x.c,"lg",R)),
       body:'<div class="gh"><b class="gh-v">'+esc(money(x.v,2))+'</b><span class="gh-s">'+(ev===1?"al mes":low1(REC_EV.filter(function(e){ return e[0]===ev; })[0][1]))+', '+esc(money(x.v*12/ev,x.v*12/ev<1000?2:0))+' al año</span></div>'+
         '<div class="rstats">'+(prox?statRow("Próximo cobro",may(enDias(prox)),R&&R.acc||""):"")+(nq?statRow("Queda por pagar",money(nq*x.v,0),pl(nq,"cuota","cuotas")+", hasta "+ymLabel(R.fin)):"")+(x.antes?statRow("Ha subido",signed(x.v-x.antes,2),"antes, "+money(x.antes,2),"down"):"")+(ult.length?statRow("Pagado en 12 meses",money(ult.reduce(function(s,g){ return s+gVal(g); },0),2),pl(ult.length,"cobro","cobros")):"")+'</div>'+
         '<div class="fxb"><button type="button" class="btn" id="fx-ed">Cambiar</button><button type="button" class="tlink" id="fx-no">'+(R?"Dejar de repetirlo":"No es un gasto fijo")+'</button></div>'+
         '<ul class="flist fijo-l">'+v12.map(function(g){ return '<li><button type="button"><span>'+esc(dLabel(g.d,true))+'</span><b>'+esc(money(gVal(g),2))+'</b></button></li>'; }).join("")+'</ul>'});
 
-    f.querySelector("#sheetTitle").textContent=x.n;
+    f.querySelector("#sheetTitle").textContent=x.n; icoWire(f,x.g,x.c,x.n,R);
     f.querySelectorAll(".fijo-l button").forEach(function(b,i){ b.addEventListener("click",function(){ openGasto(v12[i]); }); });
     f.querySelector("#fx-ed").addEventListener("click",function(){ openRec(R,R?null:{n:x.n,v:aEur(x.v),d:prox||fijoDia(x,ym()),cat:x.c,mk:x.k,ya:x.last&&isCur}); });
     f.querySelector("#fx-no").addEventListener("click",function(){ if(R) borrar(function(){ recQuita(R); }); else ponFijo(x.k,"no",x.n); });

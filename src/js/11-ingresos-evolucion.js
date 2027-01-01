@@ -1,4 +1,4 @@
-  /* ---------- render: Movimientos (la pestaña se llama por dentro «ingresos»; el calendario y la lista, en 10k-movimientos.js) ---------- */
+  /* ---------- render: Movimientos (la pestaña se llama por dentro «ingresos»; la lista, en 10k-movimientos.js) ---------- */
   function monthIncome(k){ var s=0, ok=true; state.income.forEach(function(e){ if(e.month!==k) return; var v=conv(e.amount,e.cur); if(v==null) ok=false; else s+=v; }); return ok?s:null; }
   var iSortPaint=sortChips($("iSort"),state.iSort,function(m){ state.iSort=m; save(); renderIngresos(); });
   function renderIngresos(){
@@ -19,6 +19,7 @@
     var prevK=addMonths(incMonth,-1), prev=monthIncome(prevK), hasPrev=state.income.some(function(e){return e.month===prevK});
     var ic=$("incChg");
     if(!items.length) ic.textContent="";
+    else if(!pas) ic.textContent=pl(items.length,"ingreso","ingresos");   // un mes a medias no se compara con uno entero
     else if(hasPrev&&tot!=null&&prev!=null){ if(Math.abs(tot-prev)<0.005) ic.textContent="igual que en "+MONTHS[+prevK.slice(5)-1].slice(0,3); else { ic.innerHTML='<span class="'+cls(tot-prev)+'"></span> que '+MONTHS[+prevK.slice(5)-1].slice(0,3); ic.firstChild.textContent=signed(tot-prev,0); } }
     else ic.textContent="";
     // al empezar un mes: lo que entró el anterior, a un toque

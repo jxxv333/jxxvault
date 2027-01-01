@@ -147,7 +147,7 @@
     <div id="auBox" class="au-box" hidden></div>
     <div class="secs" id="mCards" data-secs="gastos">
     <section class="card" id="rCard" data-m="racha" data-nofold hidden></section>
-    <section class="card" id="gFixCard" data-m="fijos" data-nofold hidden><div class="card-h"><h2 id="gFixH">Próximos cobros</h2><button type="button" class="tlink ver" id="gFixVer">Ver todos</button></div><div class="hojas" id="gHojas"></div></section>
+    <section class="card" id="gFixCard" data-m="fijos" data-nofold hidden><div class="card-h"><h2>Calendario</h2><button type="button" class="tlink ver" id="gFixVer">Recurrentes</button></div><div id="gCal"></div></section>
     <section class="card" id="mSum" data-m="mes" aria-live="polite"></section>
 
     <section class="card" id="iSec" data-m="inv" data-fila>
@@ -201,7 +201,7 @@
       <div class="mk3"><button type="button" id="mvIn"><span class="k">Ingresado</span><span class="v up" id="incTotal">—</span><span class="hint" id="incChg"></span></button><button type="button" id="mvOut"><span class="k">Gastado</span><span class="v" id="incOut">—</span><span class="hint" id="mvOutH"></span></button><button type="button" id="mvPay"><span class="k" id="mvPayK">Por pagar</span><span class="v" id="mvPayV">—</span><span class="hint" id="mvPayH"></span></button></div>
     </section>
     <section class="card" id="mvCard" data-nofold>
-      <div class="mv-h"><div class="seg" id="mvSeg" role="group" aria-label="Vista"><button type="button" data-v="cal">Calendario</button><button type="button" data-v="lista">Lista</button></div><button type="button" class="iconbtn" id="mvQ" aria-label="Buscar un gasto"><svg aria-hidden="true"><use href="#i-search"/></svg></button></div>
+      <div class="mv-h"><h2>Por días</h2><button type="button" class="iconbtn" id="mvQ" aria-label="Buscar un gasto"><svg aria-hidden="true"><use href="#i-search"/></svg></button></div>
       <div id="mvBody"></div>
     </section>
     <div class="secs" data-secs="ingresos">
@@ -300,6 +300,10 @@
     <p class="firma">Hecha para una sola persona: tú</p>
   </div>
 </dialog>
+<dialog class="thv" id="icv" aria-labelledby="icvT">
+  <div class="thv-top"><button type="button" class="iconbtn" id="icvX" aria-label="Cerrar"><svg aria-hidden="true"><use href="#i-x"/></svg></button><h2 id="icvT">Icono</h2></div>
+  <div class="thv-body" id="icvB"></div>
+</dialog>
 <dialog class="thv pg" id="pg" aria-labelledby="pgT">
   <div class="thv-top"><button type="button" class="iconbtn" id="pgX" aria-label="Volver"><svg aria-hidden="true"><use href="#i-back"/></svg></button><h2 id="pgT"></h2><button type="button" class="iconbtn" id="pgA" hidden><svg aria-hidden="true"><use href="#i-plus"/></svg></button></div>
   <div class="pg-body" id="pgB"></div>
@@ -326,6 +330,7 @@
 /* @include js/09a-marcas.js */
 /* @include js/09b-automatico.js */
 /* @include js/09c-apuntar.js */
+/* @include js/09d-iconos.js */
 /* @include js/10-tickets.js */
 /* @include js/10b-ritmo.js */
 /* @include js/10c-inversion.js */
