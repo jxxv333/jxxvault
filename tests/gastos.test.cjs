@@ -1,9 +1,9 @@
 // Gastos: buscador en todos los meses, filtro por importe y exportación a CSV.
 const fs = require("fs");
-const { reveal, ok, browser, page, login, tab, settings, done } = require("./lib.cjs");
+const { reveal, ok, browser, page, login, tab, lista, cierra, settings, done } = require("./lib.cjs");
 (async () => {
   const b = await browser(), p = await page(b);
-  await login(p, { demo: true }); await reveal(p); await tab(p, "gastos");
+  await login(p, { demo: true }); await reveal(p); await tab(p, "gastos"); await lista(p);
   const n0 = await p.locator("#gList .grow").count(); ok(n0 > 0, "lista del mes: " + n0);
   await p.fill("#gQ", "libreria"); await p.waitForTimeout(350);
   const r = await p.evaluate(() => ({ h: gListH.textContent, rows: [...document.querySelectorAll("#gList .grow .name")].map((e) => e.textContent) }));
@@ -39,7 +39,7 @@ const { reveal, ok, browser, page, login, tab, settings, done } = require("./lib
   let shown = await inList();
   if (await p.isVisible("#gExcl")) { await p.click("#gExcl"); await p.waitForTimeout(250); shown = shown || await inList(); await p.click("#gClear"); await p.waitForTimeout(250); }
   ok(!shown, "los redondeos no salen como gasto ni en «no cuentan como gasto»");
-  await p.click('#iSeg [data-v="mes"]'); await p.waitForTimeout(150); const btc = p.locator('#iBody [data-iv="btc"]');
+  await cierra(p); await p.click('#mSum .iv[data-go="iSec"]'); await p.waitForTimeout(450); const btc = p.locator('#iBody [data-iv="btc"]');
   ok(/Bitcoin.*4 movimientos/.test((await btc.textContent()).replace(/\s+/g, " ")), "en «Inversión», bitcoin: " + await btc.textContent());
   await btc.click(); await p.waitForTimeout(150); const red = p.locator("#iBody [data-fi]", { hasText: "Redondeos" });
   ok(/\+2,43/.test(await red.textContent()), "al tocarlo, los redondeos: " + await red.textContent()); await red.click(); await p.waitForTimeout(250);
@@ -47,7 +47,7 @@ const { reveal, ok, browser, page, login, tab, settings, done } = require("./lib
   await p.click("#fl-noinv"); await p.waitForTimeout(300);
   ok(!(await btc.count()), "«No es una inversión» los quita");
   // cualquier movimiento se puede marcar como inversión
-  await p.locator("#gList .grow", { hasText: "Cine Central" }).click(); await p.waitForTimeout(250);
+  await lista(p); await p.locator("#gList .grow", { hasText: "Cine Central" }).click(); await p.waitForTimeout(250);
   await p.click("#g-inv"); await p.click('#g-invbox [data-fc="etf"]'); await p.waitForTimeout(300);
   ok(!(await p.locator("#gList .grow", { hasText: "Cine Central" }).count()) && await p.locator('#iBody [data-iv="etf"]').count() === 1, "«Es una inversión» lo pasa a Inversión");
   await settings(p);

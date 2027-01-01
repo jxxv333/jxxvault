@@ -3,7 +3,7 @@
      Las tarjetas que se repintan llevan su .card-h; a las fijas (con un <h2> al principio) se les crea al vuelo. */
   /* Orden de las secciones de cada pestaña: se cambia manteniendo pulsada una sección y arrastrándola. Mientras se arrastra solo
      se ven los títulos (.compact), para que quepan todas. En Cartera lo que se ordena son los activos (buildRows). */
-  var SECS={ gastos:["fijos","mes","inv","gastos","cats","lista"], ingresos:["incCard","incHist"],
+  var SECS={ gastos:["fijos","mes","inv","gastos","cats"], ingresos:["incCard","incHist"],
     analisis:["cBench","cHist","cmpCard","cDist","cTarget","cMovers","cSect","cXray","cDivs","cReal"] };
   function cleanSOrder(t,l){ return (Array.isArray(l)?l:[]).filter(function(k,i,a){ return SECS[t].indexOf(k)>-1&&a.indexOf(k)===i; }); }
   function secOrder(t){   // el orden elegido; una sección nueva entra detrás de la que tiene delante por defecto
@@ -29,7 +29,7 @@
     document.querySelectorAll("main.tab .card, main.tab .foldbox").forEach(function(c){ if(c.dataset.nofold!=null) return;
       var hd=c.querySelector(":scope > .card-h");
       if(!hd){ var h2=c.firstElementChild; if(!h2||h2.tagName!=="H2") return; hd=document.createElement("div"); hd.className="card-h"; c.insertBefore(hd,h2); hd.appendChild(h2); }
-      var t=hd.querySelector("h2"); if(!t) return;
+      var t=hd.querySelector("h2"); if(!t) return; if(c.dataset.fila!=null){ fila(c,hd); return; }
       var k=c.id||gNorm(t.textContent).replace(/ /g,"-").slice(0,40); if(!k) return;
       c.classList.add("foldable"); c.dataset.fk=k;
       var b=hd.querySelector(":scope > .fold");

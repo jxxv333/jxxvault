@@ -1,6 +1,6 @@
 // Inversión: lo metido y lo sacado van por separado (bitcoin desde la cuenta), los metales cuentan con su día y su precio,
 // el pago de una moneda deja de ser gasto, y las tres vistas (Total, año y mes). Datos inventados.
-const { ok, browser, page, login, reveal, tab, demo, tmp, ymOff, day, done } = require("./lib.cjs");
+const { ok, browser, page, login, reveal, tab, lista, cierra, fila, demo, tmp, ymOff, day, done } = require("./lib.cjs");
 const fs = require("fs"), path = require("path");
 (async () => {
   const b = await browser(), p = await page(b, { viewport: { width: 360, height: 780 } }), now = Date.now();
@@ -19,7 +19,10 @@ const fs = require("fs"), path = require("path");
   const f = path.join(tmp, "inv.json"); fs.writeFileSync(f, JSON.stringify(d));
   await login(p); await p.setInputFiles("#importFile", f); await p.waitForFunction(() => /importada/.test(document.getElementById("backupMsg").textContent)); await reveal(p); await tab(p, "gastos"); await p.waitForTimeout(400);
   const t = async (s) => (await p.textContent(s)).replace(/\s+/g, " "), ver = async (v) => { await p.click(`#iSeg [data-v="${v}"]`); await p.waitForTimeout(200); };
-  const cabe = () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && ![...document.querySelectorAll("#iSec *,#mSum *")].some((e) => { const q = e.getBoundingClientRect(); return q.width && (q.right > innerWidth + 1 || q.left < -1); }));
+  const cabe = () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && ![...document.querySelectorAll("#iSec *,#mSum *,#pg *")].some((e) => { const q = e.getBoundingClientRect(); return q.width && (q.right > innerWidth + 1 || q.left < -1); }));
+  // en Mi mes es una fila que se abre: lo que vale y lo metido este mes
+  ok(/Este mes has metido 2 €/.test(await t("#iSub")) && !(await p.isVisible("#iBody")) && await cabe(), "la fila dice cuánto y lo del mes: " + await t("#iSec .card-h") + " | " + await t("#iSub"));
+  await fila(p, "iSec"); const big = () => t("#pgCab .big");
   // Total: lo que vale todo, con el oro dentro
   ok(await p.getAttribute('#iSeg [data-v="todo"]', "aria-pressed") === "true" && /Oro/.test(await t("#iBody")) && /Bitcoin/.test(await t("#iBody")), "Total enseña lo que tienes, metales incluidos: " + await t("#iBody"));
   ok(/Acciones\s*—\s*Sin precio ahora/.test(await t('#iBody [data-iv="stock"]')), "sin precio no dice que falte lo que pagaste");
@@ -39,25 +42,25 @@ const fs = require("fs"), path = require("path");
   await p.locator("#iBody [data-fi]", { hasText: "Redondeos" }).click(); await p.waitForTimeout(250); ok(/Has metido 2,43 € en 4 movimientos/.test(await t("#sheet")), "y la de lo metido: " + await t("#sheet .lead")); await p.click("#sheet [data-x]"); await p.waitForTimeout(200);
   ok(await cabe(), "el mes cabe en 360 px");
   // una moneda desde «Inversión»: entra en Cartera, cuenta en su día y su pago deja de ser gasto
-  const gasto0 = await t("#gTotal"); ok(/Numismatica/.test(await t("#gList")), "antes, el pago de la moneda es un gasto");
-  await p.click("#iAdd"); await p.waitForSelector("#fl-v"); await p.fill("#fl-v", "512,50"); await p.click('#sheet [data-fc="gold"]'); await p.click("#fl-met"); await p.waitForSelector("#m-coins button");
+  await lista(p); const gasto0 = await t("#gTotal"); ok(/Numismatica/.test(await t("#gList")), "antes, el pago de la moneda es un gasto"); await fila(p, "iSec");
+  await p.click("#pgA"); await p.waitForSelector("#fl-v"); await p.fill("#fl-v", "512,50"); await p.click('#sheet [data-fc="gold"]'); await p.click("#fl-met"); await p.waitForSelector("#m-coins button");
   await p.locator("#m-coins button", { hasText: "Krugerrand" }).click(); await p.locator("#m-sizes button", { hasText: "1/4 oz" }).click(); await p.uncheck("#m-l").catch(() => {});
   ok(await p.inputValue("#m-c") === "512,50", "lleva el importe"); await p.fill("#m-d", D); await p.waitForTimeout(150);
   ok(await p.isVisible("#m-pw") && await p.isChecked("#m-pg") && /Numismatica Inventada/.test(await t("#m-pw")), "reconoce el pago: " + await t("#m-pw"));
-  await p.click("#sheet button[type=submit]"); await p.waitForTimeout(500); await tab(p, "gastos");
-  ok(!/Numismatica/.test(await t("#gList")) && await t("#gTotal") !== gasto0, "el pago ya no es gasto");
-  ok(/Oro\s*513 €\s*1 movimiento/.test(await t('#iBody [data-iv="gold"]')) && /515 €/.test(await t("#iTot")), "y la moneda cuenta una sola vez: " + await t('#iBody [data-iv="gold"]') + ", " + await t("#iTot"));
+  await p.click("#sheet button[type=submit]"); await p.waitForTimeout(500); await tab(p, "gastos"); await lista(p);
+  ok(!/Numismatica/.test(await t("#gList")) && await p.locator("#gList .grow").count() > 0 && await t("#gTotal") !== gasto0, "el pago ya no es gasto"); await fila(p, "iSec");
+  ok(/Oro\s*513 €\s*1 movimiento/.test(await t('#iBody [data-iv="gold"]')) && /515 €/.test(await big()), "y la moneda cuenta una sola vez: " + await t('#iBody [data-iv="gold"]') + ", " + await big());
   // objetivo al mes
   await p.click("#iGoal"); await p.fill("#ig-v", "600"); await p.click("#sheet button[type=submit]"); await p.waitForTimeout(300);
   ok(/515 € de 600 €\s*Faltan 85 €/.test(await t("#iBody .igoal")), "objetivo: " + await t("#iBody .igoal"));
   // el año, mes a mes
   await ver("ano"); const y = ymOff(0).slice(0, 4), dos = ymOff(-2).slice(0, 4) === y;
-  ok(await p.locator(".iyear button").count() === 12 && new RegExp(dos ? "715 €" : "515 €").test(await t("#iTot")) && /Sacado/.test(await t("#iBody")), "el año suma lo metido: " + await t("#iTot")); ok(await cabe(), "el año cabe en 360 px");
-  if (dos) { await p.click(`.iyear [data-ym="${ymOff(-2)}"]`); await p.waitForTimeout(300); ok(/ETFs/.test(await t("#iBody")) && /200 €/.test(await t("#iTot")), "tocar un mes lo abre: " + await t("#iTot")); await p.click("#gNext"); await p.click("#gNext"); await p.waitForTimeout(200); }
+  ok(await p.locator(".iyear button").count() === 12 && new RegExp(dos ? "715 €" : "515 €").test(await big()) && /Sacado/.test(await t("#iBody")), "el año suma lo metido: " + await big() + ", " + await t("#pgCab .chg")); ok(await cabe(), "el año cabe en 360 px");
+  if (dos) { await p.click(`.iyear [data-ym="${ymOff(-2)}"]`); await p.waitForTimeout(300); ok(/ETFs/.test(await t("#iBody")) && /200 €/.test(await big()), "tocar un mes lo abre: " + await big()); await cierra(p); await p.click("#gNext"); await p.click("#gNext"); await p.waitForTimeout(200); await fila(p, "iSec"); }
   // venderla: la compra se queda en su mes y la venta cuenta como sacado
   await ver("mes"); await p.click('#iBody [data-iv="gold"]'); await p.waitForTimeout(150); await p.click("#iBody [data-fi]"); await p.waitForSelector("#m-c"); await p.click("#sheet [data-del]"); await p.waitForSelector("#af-v"); await p.fill("#af-v", "700"); await p.click("#sheet button[type=submit]"); await p.waitForTimeout(400);
   ok(/Oro\s*513 €\s*2 movimientos, sacado 700 €/.test(await t('#iBody [data-iv="gold"]')), "al venderla: " + await t('#iBody [data-iv="gold"]'));
   // con los importes ocultos no se ve nada
-  await p.click("#privBtn"); await p.waitForTimeout(300); for (const v of ["mes", "ano", "todo"]) { await ver(v); const x = await t("#iSec"); ok(!/\d €/.test(x.replace(/•+ €/g, "")), "oculto en «" + v + "»"); }
+  await cierra(p); await p.click("#privBtn"); await p.waitForTimeout(300); ok(!/\d €/.test((await t("#iSec")).replace(/•+ €/g, "")), "oculto en la fila"); await fila(p, "iSec"); for (const v of ["mes", "ano", "todo"]) { await ver(v); const x = await t("#pg"); ok(!/\d €/.test(x.replace(/•+ €/g, "")), "oculto en «" + v + "»"); }
   await done(b, [p]);
 })();

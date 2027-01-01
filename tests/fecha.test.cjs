@@ -1,9 +1,9 @@
 // Gastos: cambiar el día de un gasto (p. ej. un traspaso del 30 que es del mes siguiente) y la regla «siempre».
-const { ok, browser, page, login, tab, done } = require("./lib.cjs");
+const { ok, browser, page, login, tab, lista, done } = require("./lib.cjs");
 (async () => {
   const b = await browser(), p = await page(b);
-  await login(p, { demo: true }); await tab(p, "gastos");
-  const go = async (k) => { for (let i = 0; i < Math.abs(k); i++) { await p.click(k < 0 ? "#gPrev" : "#gNext"); await p.waitForTimeout(200); } };
+  await login(p, { demo: true }); await tab(p, "gastos"); await lista(p);
+  const go = async (k) => { for (let i = 0; i < Math.abs(k); i++) { await p.click(k < 0 ? "#gLPrev" : "#gLNext"); await p.waitForTimeout(200); } };
   const ana = async () => p.locator("#gList .grow", { hasText: "Ana Prueba" }).allTextContents();
   await go(-2);
   ok((await ana()).length === 1, "el traspaso del último día sale en su mes");

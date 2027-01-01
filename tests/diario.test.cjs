@@ -1,6 +1,6 @@
 // El día a día: borrar con «Deshacer», apuntar deprisa (habituales y categoría adivinada), nombres limpios, «Entra y sale»,
 // Análisis sin tarjetas vacías, copia automática en la APK y los interruptores de Ajustes en su sitio.
-const { ok, browser, page, login, reveal, tab, settings, nativeMock, PW, done } = require("./lib.cjs");
+const { ok, browser, page, login, reveal, tab, lista, cierra, settings, nativeMock, PW, done } = require("./lib.cjs");
 const openBk = require("./bkdec.cjs");
 (async () => {
   const b = await browser(), p = await page(b, { viewport: { width: 360, height: 780 } });
@@ -11,13 +11,13 @@ const openBk = require("./bkdec.cjs");
   await nuevo("4,20", "Cafetería Sol");
   ok(await p.getAttribute("#n-cathost .sug", "data-c") === "rest" || /Restaurantes/.test(await p.textContent("#n-cathost .sug")), "adivina la categoría al escribir");
   await p.click("#sheet button[type=submit]"); await p.waitForTimeout(350);
-  ok(await rows("Cafetería Sol").count() === 1, "gasto apuntado");
+  await lista(p); ok(await rows("Cafetería Sol").count() === 1, "gasto apuntado"); await cierra(p);
   await p.click("#addBtn"); await p.waitForTimeout(150);
   await p.locator("#n-hab button", { hasText: "Cafetería Sol" }).click();
   ok(await p.inputValue("#n-name") === "Cafetería Sol" && await p.locator('#n-cathost [aria-checked="true"]').count() === 1, "un habitual rellena nombre y categoría");
   await p.click("#sheet [data-x]"); await p.waitForTimeout(250);
   // borrar y deshacer
-  await rows("Cafetería Sol").click(); await p.waitForTimeout(200); await p.click("#sheet [data-del]"); await p.waitForTimeout(300);
+  await lista(p); await rows("Cafetería Sol").click(); await p.waitForTimeout(200); await p.click("#sheet [data-del]"); await p.waitForTimeout(300);
   ok(await rows("Cafetería Sol").count() === 0 && await p.isVisible("#toast button"), "borrado, con «Deshacer»");
   await p.click("#toast button"); await p.waitForTimeout(300);
   ok(await rows("Cafetería Sol").count() === 1, "«Deshacer» lo recupera");

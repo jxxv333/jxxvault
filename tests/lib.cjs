@@ -6,6 +6,10 @@ catch (e) { console.error("Falta Playwright: npm i -D playwright && npx playwrig
 const fs = require("fs"), os = require("os"), path = require("path");
 
 const BASE = process.env.JXX_BASE || "http://localhost:8765/";
+// JXX_HOY="2027-01-01T09:30" npm test → todo como si fuera ese día (el 1, el 31, un 29 de febrero…), aquí y en la app
+const HOY = process.env.JXX_HOY || "", ahora = Date.now.bind(Date);
+function reloj(d) { const D = Date; globalThis.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + d); } static now() { return D.now() + d; } }; }
+if (HOY) reloj(new Date(HOY).getTime() - ahora());
 let fails = 0;
 function ok(cond, msg) { console.log((cond ? "OK    " : "FALLO ") + msg); if (!cond) { fails++; process.exitCode = 1; } }
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "jxx-"));
@@ -57,10 +61,31 @@ async function jpeg(page, name) {
   return f;
 }
 
+// importa unos datos (el contenido de «data» de una copia sin cifrar)
+async function importa(p, data) {
+  const f = path.join(tmp, "imp" + Math.random().toString(36).slice(2) + ".json"); fs.writeFileSync(f, JSON.stringify({ app: "jxxvault", version: 6, data }));
+  await p.setInputFiles("#importFile", f); await p.waitForFunction(() => /importada/.test(document.getElementById("backupMsg").textContent), null, { timeout: 15000 });
+}
+// un año inventado, de enero a diciembre de 2026: nómina, alquiler, móvil, supermercado, cafés y algún capricho
+function anio() {
+  const gastos = [], income = []; let n = 0;
+  const g = (d, desc, amt, o) => gastos.push(Object.assign({ id: "a" + n++, d, desc, amt, k: "out", ccy: "EUR", t: "CARD_PAYMENT" }, o || {}));
+  for (let m = 1; m <= 12; m++) {
+    const ym = "2026-" + String(m).padStart(2, "0");
+    g(day(ym, 1), "Alquiler Inventado", 600, { t: "TRANSFER", cat: "hogar" }); g(day(ym, 5), "Telefonía Ejemplo", 20, { cat: "hogar" });
+    [3, 10, 17, 24].forEach((d, i) => g(day(ym, d), "Mercadona", 40 + i * 5 + m)); [6, 13, 20].forEach((d) => g(day(ym, d), "Cafetería Luna", 3.5));
+    g(day(ym, 15), "Tienda " + "ABCDEFGHIJKL"[m - 1], 60 + m, { cat: "compras" });
+    income.push({ id: "n" + m, month: ym, d: day(ym, 28), concept: "Nómina", amount: 1800, cur: "EUR" });
+  }
+  gastos.reverse();
+  return { q: { spx: 0, gold: 0, btc: 0, silver: 0, fiat: 0, dep: 0 }, cur: "EUR", v41: true, banks: [{ id: "b1", name: "Cuenta", amount: 6000, cur: "EUR" }], pos: [], income, gastos };
+}
+
 async function browser() { return pw.chromium.launch(); }
 async function page(b, opts) {
-  const c = await b.newContext(Object.assign({ viewport: { width: 390, height: 844 }, acceptDownloads: true }, opts || {}));
-  const p = await c.newPage(); p.errs = [];
+  const { hoy, ...o } = opts || {}, c = await b.newContext(Object.assign({ viewport: { width: 390, height: 844 }, acceptDownloads: true }, o));
+  const p = await c.newPage(); p.errs = []; p.setDefaultTimeout(15000);
+  if (hoy || HOY) await p.addInitScript(reloj, new Date(hoy || HOY).getTime() - ahora());   // la app cree que es ese día; el reloj sigue andando
   p.on("pageerror", (e) => p.errs.push(e.message)); p.on("dialog", (d) => d.accept());
   return p;
 }
@@ -79,6 +104,11 @@ async function reveal(p, pwd) {
   }
 }
 const tab = (p, t) => p.evaluate((t) => document.querySelector('.tabbar button[data-tab="' + t + '"]').click(), t).then(() => p.waitForTimeout(450));
+// lo que se abre a pantalla completa: la lista de gastos, «Inversión» y las secciones de Análisis. cierra() vuelve a la pestaña
+const pagina = (p) => p.evaluate(() => { const g = document.getElementById("pg"); return g.open ? g.dataset.k : ""; });
+async function cierra(p) { if (await pagina(p)) { await p.click("#pgX"); await p.waitForTimeout(250); } }
+async function lista(p) { if (await pagina(p) === "lista") return; await cierra(p); await p.click("#gBusca"); await p.waitForTimeout(420); }
+async function fila(p, id) { await cierra(p); await p.click("#" + id + ">.card-h"); await p.waitForTimeout(420); }
 const settings = (p) => p.evaluate(() => { const d = document.getElementById("setv"); if (!d.open) document.getElementById("setBtn").click(); }).then(() => p.waitForTimeout(250));
 
 // la APK simulada: un window.Capacitor con los complementos que usa la app
@@ -100,7 +130,7 @@ function nativeMock() {
     { name: "Share", methods: M("share") }, { name: "LocalNotifications", methods: M("schedule", "cancel", "requestPermissions", "checkPermissions") },
     { name: "App", methods: [...M("minimizeApp", "exitApp"), { name: "addListener", rtype: "callback" }, { name: "removeListener", rtype: "promise" }] },
     { name: "NativeBiometric", methods: M("isAvailable", "setData", "getSecureData", "deleteData", "verifyIdentity") }, { name: "SystemBars", methods: M("setStyle") },
-    { name: "Captura", methods: [...M("estado", "activar", "desactivar", "leer", "quitar", "archivo", "accion", "abrirAcceso", "abrirFicha", "guardar", "reescribir"), { name: "addListener", rtype: "callback" }, { name: "removeListener", rtype: "promise" }] }],
+    { name: "Captura", methods: [...M("estado", "activar", "desactivar", "leer", "quitar", "archivo", "accion", "abrirAcceso", "abrirFicha", "guardar", "reescribir", "abrirRevolut", "toque"), { name: "addListener", rtype: "callback" }, { name: "removeListener", rtype: "promise" }] }],
     nativePromise: (p, m, o) => window.__native(p, m, o),
     nativeCallback: (p, m, o, cb) => { window.__cbs[p + "." + (o && o.eventName)] = cb; return "cb1"; } };
   window.__native = async (p, m, o) => {
@@ -122,6 +152,8 @@ function nativeMock() {
       if (m === "guardar") { const s = window.__sitio || { donde: "Google Drive", fija: true }; if (s === "cancel") throw new Error("canceled"); if (s === "error") throw new Error("No se pudo escribir la copia");
         window.__fuera = (window.__fuera || []).concat({ name: o.name, data: window.__tmp }); return { uri: "content://drive/doc/1", donde: s.donde, fija: !!(s.fija && o.fija) }; }
       if (m === "reescribir") { if (window.__sitio === "error") throw new Error("No se pudo actualizar la copia"); window.__fuera = (window.__fuera || []).concat({ destino: o.destino, data: window.__tmp }); return {}; }
+      if (m === "toque") { window.__toques = (window.__toques || []).concat(o.t); return {}; }
+      if (m === "abrirRevolut" && window.__sinRevolut) throw new Error("no está");
       c.opened.push(m); return {};
     }
     if (p === "NativeBiometric") { if (m === "isAvailable") return { isAvailable: false }; return; }
@@ -137,4 +169,4 @@ async function done(b, pages) {
   if (fails) console.log(fails + " fallo(s)");
 }
 
-module.exports = { pw, ok, BASE, PW, tmp, ymOff, demo, demoFile, day, jpeg, browser, page, login, reveal, tab, settings, nativeMock, done };
+module.exports = { pw, ok, BASE, PW, tmp, ymOff, demo, demoFile, anio, importa, day, jpeg, browser, page, login, reveal, tab, pagina, cierra, lista, fila, settings, nativeMock, done };

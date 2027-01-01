@@ -13,30 +13,30 @@
   }
   // cómo vas a acabar: lo gastado, los fijos que faltan y, para lo demás, tu ritmo (al principio del mes pesan los 3 anteriores)
   function gForecast(m,M,fixed){
-    var n=daysIn(m), dom=new Date().getDate(), pend=0, paid=0;
+    var n=daysIn(m), dom=diaSabido(m), S=dom<new Date().getDate()?mesHasta(m,dom):M, pend=0, paid=0;   // el ritmo, con los días que se conocen
     fixed.forEach(function(x){ if(x.last) paid+=x.v; else if(porCobrar(x)) pend+=x.v; });
     var hist=0, hn=0;
-    [1,2,3].forEach(function(i){ var pm=addMonths(m,-i), D=gMonthData(pm); if(!D.items.length) return;
+    [1,2,3].forEach(function(i){ var pm=addMonths(m,-i), D=gMonthData(pm); if(!D.items.length||!mesEntero(pm)) return;
       var fx=0; fixed.forEach(function(x){ fx+=x.v; }); hist+=Math.max(D.out-fx,0)/daysIn(pm); hn++; });
-    var variable=Math.max(M.out-paid,0), avg=hn?(variable+7*hist/hn)/(dom+7):variable/dom;
-    return {pend:pend,end:M.out+pend+avg*(n-dom),left:n-dom};
+    var variable=Math.max(S.out-paid,0), avg=hn?(variable+7*hist/hn)/(dom+7):dom?variable/dom:0;
+    return {pend:pend,end:Math.max(M.out,S.out+pend+avg*(n-dom)),left:n-new Date().getDate(),dia:dom};
   }
   function statRow(k,v,sub,cls){ return '<div class="rst"><span class="k">'+esc(k)+'</span><span><b'+(cls?' class="'+cls+'"':'')+'>'+esc(v)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span></div>'; }
-  function renderRitmo(M,P,fixed,fc){
-    var m=gMonth, isCur=!!fc, n=daysIn(m), dom=isCur?new Date().getDate():n, lim=gLimFor(m), pm=addMonths(m,-1), PF=gMonthData(pm), h="";
-    if(isCur&&fc.left>0) h+=statRow("Acabarás en","≈ "+money(fc.end,0),lim?(fc.end>lim?money(fc.end-lim,0)+" por encima del límite":money(lim-fc.end,0)+" por debajo del límite"):"",lim&&fc.end>lim?"down":"");
-    if(!isCur) h+=statRow("Media al día",money(M.out/n,M.out/n<10?2:0));
-    else if(!lim) h+=statRow("Media al día",money(M.out/dom,M.out/dom<10?2:0));
-    var pv=P.out, mName=MONTHS[+pm.slice(5)-1];
-    if(pv>0) h+=statRow(isCur&&dom<daysIn(pm)?"Frente al "+dom+" de "+mName:"Frente a "+mName,signed(M.out-pv,0),pct((M.out-pv)/pv*100,0).replace(" %","\u00a0%"),M.out>pv?"down":"up");
+  function renderRitmo(M,F,fixed,fc){
+    var m=gMonth, isCur=!!fc, n=daysIn(m), dom=isCur?new Date().getDate():n, sab=diaSabido(m), lim=gLimFor(m), pm=addMonths(m,-1), PF=gMonthData(pm), h="";
+    if(isCur&&fc.left>0&&M.items.length) h+=statRow("Acabarás en","≈ "+money(fc.end,0),lim?(fc.end>lim?money(fc.end-lim,0)+" por encima del límite":money(lim-fc.end,0)+" por debajo del límite"):"",lim&&fc.end>lim?"down":"");
+    var md=sab?mesHasta(m,sab).out/sab:0; if((!isCur||!lim)&&md>0) h+=statRow("Media al día",money(md,md<10?2:0));
+    var pv=F?F.p.out:0, dv=F?F.a.out-pv:0, mName=MONTHS[+pm.slice(5)-1];
+    if(pv>0&&M.items.length&&!(isCur&&sab<6)) h+=statRow(F.d?"Frente al "+F.d+" de "+mName:"Frente a "+mName,signed(dv,0),pct(dv/pv*100,0).replace(" %","\u00a0%"),dv>0?"down":"up");
     $("gStats").innerHTML=h;
-    ritData={m:m,pm:pm,n:n,dom:dom,isCur:isCur,lim:lim,M:M,cur:cumul(M,m),prev:PF.items.length?cumul(PF,pm):null,fc:fc,pend:isCur?fixed.filter(porCobrar):[]};
+    var ult=M.items.reduce(function(a,it){ return Math.max(a,+it.g.d.slice(8)); },0);
+    ritData={m:m,pm:pm,n:n,dom:dom,sab:sab,fin:Math.max(sab,ult),isCur:isCur,lim:lim,M:M,cur:cumul(M,m),prev:PF.items.length&&mesEntero(pm)?cumul(PF,pm):null,fc:fc,pend:isCur?fixed.filter(porCobrar):[]};
     ritPaint();
   }
   function ritPaint(){
     var box=$("gRit"), R=ritData; if(!box||!R) return;
     var short=function(m){ return MONTHS[+m.slice(5)-1].slice(0,3); };
-    var cal=state.gView==="cal", pv=R.pend.reduce(function(a,x){ return a+x.v; },0), quiet=R.cur.day.slice(1,(R.isCur?R.dom:R.n)+1).filter(function(v){ return Math.abs(v)<=0.005; }).length;
+    var cal=state.gView==="cal", pv=R.pend.reduce(function(a,x){ return a+x.v; },0), quiet=R.cur.day.slice(1,R.sab+1).filter(function(v){ return Math.abs(v)<=0.005; }).length;
     var head='<div class="rit-h"><div class="rit-leg">'+(!cal?'<span><i class="k-cur"></i>'+esc(short(R.m))+'</span>'+(R.prev?'<span><i class="k-prev"></i>'+esc(short(R.pm))+'</span>':'')+(R.lim?'<span><i class="k-lim"></i>Límite</span>':''):
         pv>0?'<span>Por cobrar <b>'+esc(money(pv,0))+'</b></span>':quiet?'<span>'+pl(quiet,"día","días")+' sin gastar</span>':'')+'</div>'+
       '<div class="seg" role="group" aria-label="Vista"><button type="button" data-rm="cal" aria-pressed="'+cal+'">Calendario</button><button type="button" data-rm="rit" aria-pressed="'+!cal+'">Ritmo</button></div></div>';
@@ -47,7 +47,7 @@
   function niceStep(v){ var p=Math.pow(10,Math.floor(Math.log(v)/Math.LN10)), f=v/p; return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p; }
   function ritChart(el){
     var R=ritData, W=Math.max(260,el.clientWidth||320), H=168, L=state.priv?2:40, Rp=4, T=14, B=20;
-    var cur=R.cur.cum.slice(0,R.isCur?R.dom:R.n), prev=R.prev?R.prev.cum:null, lim=R.lim||0, end=R.fc?R.fc.end:0;
+    var cur=R.cur.cum.slice(0,R.fin), prev=R.prev?R.prev.cum:null, lim=R.lim||0, end=R.fc?R.fc.end:0;
     var mx=Math.max.apply(null,cur.concat(prev||[],[lim,end,1]));
     var step=niceStep(mx/3), top=Math.ceil(mx/step)*step; if(top<mx*1.08) top+=step/2;
     var days=Math.max(R.n,prev?prev.length:0), X=function(i){ return L+(i-1)/(days-1)*(W-L-Rp); }, Y=function(v){ return T+(1-Math.max(v,0)/top)*(H-T-B); };
@@ -58,7 +58,7 @@
     [1,8,15,22,days].forEach(function(d){ s+='<text class="tick" x="'+X(d).toFixed(1)+'" y="'+(H-6)+'" text-anchor="'+(d===1?"start":d===days?"end":"middle")+'">'+d+'</text>'; });
     if(lim) s+='<line class="lim" x1="'+L+'" x2="'+W+'" y1="'+Y(lim).toFixed(1)+'" y2="'+Y(lim).toFixed(1)+'"/>';
     if(prev) s+='<path class="prev" d="'+line(prev)+'"/>';
-    if(R.fc&&R.dom<R.n&&cur.length) s+='<path class="proj" d="M'+X(R.dom).toFixed(1)+' '+Y(cur[cur.length-1]).toFixed(1)+'L'+X(R.n).toFixed(1)+' '+Y(end).toFixed(1)+'"/>';
+    if(R.fc&&R.fin<R.n&&cur.length) s+='<path class="proj" d="M'+X(R.fin).toFixed(1)+' '+Y(cur[cur.length-1]).toFixed(1)+'L'+X(R.n).toFixed(1)+' '+Y(end).toFixed(1)+'"/>';
     s+='<path class="cur" d="'+line(cur)+'"/>';
     if(cur.length) s+='<circle class="end" cx="'+X(cur.length).toFixed(1)+'" cy="'+Y(cur[cur.length-1]).toFixed(1)+'" r="3.5"/>';
     s+='<line class="cross" x1="0" x2="0" y1="'+T+'" y2="'+Y(0)+'" visibility="hidden"/></svg><div class="rit-tip" hidden></div>';
@@ -69,7 +69,7 @@
       cross.setAttribute("x1",X(d)); cross.setAttribute("x2",X(d)); cross.setAttribute("visibility","visible");
       var rows=[];
       if(d<=cur.length) rows.push('<span><i class="k-cur"></i><b>'+esc(money(cur[d-1],0))+'</b></span>');
-      else if(R.fc&&d<=R.n) rows.push('<span><i class="k-proj"></i><b>≈ '+esc(money(cur[cur.length-1]+(end-cur[cur.length-1])*(d-R.dom)/(R.n-R.dom),0))+'</b></span>');
+      else if(R.fc&&d<=R.n) rows.push('<span><i class="k-proj"></i><b>≈ '+esc(money(cur[cur.length-1]+(end-cur[cur.length-1])*(d-R.fin)/(R.n-R.fin),0))+'</b></span>');
       if(prev&&d<=prev.length) rows.push('<span><i class="k-prev"></i>'+esc(money(prev[d-1],0))+'</span>');
       tip.innerHTML='<span class="d">Día '+d+'</span>'+rows.join(""); tip.hidden=false;
       var px=X(d)/W*r.width; tip.style.left=Math.max(0,Math.min(r.width-tip.offsetWidth,px-tip.offsetWidth/2))+"px";
@@ -87,7 +87,7 @@
     for(i=0;i<=n;i++) D[i]={l:[],inc:[],pv:[]};
     R.M.items.forEach(function(it){ D[Math.min(+it.g.d.slice(8),n)].l.push(it); });
     state.income.forEach(function(e){ if(e.d&&e.d.slice(0,7)===R.m) D[Math.min(+e.d.slice(8),n)].inc.push(e); });
-    R.pend.forEach(function(x){ D[Math.min(n,Math.max(x.day,R.dom))].pv.push(x); });   // lo que se retrasa, en hoy
+    R.pend.forEach(function(x){ D[Math.min(n,x.day>R.sab?x.day:Math.max(x.day,R.dom))].pv.push(x); });   // lo que se retrasa, en hoy; lo de los días que aún no se han traído, en el suyo
     D.forEach(function(o){ o.l.sort(function(a,z){ return z.v-a.v; }); o.pv.sort(function(a,z){ return z.v-a.v; }); o.t=o.l.reduce(function(a,x){ return a+x.v; },0); });
     if(calDay&&calDay.slice(0,7)!==R.m) calDay=null;   // sin día tocado no hay lista: lo del último ya está en el ticket
     var sel=calDay?Math.min(+calDay.slice(8),n):0, h='<div class="cal'+(state.priv?" oc":"")+'" role="group" aria-label="Lo de cada día">'+["L","M","X","J","V","S","D"].map(function(x){ return '<span class="wd" aria-hidden="true">'+x+'</span>'; }).join("");

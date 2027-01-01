@@ -62,3 +62,6 @@ if si('otros'):
         f=f'o_{n}.png'; b=caja([f],60); im=corta(f,b,(0,0,0,0)); A=np.asarray(im,np.float32).copy(); A[...,:3]=255*(A[...,:3]/255)**(.66 if n=='mon' else .8); L=A[...,:3].max(-1,keepdims=True)/255; w=np.clip((.93-L)*2.4,0,1)*.8; t=np.array([252,190,62] if n=='mon' else [250,238,212],np.float32); A[...,:3]=A[...,:3]*(1-w)+t*np.clip(L*(1.34 if n=='mon' else 1.14),0,1)*w; guarda(Image.fromarray(np.clip(A,0,255).astype(np.uint8)),n,200)
     for n,o in (('piel','cartera'),('fondo','cartera-fondo')):
         f=f'o_{n}.png'; b=caja([f]); guarda(Image.open(f).convert('RGBA').crop((8,13,836,585)),o,None,80)
+if si('vacas'):
+    f='v_tumbona.png'; b=caja([f]); guarda(corta(f,b,mg(b,(.04,.02,.05,.07))),'tumbona',480,86)
+    f=[f'v_num{i}.png' for i in range(10)]; b=caja(f); guarda(hoja([corta(x,b,mg(b,(.1,.03,.16,.1))) for x in f],5,150),'cifras',None,82)

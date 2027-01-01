@@ -17,8 +17,8 @@
   }
   function showTab(t){
     if(TABS.indexOf(t)<0) t="cartera";
-    var from=state.tab;
-    state.tab=t; save();
+    var from=state.tab; pgCierra();
+    state.tab=t;   // no se guarda: la app se abre siempre en Mi mes, y cifrar años de gastos en cada cambio de pestaña se nota
     TABS.forEach(function(x){ $("tab-"+x).hidden=x!==t; });
     document.querySelectorAll(".tabbar [data-tab]").forEach(function(b){ if(b.dataset.tab===t) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
     window.scrollTo(0,0); onScroll(); auraSet();

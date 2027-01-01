@@ -12,7 +12,7 @@
 /* caja fuerte: cerrada se ve más grande y centrada; al abrirse se aparta para que quepa la puerta */
 .caja{position:relative;display:block;flex:none;width:168px;aspect-ratio:560/386;margin:-4px -10px -10px -9px;padding:0;border:0;background:none;color:inherit;transform:translateX(-15%) scale(1.2);transition:transform .6s cubic-bezier(.3,.8,.3,1);-webkit-tap-highlight-color:transparent}
 .caja.ab{transform:none}
-.caja img,.caja .pt{position:absolute;inset:0;width:100%;height:100%;display:block}
+.caja img,.caja .pt{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;display:block}
 .caja .pt{background:url(img/puerta.webp) 0 0/500% 300% no-repeat}
 button.caja{cursor:pointer}
 button.caja:active{filter:brightness(.96)}
@@ -22,7 +22,7 @@ button.caja:active{filter:brightness(.96)}
 
 /* hucha: al entrar cae una moneda por la ranura */
 .hucha{position:relative;display:block;width:132px;aspect-ratio:400/391;margin:-12px -4px -8px -6px}
-.hucha img{position:absolute;inset:0;width:100%;height:100%}
+.hucha img{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%}
 .hucha .mo{opacity:0}
 .hucha.cae .mo{animation:cae .95s cubic-bezier(.55,0,.8,.5) .25s both}
 .hucha.cae img:last-child{animation:toma .4s ease 1.12s both;transform-origin:50% 95%}
@@ -41,6 +41,7 @@ button.caja:active{filter:brightness(.96)}
 .desl .bs i.tras{opacity:.32}
 .desl .bs i.fut{background:var(--on);opacity:1}
 .papel .desl .bs i.fut{background:var(--line)}
+.desl .bs i.cierre{background:none}
 .desl .pista{position:relative;height:28px;margin-top:1px}
 .desl .pista::before,.desl .pista u{content:"";position:absolute;left:0;top:12px;height:4px;border-radius:2px;background:var(--line);width:100%}
 .desl .pista u{background:var(--acc);width:var(--x)}
@@ -57,7 +58,7 @@ button.caja:active{filter:brightness(.96)}
 .tkw{overflow:hidden;margin:-5px 0 0;padding:0 11px;position:relative;z-index:1;transition:height .28s cubic-bezier(.3,.8,.3,1)}
 .still .tkw{transition:none}
 .tkt{background:linear-gradient(rgba(60,50,28,.2),rgba(60,50,28,0) 13px),var(--pap);color:var(--pap-ink);padding:20px 16px 13px;position:relative;filter:drop-shadow(0 4px 7px rgba(72,60,34,.13))}
-.tkt::after{content:"";position:absolute;left:0;right:0;top:calc(100% - .5px);height:7px;background:conic-gradient(from -45deg at 50% 100%,#0000 90deg,var(--pap) 0) 0 0/12px 7px repeat-x;transform:scaleY(-1)}
+.tkt::after{content:"";position:absolute;left:0;right:0;top:calc(100% - 1px);height:7px;background:conic-gradient(from -45deg at 50% 100%,#0000 90deg,var(--pap) 0) 0 0/12px 7px repeat-x;transform:scaleY(-1)}
 .tkt.sale{animation:sale .42s cubic-bezier(.2,.75,.3,1)}
 @keyframes sale{from{transform:translateY(-46%)}}
 .tk-h,.tk-t{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
@@ -134,9 +135,9 @@ button.caja:active{filter:brightness(.96)}
 
 /* cartera de piel: las tarjetas asoman del bolsillo */
 .bille{position:relative;width:min(100%,380px);margin:20px auto 0;aspect-ratio:auto;--w:min(100vw - 32px,380px);height:calc(14px + var(--n)*var(--p) + var(--w)*.665);filter:drop-shadow(0 14px 18px rgba(40,34,20,.26))}
-.bille .bf{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+.bille .bf{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:fill}
 .bille .bp{position:absolute;left:0;bottom:0;width:100%;pointer-events:none;filter:drop-shadow(0 -3px 5px rgba(0,0,0,.28))}
-.tjs{position:absolute;inset:14px 13px auto;height:calc(100% - 28px);overflow:visible}
+.tjs{position:absolute;top:14px;right:13px;bottom:auto;left:13px;height:calc(100% - 28px);overflow:visible}
 .tj{position:absolute;left:0;right:0;top:calc(var(--i)*var(--p));height:calc(var(--w)*.5);border:0;border-radius:13px;background:linear-gradient(155deg,color-mix(in srgb,var(--c) 84%,#fff),var(--c) 46%,color-mix(in srgb,var(--c) 86%,#000));color:#fff;cursor:pointer;
   display:grid;grid-template-columns:26px minmax(0,1fr) auto;column-gap:10px;align-content:start;align-items:center;padding:10px 14px;text-align:left;box-shadow:0 -1px 0 rgba(255,255,255,.2) inset,0 1px 0 rgba(255,255,255,.28) inset,0 -4px 9px rgba(0,0,0,.24);transition:transform .26s cubic-bezier(.3,.9,.3,1.1)}
 .tj.cl{color:#1C1B18}
@@ -153,14 +154,14 @@ button.caja:active{filter:brightness(.96)}
 /* anillo de un presupuesto, con su icono dentro */
 .frow.pr{grid-template-columns:46px minmax(0,1fr) auto;gap:13px}
 .ani{position:relative;width:46px;height:46px;display:grid;place-items:center;flex:none}
-.ani>svg{position:absolute;inset:0;width:46px;height:46px}
+.ani>svg{position:absolute;top:0;right:0;bottom:0;left:0;width:46px;height:46px}
 .ani>svg circle{fill:none;stroke-width:4.5;stroke-linecap:round}
 .ani .f{stroke:var(--line)}
 
 /* torres de monedas */
 .torres{position:relative;height:246px;margin:12px -4px 0}
-.torres canvas{position:absolute;inset:0 0 34px;width:100%;height:calc(100% - 34px);display:block}
-.tms{position:absolute;inset:0;display:flex}
+.torres canvas{position:absolute;top:0;right:0;bottom:34px;left:0;width:100%;height:calc(100% - 34px);display:block}
+.tms{position:absolute;top:0;right:0;bottom:0;left:0;display:flex}
 .tms button{flex:1;border:0;background:none;padding:0;display:flex;align-items:flex-end;justify-content:center;cursor:pointer;border-radius:12px;min-width:0}
 .tms span{font-size:var(--fs-sm);font-weight:600;color:var(--muted);text-transform:capitalize;padding:5px 9px;border-radius:9px;line-height:1.3}
 .tms [aria-pressed="true"] span{background:var(--acc-s);color:var(--acc)}
@@ -171,7 +172,7 @@ button.caja:active{filter:brightness(.96)}
 
 /* calendario de taco con el próximo cobro */
 .taco{position:relative;display:block;width:122px;aspect-ratio:400/412;color:var(--pap-ink);text-align:center;margin:0 -2px}
-.taco img{position:absolute;inset:0;width:100%;height:100%}
+.taco img{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%}
 .taco .m{position:absolute;left:6%;right:9%;top:26%;font-size:var(--fs-xs);line-height:1.2;font-weight:700;color:var(--pet);text-transform:capitalize}
 .taco b{position:absolute;left:6%;right:9%;top:35%;font-size:44px;line-height:1;font-weight:750;letter-spacing:-.05em}
 .taco small{position:absolute;left:6%;right:9%;top:70.5%;font-size:11px;line-height:1.2;color:var(--pap-mut)}
@@ -180,7 +181,7 @@ button.caja:active{filter:brightness(.96)}
 
 /* un objeto en cada historia del resumen; si no cabe, no sale */
 .st-o{flex:1 1 0;min-height:0;width:100%;position:relative;container-type:size}
-.st-o>*{position:absolute;inset:0;margin:auto;animation:sto .5s cubic-bezier(.2,.8,.3,1) backwards}
+.st-o>*{position:absolute;top:0;right:0;bottom:0;left:0;margin:auto;animation:sto .5s cubic-bezier(.2,.8,.3,1) backwards}
 .st-o>img{max-width:100%;max-height:min(100%,190px)}
 .st-o>.spr{height:min(100%,186px);width:auto;margin:auto} .st-o>.spr.clip{height:min(100%,170px)}
 .st-o>.taco{height:min(100%,150px);width:auto}
@@ -192,5 +193,5 @@ button.caja:active{filter:brightness(.96)}
 @supports not (aspect-ratio:1){
 .spr.clip{height:101px} .spr.sobre{height:105px} .cuad .im .sobre{height:92px} .caja{height:116px} .lock .caja{width:200px;height:138px} .hucha{height:129px} .taco{height:126px} .taco.mini{height:93px} .thp{height:180px}
 .caja img,.caja .pt,.hucha img,.taco img,.bille .bf,.tms,.torres canvas,.ani>svg{top:0;left:0} .tjs{top:14px;left:13px;right:13px}
-.st-o>*{position:static;display:block} .st-o>.taco{width:122px;height:126px;position:relative}
+.st-o>*{position:static;display:block} .st-o>.taco{width:122px;height:126px;position:relative} .st-o>.caja{height:min(41vw,148px);position:relative}
 }

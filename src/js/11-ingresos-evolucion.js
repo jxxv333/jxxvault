@@ -7,7 +7,7 @@
     var ml=incMonth.slice(0,4)===cur.slice(0,4)?MONTHS[+incMonth.slice(5)-1]:ymLabel(incMonth); $("incMonth").textContent=ml.charAt(0).toUpperCase()+ml.slice(1);
     $("incNext").disabled=incMonth>=addMonths(cur,1);
     var items=sortBy(state.income.filter(function(e){return e.month===incMonth}),state.iSort,function(e){ return conv(e.amount,e.cur)||0; },function(e){ return e.d||e.month+"-00"; });
-    $("iSort").hidden=items.length<2;
+    $("iSort").hidden=items.length<3;
     var tot=monthIncome(incMonth), gasto=state.gastos.length?gMonthData(incMonth).out:0, queda=(tot||0)-gasto, hq=tot>0&&gasto>0, big=$("incKeep"), ip=$("incPc");
     // la hucha: lo que te has quedado de lo que entró; sin gastos o sin ingresos apuntados, solo lo que entró
     $("incK").textContent=!hq?"Ha entrado":queda<0?"Has gastado de más":incMonth===cur?"Te estás quedando":"Te quedaste"; if(tot==null) big.textContent="—"; else bigMoney(big,hq?Math.abs(queda):tot);
@@ -43,23 +43,19 @@
     months.forEach(function(k,i){
       var b=document.createElement("button"), inn=vals[i]||0, o=out[i]||0, q=inn-o; b.type="button"; b.className="bar-r"+(gs?" two2":""); b.setAttribute("aria-current",String(k===incMonth));
       b.innerHTML='<span class="lbl"></span><span class="trk"><i></i></span>'+(gs?'<span class="trk out"><i></i></span>':'')+'<span class="num"></span>';
-      b.querySelector(".lbl").textContent=MONTHS[+k.slice(5)-1].slice(0,3)+(k.slice(0,4)!==cur.slice(0,4)&&(i===0||k.slice(5)==="12")?" "+k.slice(2,4):""); var is=b.querySelectorAll("i"); is[0].style.width=(inn/max*100)+"%"; if(is[1]) is[1].style.width=(o/max*100)+"%";
+      b.querySelector(".lbl").textContent=MONTHS[+k.slice(5)-1].slice(0,3); var is=b.querySelectorAll("i"); is[0].style.width=(inn/max*100)+"%"; if(is[1]) is[1].style.width=(o/max*100)+"%";
       var nu=b.querySelector(".num"); nu.textContent=!gs?money(vals[i],0):!inn&&!o?"—":!inn?signed(-o,0):signed(q,0); if(gs&&inn) nu.classList.add(cls(q)||"flat");
       if(gs) b.setAttribute("aria-label",ymLabel(k)+": entró "+money(inn,0)+", gastaste "+money(o,0));
       b.addEventListener("click",function(){incMonth=k;renderIngresos(true)});
       bars.appendChild(b);
     });
     // media de los meses ya acabados que tienen ingresos y gastos
-    var ok=months.map(function(k,i){return i}).filter(function(i){ return i<5&&vals[i]>0&&out[i]>0; }), av=$("incAvg"); av.hidden=ok.length<2;
+    var ok=months.map(function(k,i){return i}).filter(function(i){ return i<5&&vals[i]>0&&out[i]>0&&mesEntero(months[i]); }), av=$("incAvg"); av.hidden=ok.length<2;
     if(ok.length>1){ var mi=0, mo=0; ok.forEach(function(i){ mi+=vals[i]; mo+=out[i]; }); mi/=ok.length; mo/=ok.length;
       av.textContent="De media entran "+money(mi,0)+" al mes y gastas "+money(mo,0)+(state.priv?".":": te queda el "+num(Math.max(0,(mi-mo)/mi*100),0)+" %."); }
   }
 
-  $("incRep").addEventListener("click",function(){
-    var pk=addMonths(incMonth,-1), add=state.income.filter(function(e){ return e.month===pk; }).map(function(e){
-      var o={id:uid(),month:incMonth,concept:e.concept,amount:e.amount,cur:e.cur}; if(e.d){ var dm=addMonths(e.d.slice(0,7),1); o.d=dm+"-"+String(Math.min(+e.d.slice(8),daysIn(dm))).padStart(2,"0"); } return o; });
-    state.income=state.income.concat(add); save(); render();
-    toast("Apuntado",function(){ state.income=state.income.filter(function(x){ return add.indexOf(x)<0; }); save(); render(); }); });
+  $("incRep").addEventListener("click",function(){ repiteIngresos(incMonth); });
 
   /* ---------- render: Evolución ---------- */
   function addDays(d,n){ var p=d.split("-"), t=new Date(+p[0],+p[1]-1,+p[2]+n); return dayKey(t); }
@@ -83,6 +79,9 @@
       $("cmpCard").hidden=true; return;
     }
     $("cmpCard").hidden=!hayDatos();
+    // lo que dice la fila: cuánto ha cambiado en el último mes con datos
+    var kN=keys.length, vN=function(i){ return snapVal(state.snaps[keys[i]],"total"); }; DICE.cHist=null;
+    if(kN>1){ var dm=vN(kN-1)-vN(kN-2), da=vN(kN-1)-vN(Math.max(0,kN-12)); DICE.cHist={f:signed(dm,0),c:cls(dm),t:{k:"En "+MONTHS[+keys[kN-1].slice(5)-1],v:signed(dm,0),s:kN>2?"Desde "+ymLabel(keys[Math.max(0,kN-12)])+", "+signed(da,0):"Tienes "+money(vN(kN-1),0),c:cls(dm)}}; }
     if(quick||!selB||!selA) setQuick(quick||"30");   // con un periodo elegido, hasta la última foto (también la de hoy, que llega con los precios)
     if(selA>selB){ var t=selA; selA=selB; selB=t; }
     var PB=pointAt(pts,selB)||pts[0], PA=pointAt(pts,selA), early=false;

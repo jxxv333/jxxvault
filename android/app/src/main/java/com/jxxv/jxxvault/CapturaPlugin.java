@@ -13,6 +13,8 @@ import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.service.notification.NotificationListenerService;
 import android.util.Base64;
+import android.view.HapticFeedbackConstants;
+import android.view.View;
 import androidx.activity.result.ActivityResult;
 import androidx.core.app.NotificationManagerCompat;
 import com.getcapacitor.JSArray;
@@ -34,6 +36,7 @@ import org.json.JSONObject;
  * Lo que entra en la app desde fuera: los avisos de Revolut apuntados por RevolutListenerService, el extracto que se
  * comparte con Jxxvault y el atajo «Apuntar gasto» del icono. La app lo recoge cuando ya has entrado.
  * Y lo que sale: la copia de seguridad (ya cifrada) al sitio que se elija con el selector de Android (guardar, reescribir).
+ * Además abre Revolut para traer el extracto y da los toques de vibración de la app (toque).
  */
 @CapacitorPlugin(name = "Captura")
 public class CapturaPlugin extends Plugin {
@@ -187,6 +190,31 @@ public class CapturaPlugin extends Plugin {
     @PluginMethod
     public void abrirFicha(PluginCall call) {
         abrir(call, new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getContext().getPackageName(), null)));
+    }
+
+    /** Abre la app de Revolut, para descargar allí el extracto. Falla si no está instalada. */
+    @PluginMethod
+    public void abrirRevolut(PluginCall call) {
+        Intent i = getContext().getPackageManager().getLaunchIntentForPackage("com.revolut.revolut");
+        if (i == null) call.reject("Revolut no está en este móvil");
+        else abrir(call, i);
+    }
+
+    /** Un toque en el dedo, con los que ya trae el móvil: no pide permiso y no suena si la persona tiene la vibración quitada. */
+    @PluginMethod(returnType = PluginMethod.RETURN_NONE)
+    public void toque(PluginCall call) {
+        String t = call.getString("t", "tecla");
+        boolean r = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R;
+        int c;
+        if ("paso".equals(t)) c = HapticFeedbackConstants.CLOCK_TICK;
+        else if ("coge".equals(t)) c = HapticFeedbackConstants.LONG_PRESS;
+        else if ("hecho".equals(t)) c = r ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.CONTEXT_CLICK;
+        else if ("no".equals(t)) c = r ? HapticFeedbackConstants.REJECT : HapticFeedbackConstants.LONG_PRESS;
+        else c = HapticFeedbackConstants.KEYBOARD_TAP;
+        getActivity().runOnUiThread(() -> {
+            View v = getBridge().getWebView();
+            if (v != null) v.performHapticFeedback(c);
+        });
     }
 
     private void abrir(PluginCall call, Intent i) {

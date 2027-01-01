@@ -139,7 +139,7 @@
     box.querySelectorAll("[data-indrop]").forEach(function(b){ b.addEventListener("click",function(){ state.inbox.splice(+b.dataset.indrop,1); save(); renderAuto(); }); });
     box.querySelectorAll("[data-inadd]").forEach(function(b){ b.addEventListener("click",function(){
       var x=state.inbox[+b.dataset.inadd], am=ntAmount(x.text)||ntAmount(x.title), r=parseAviso(x);
-      openNewGasto({inbox:x.id,name:r.desc&&r.desc!=="Pago con Revolut"?r.desc:x.title,amt:am&&am.ccy==="EUR"?am.v:null,day:dayKey(x.at),note:am&&am.ccy!=="EUR"?x.text:""}); }); });
+      openApuntar("gas",am&&am.ccy==="EUR"?fmtIn(am.v,2):"",{inbox:x.id,name:r.desc&&r.desc!=="Pago con Revolut"?r.desc:x.title,day:dayKey(x.at),note:am&&am.ccy!=="EUR"?x.text:""}); }); });
   }
   function autoStatus(){   // en la hoja y en Ajustes: si falta el permiso, se ve al volver de los ajustes del móvil
     if(!CAPT||!started) return;

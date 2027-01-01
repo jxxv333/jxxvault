@@ -91,13 +91,13 @@ button.brand{border:0;background:transparent;color:inherit;padding:6px 6px 6px 0
 .aura .b1{left:-62vw;top:-75vw;background:radial-gradient(closest-side,var(--a1),transparent);animation:au1 19s ease-in-out infinite alternate}
 .aura .b2{right:-72vw;top:-40vw;background:radial-gradient(closest-side,var(--a2),transparent);opacity:.9;animation:au2 23s ease-in-out infinite alternate}
 .aura .b3{left:-25vw;top:5vw;background:radial-gradient(closest-side,var(--a3),transparent);opacity:.7;animation:au3 29s ease-in-out infinite alternate}
-.aura::after{content:"";position:absolute;inset:0 0 -2px;background:linear-gradient(rgba(8,9,14,.2),rgba(8,9,14,.42))}
+.aura::after{content:"";position:absolute;top:0;right:0;bottom:-2px;left:0;background:linear-gradient(rgba(8,9,14,.2),rgba(8,9,14,.42))}
 @keyframes au1{to{transform:translate3d(24vw,14vw,0) scale(1.12)}}
 @keyframes au2{to{transform:translate3d(-20vw,18vw,0) scale(.9)}}
 @keyframes au3{to{transform:translate3d(18vw,-12vw,0) scale(1.2)}}
 body.locked #aura{display:none}
 /* temas (galería «Temas»). «aura» es el dinámico (colores según tus datos) */
-.aura .cv,.aura .fx{position:absolute;inset:0;width:100%;height:100%;display:none}
+.aura .cv,.aura .fx{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;display:none}
 .aura[data-th]:not([data-th="aura"]) i{display:none}
 .aura[data-th="lines"]{background:#0B0C10}
 .aura[data-th="lines"] .cv{display:block}
@@ -144,7 +144,7 @@ body.locked #aura{display:none}
 .stage.slim{padding:12px 0 12px}
 .ptitle{margin:0;font-size:var(--fs-title);font-weight:750;letter-spacing:-.03em;color:var(--t-ink)}
 .stsub{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin:5px 0 0;font-size:var(--fs-base);line-height:1.4;color:var(--t-mut);border:0;background:none;padding:0;text-align:left;cursor:pointer;position:relative}
-.stsub::before{content:"";position:absolute;inset:-8px}
+.stsub::before{content:"";position:absolute;top:-8px;right:-8px;bottom:-8px;left:-8px}
 .stsub b{color:var(--t-ink);font-weight:650}
 .stsub .u{color:var(--acc);font-weight:650}
 :root:not(.papel):not(.wall) .stsub .u{color:#fff}
@@ -276,7 +276,7 @@ i.sw{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
 .tlink{border:0;background:none;padding:0;color:var(--acc);font-size:var(--fs-base);font-weight:650;cursor:pointer;text-align:left}
 .tlink.danger{color:var(--down)}
 .tlink,.how summary{position:relative}
-.tlink::before,.how summary::before{content:"";position:absolute;inset:-11px -8px}   /* más fácil de acertar con el dedo */
+.tlink::before,.how summary::before{content:"";position:absolute;top:-11px;right:-8px;bottom:-11px;left:-8px}   /* más fácil de acertar con el dedo */
 .keybox{display:flex;flex-direction:column;gap:10px;border-left:2px solid var(--warn);padding:2px 0 2px 12px;font-size:var(--fs-base)}
 .keybox p,.keybox ol{margin:0}
 .keybox ol{padding-left:20px;color:var(--muted);display:flex;flex-direction:column;gap:4px;font-size:var(--fs-base)}
@@ -301,7 +301,7 @@ i.sw{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .two>.fl>.field{flex:1}
 .field:has(>input[type=date]),.field:has(>input[type=month]){position:relative}
-.field input[type=date]::-webkit-calendar-picker-indicator,.field input[type=month]::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}   /* se toca el campo entero; con el icono, la fecha no cabía a 360 px */
+.field input[type=date]::-webkit-calendar-picker-indicator,.field input[type=month]::-webkit-calendar-picker-indicator{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;opacity:0;cursor:pointer}   /* se toca el campo entero; con el icono, la fecha no cabía a 360 px */
 .fl .seg,.seg.fit{align-self:flex-start}
 .fl .inline .seg,.fl .field .seg{align-self:center}
 .seg.ap{margin-top:-6px}
@@ -336,7 +336,7 @@ i.sw{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
 .sug li.have{opacity:.6}
 
 /* hoja inferior: los botones se quedan abajo, siempre a mano */
-dialog.sheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:92vh;overflow:auto;background:var(--surface);color:var(--ink);border-radius:26px 26px 0 0}
+dialog.sheet{position:fixed;top:auto;right:0;bottom:0;left:0;border:0;padding:0;margin:0 auto;width:100%;max-width:560px;max-height:92vh;overflow:auto;background:var(--surface);color:var(--ink);border-radius:26px 26px 0 0}
 dialog.sheet::backdrop{background:rgba(4,5,8,.62)}
 dialog.sheet[open]{animation:rise .3s cubic-bezier(.2,.85,.25,1)}
 dialog.sheet[open]::backdrop{animation:vela .25s ease-out}
@@ -558,14 +558,14 @@ button.gico{border:0;padding:0;cursor:pointer;background:none}
 .tks .tk{position:relative;overflow:hidden;border:0;background:var(--soft)}
 .tks .tk img{width:100%;height:100%;object-fit:cover;display:block}
 .tks .tk.blur img{filter:blur(6px);transform:scale(1.2)}
-.tks .tk .lk{position:absolute;inset:0;display:none;place-items:center;color:#fff;background:rgba(6,9,14,.35)}
+.tks .tk .lk{position:absolute;top:0;right:0;bottom:0;left:0;display:none;place-items:center;color:#fff;background:rgba(6,9,14,.35)}
 .tks .tk.blur .lk{display:grid}
 .tks .tk .lk svg{width:20px;height:20px}
 .tks .tkbusy{display:grid;place-items:center;color:var(--muted);font-size:var(--fs-xs);cursor:default;text-align:center}
 .tks .tkadd{display:flex;align-items:center;justify-content:center;gap:7px;width:auto;height:44px;padding:0 14px;border:0;background:var(--soft);color:var(--ink);font-size:var(--fs-base);font-weight:600}
 .tks .tk~.tkadd{height:68px;width:68px;flex-direction:column;gap:4px;padding:0;font-size:var(--fs-xs)}
 .tks .tkadd svg{width:18px;height:18px}
-dialog.tkv{border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:#05070B;color:#EEF1F6;overflow:hidden}
+dialog.tkv{position:fixed;top:0;left:0;border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:#05070B;color:#EEF1F6;overflow:hidden}
 dialog.tkv[open]{display:flex;flex-direction:column}
 dialog.tkv::backdrop{background:#05070B}
 .tkv-top{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 8px) 8px 8px 16px}
@@ -602,10 +602,6 @@ dialog.tkv::backdrop{background:#05070B}
 .gremember{font-size:var(--fs-base);gap:10px;align-items:flex-start;line-height:1.4;color:var(--ink)}
 input[type=checkbox],input[type=radio]{accent-color:var(--acc)}
 .gremember input,.inline>input[type=checkbox]{width:18px;height:18px;margin:1px 0 0;flex:none}
-#wz{display:flex;flex-direction:column;gap:14px}
-#wz p{margin:0}
-#wz .wzname{font-size:var(--fs-h);font-weight:600;letter-spacing:-.02em;line-height:1.2;margin:-8px 0 -10px;overflow-wrap:anywhere}
-#wz .actions{position:static;padding:0;margin:0}
 .gman{display:flex;flex-direction:column}
 .gm{display:grid;grid-template-columns:32px minmax(0,1fr) auto 36px;gap:8px;align-items:center;padding:3px 0}
 .gm .field{background:none}
@@ -678,7 +674,7 @@ body.typing .tabbar{display:none}
 
 /* pantalla de acceso */
 body.locked .wrap,body.locked .tabbar{display:none}
-.lock{position:fixed;inset:0;z-index:20;overflow:auto;display:flex;align-items:center;justify-content:center;background:var(--bg);
+.lock{position:fixed;top:0;right:0;bottom:0;left:0;z-index:20;overflow:auto;display:flex;align-items:center;justify-content:center;background:var(--bg);
   padding:calc(env(safe-area-inset-top,0px) + 28px) 28px calc(env(safe-area-inset-bottom,0px) + 28px)}
 :root:not(.papel) .lock{--bg:#0B0C10; --surface:#15171C; --card:#1A1D23; --ink:#F2F3F5; --muted:#A4AAB6; --line:#2B2F38; --soft:#1E2127; --down:#FF8A94; --acc:#6CC8CE; --acc-on:#06262A; color-scheme:dark}
 .lock{color:var(--ink)}
@@ -746,18 +742,18 @@ dialog.thv::backdrop{background:var(--bg)}
 .thc{border:0;background:transparent;padding:0;display:flex;flex-direction:column;gap:9px;cursor:pointer;color:var(--muted);text-align:left}
 .thp{position:relative;display:block;width:100%;aspect-ratio:5/6;border-radius:14px;overflow:hidden;background:#0B0C10}
 .thp.cl{background:#F5F2EA}
-.thp::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.thp::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
 .thp.cl::after{box-shadow:inset 0 0 0 1px rgba(28,27,24,.14)}
 .thc[aria-pressed="true"] .thp{outline:2px solid var(--ink);outline-offset:3px}
 .thc[aria-pressed="true"] .thn{color:var(--ink);font-weight:600}
 .thn{font-size:var(--fs-base);line-height:1.3}
 .thd{font-size:var(--fs-sm);color:var(--muted);margin-top:-8px}
-.aura.mini{position:absolute;inset:0 0 34% 0;height:auto!important;transition:none}
+.aura.mini{position:absolute;top:0;right:0;bottom:34%;left:0;height:auto!important;transition:none}
 .aura.mini::after,.wall .aura.mini::after{display:block;background:linear-gradient(rgba(11,12,16,0) 40%,#0B0C10)}
 .aura.mini[data-th="papel"]::after{display:none}
 .aura.mini i{width:150%;height:auto;aspect-ratio:1;max-width:none;max-height:none}
 .aura.mini .b1{left:-70%;top:-60%} .aura.mini .b2{right:-80%;top:-20%} .aura.mini .b3{left:-40%;top:20%}
-.sk{position:absolute;inset:0;pointer-events:none}
+.sk{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none}
 .sk i{position:absolute;background:rgba(255,255,255,.14);border-radius:3px;left:9%}
 .cl .sk i{background:rgba(28,27,24,.13)} .cl .sk .bg{background:#0D4F57}
 .sk .c1{top:27%;width:26%;height:4%}
@@ -794,7 +790,7 @@ body.still .aura,body.still .aura *{animation:none!important}
 .au-st svg{width:20px;height:20px;flex:none;color:var(--near)}
 .au-st.ok svg{color:var(--save)}
 .au-st small{display:block;font-weight:400;font-size:var(--fs-base);color:var(--muted)}
-.toast{position:fixed;inset:auto;margin:0;border:0;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 80px);z-index:20;max-width:calc(100% - 32px);width:max-content;display:flex;align-items:center;gap:14px;
+.toast{position:fixed;top:auto;right:auto;left:50%;margin:0;border:0;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 80px);z-index:20;max-width:calc(100% - 32px);width:max-content;display:flex;align-items:center;gap:14px;
   padding:12px 16px;border-radius:var(--r-ctl);background:var(--ink);color:var(--bg);font-size:var(--fs-base);font-weight:500;box-shadow:0 6px 24px rgba(0,0,0,.3);animation:toast-in .2s ease-out}
 .toast button{margin:-8px;padding:8px;border:0;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 @keyframes toast-in{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
