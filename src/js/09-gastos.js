@@ -151,7 +151,7 @@
   function cleanGLimM(o){ var out={}; if(o&&typeof o==="object") Object.keys(o).forEach(function(k){ var v=+o[k]; if(isYM(k)&&isFinite(v)&&v>=0) out[k]=Math.round(v*100)/100; }); return out; }
   function gLimFor(m){ var v=state.gLimM[m]!=null?state.gLimM[m]:state.gLim; return v>0?conv(v,"EUR"):null; }
   // «Transfer to Ana Pérez» → «Ana Pérez»; «MERCADONA 1234 MADRID» → «Mercadona 1234 Madrid»
-  var gLimpio=memo(function(s){ var t=s.replace(/^(?:bizum payment (?:to|from)|bizum (?:to|from|a|de)|transfer (?:to|from)|transferencia (?:a|de|para)|payment (?:to|from)|pago a|to)\s+(?=\S)/i,"").trim()||s;
+  var gLimpio=memo(function(s){ var t=s.replace(/^(?:bizum payment (?:to|from)|bizum (?:to|from|a|de)|transfer (?:to|from)|transferencia (?:a|de|para)|payment (?:to|from)|pago a|to)\s+(?=\S)/i,"").replace(/\s*\*\s*(?=[a-z]*\d)[a-z0-9]{3,}$/i,"").trim()||s;   // «Amazon Prime*2K4»: el código no dice nada
     return t.length>4&&t===t.toUpperCase()&&/[A-ZÁÉÍÓÚÑ]{4}/.test(t)?t.toLowerCase().replace(/(^|[\s.\-\/&*])([a-záéíóúñü])/g,function(m,a,b){ return a+b.toUpperCase(); }):t; });
   function gDesc(g){ return g.n||(gManual(g)?g.desc:gLimpio(g.desc)); }            // nombre que se enseña (el del extracto se guarda tal cual para reconocer el comercio)
   function gManual(g){ return g.t==="MANUAL"||g.t==="REC"; }       // no viene del banco: a mano (efectivo, otra tarjeta…) o un recurrente que se ha apuntado solo

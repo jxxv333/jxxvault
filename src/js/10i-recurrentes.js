@@ -62,15 +62,65 @@
   }
   function recIn(m){ return state.rec.filter(function(r){ return r.k==="in"&&recToca(r,m)&&!(r.u>=m); }); }   // los ingresos que aún tienen que entrar
 
+  /* ---- elegirlos de lo que ya se pagó el mes pasado ----
+     Una línea por comercio e importe («Amazon» es muchas cosas). sug: 2, seguramente se repite (sale marcado); 1, puede; 0, lo demás. x: el recurrente
+     que ya es. Lo que se paga más de tres veces en el mes (el súper, el bar) no sale. Si el extracto se quedó a medias, los días que faltan se miran en
+     el mes anterior: así no se echa de menos lo que se cobra a final de mes. */
+  function mesNom(m){ return mDif(ym(),m)<12?MONTHS[+m.slice(5)-1]:ymLabel(m); }
+  var RFIJO=/\b(gym|gimnasio|basic ?fit|mcfit|altafit|anytime fitness|sanitas|adeslas|seguros?|academia|cuota|hipoteca|prestamo|prime)\b/;
+  function recLista(m){
+    var by={}, l=[], pm=addMonths(m,-1);
+    var hay={}, sab=diaSabido(m), de=delMes(m); de.forEach(function(g){ hay[gKey(g.desc)||g.desc]=1; });
+    if(sab<daysIn(m)) de=de.concat(delMes(pm).filter(function(g){ return +g.d.slice(8)>sab&&!hay[gKey(g.desc)||g.desc]; }));
+    de.forEach(function(g){ var c=gCat(g), v=gVal(g), k=gKey(g.desc)||g.desc; if(g.k!=="out"||gInv(g)||c==="excl"||!(v>0)) return;
+      var o=by[k]||(by[k]=[]), y=o.filter(function(z){ return casi(z.v,v); })[0]; o.tot=(o.tot||0)+1; if(y) y.n++; else o.push({g:g,k:k,c:c,v:v,n:1,d:g.d0||g.d}); });
+    Object.keys(by).forEach(function(k){ var multi=MULTI.test(k); if(by[k].tot>3&&!multi) return;
+      by[k].forEach(function(o){ var mk=gMarca(o.g), rep=delMes(addMonths(o.g.d.slice(0,7),-1)).some(function(g){ return g.k==="out"&&(gKey(g.desc)||g.desc)===k&&casi(gVal(g),o.v); });
+        o.nom=gDesc(o.g); o.sug=state.gFixR[k]==="no"||o.n>1?0:o.c==="subs"||mk&&mk[3]||RFIJO.test(gNorm(o.nom))||!multi&&gSuggest(o.g.desc,"")==="hogar"&&!/brico|bauhaus|ferreteria/.test(k)||rep&&!GLIBRE[o.c]?2:rep||o.c==="hogar"&&!multi?1:0; l.push(o); }); });
+    gFixed(ym()).forEach(function(x){ var b=null; l.forEach(function(o){ if(o.k===x.k&&!o.x&&(!b||Math.abs(o.v-x.v)<Math.abs(b.v-x.v))) b=o; }); if(b&&(!MULTI.test(x.k)||Math.abs(b.v-x.v)<=x.v*.25)) b.x=x; });
+    state.income.forEach(function(e){ if(e.month!==m||!(e.amount>0)) return; var n=gNorm(e.concept);
+      l.push({e:e,v:conv(e.amount,e.cur),n:1,d:e.d||m+"-01",nom:e.concept,sug:state.income.some(function(y){ return y.month===pm&&gNorm(y.concept)===n; })?2:0,x:recOf(e.rec)||state.rec.filter(function(r){ return r.k==="in"&&gNorm(r.n)===n; })[0]}); });
+    return l.sort(function(a,z){ return z.sug-a.sug||z.v-a.v; });
+  }
+  function recMesDe(){ var m=ym(), i; for(i=1;i<4;i++) if(recLista(addMonths(m,-i)).length) return addMonths(m,-i); return ""; }   // el mes pasado o, si está vacío, el último con algo
+  // la línea que lleva a la lista: dice lo que parece fijo y aún no está
+  function recBoton(){ var m=recMesDe(); if(!m) return ""; var l=recLista(m).filter(function(o){ return o.sug===2&&!o.x; }), n=l.length;
+    l.sort(function(a,z){ return (a.e?1:0)-(z.e?1:0)||a.v-z.v; });   // antes las suscripciones pequeñas, que son las que se olvidan
+    return '<button type="button" class="rqb" data-eli="'+m+'"><span><b>Elegir de '+esc(mesNom(m))+'</b><small>'+(n?(n===1?"Parece fijo: ":"Parecen fijos: ")+esc(l.slice(0,3).map(function(o){ return o.nom; }).join(", ")+(n>3?"…":"")):"Marca lo que se repite")+'</small></span><svg aria-hidden="true"><use href="#i-chev"/></svg></button>'; }
+  function recBotonVa(el){ var b=el.querySelector("[data-eli]"); if(b) b.addEventListener("click",function(){ openElige(b.dataset.eli); }); }
+  function openElige(m){
+    var l=recLista(m), h="";
+    function fila(o){ var i=l.indexOf(o), on=!!o.x||o.sug===2; o.on=on; o.ev=1;
+      return '<li><label><input type="checkbox" data-i="'+i+'"'+(on?' checked':'')+'>'+(o.e?INC_IC:gIco(o.g,o.c))+'<span class="info"><span class="n">'+esc(o.nom)+'</span><span class="s">'+(o.x?esc(o.x.r||o.e?recCada(o.x.r||o.x):"Día "+o.x.day+" de cada mes"):o.e&&!o.e.d?"Sin día":(o.d.slice(0,7)<m?may(diaMes(o.d)):"Día "+(+o.d.slice(8)))+(o.n>1?", "+pl(o.n,"pago","pagos"):""))+'</span></span></label>'+
+        '<span class="a"><b>'+(o.e?"+":"")+esc(money(o.v,2))+'</b>'+(o.x?'':'<select data-ev="'+i+'" aria-label="Cada cuánto se repite '+esc(o.nom)+'"'+(on?'':' hidden')+'>'+REC_EV.map(function(e){ return '<option value="'+e[0]+'">'+e[1]+'</option>'; }).join("")+'</select>')+'</span></li>'; }
+    [["Parece que se repiten",function(o){ return !o.x&&o.sug>0&&!o.e; }],["Lo demás",function(o){ return !o.x&&!o.sug&&!o.e; }],["Ingresos",function(o){ return !o.x&&o.e; }],["Ya están",function(o){ return o.x; }]].forEach(function(q){ var k=l.filter(q[1]); if(k.length) h+='<h3>'+q[0]+'</h3><ul>'+k.map(fila).join("")+'</ul>'; });
+    var f=openSheet({title:"¿Qué se repite?",body:'<p class="muted rq-p">Lo que pagaste en '+esc(mesNom(m))+'. Se apuntará solo cada vez que toque.</p><div class="rq">'+h+'</div>',onSave:function(){
+      var mas=l.filter(function(o){ return o.on&&!o.x; }), fuera=l.filter(function(o){ return !o.on&&o.x; }), rec=state.rec.slice(), fix=Object.assign({},state.gFixR), ids={}, cur=ym();
+      if(!mas.length&&!fuera.length) return "Marca lo que se repite.";
+      fuera.forEach(function(o){ var R=o.e?o.x:o.x.r; if(R) state.rec=state.rec.filter(function(y){ return y!==R; }); if(!o.e&&!(R&&MULTI.test(o.k))) state.gFixR[o.k]="no"; });
+      mas.forEach(function(o){ var q=o.e||o.g, r={id:uid(),n:o.nom.slice(0,60),v:Math.round((o.e?q.cur==="EUR":q.ccy==="EUR"&&q.my==null)?(q.amount||q.amt)*100:aEur(o.v)*100)/100,k:o.e?"in":"out",day:+o.d.slice(8),ev:o.ev,m0:o.d.slice(0,7)}, d;
+        r.u=addMonths(cur,-1); if(r.u<r.m0) r.u=r.m0; ids[r.id]=1; q.rec=r.id;   // lo de los meses de en medio, si lo hubo, ya está en el extracto
+        if(o.e){ if(r.m0<m) r.sig=1; } else { r.mk=o.k; if(o.c!=="sin") r.cat=o.c; if(state.gFixR[o.k]==="no") delete state.gFixR[o.k];
+          d=recDia(r,cur); if(recToca(r,cur)&&!gManual(q)&&bancoHasta()>=addDays(d,5)&&!state.gastos.some(function(g){ return recEs(r,g,d); })) r.u=cur; }   // el extracto ya ha pasado de ese día y no está: este mes no ha llegado
+        state.rec.push(r); });
+      save(); var puestos=recSync(); toque("hecho");
+      setTimeout(function(){ toast(mas.length?(mas.length===1?mas[0].nom+", añadido":mas.length+" recurrentes añadidos"):fuera.length===1?fuera[0].nom+" ya no se repite":fuera.length+" quitados",function(){
+        state.rec=rec; state.gFixR=fix; ["gastos","income"].forEach(function(k){ state[k]=state[k].filter(function(x){ return !puestos.some(function(y){ return y[1]===x; }); }); state[k].forEach(function(x){ if(ids[x.rec]) delete x.rec; }); }); save(); render(); }); },60); }});
+    function cuantos(){ var n=l.filter(function(o){ return o.on&&!o.x; }).length; f.querySelector("button[type=submit]").textContent=n?"Añadir "+n:"Guardar"; }
+    f.querySelectorAll("[data-i]").forEach(function(c){ c.addEventListener("change",function(){ var o=l[+c.dataset.i], s=f.querySelector('[data-ev="'+c.dataset.i+'"]'); o.on=c.checked; if(s) s.hidden=!o.on; toque("paso"); cuantos(); }); });
+    f.querySelectorAll("[data-ev]").forEach(function(s){ s.addEventListener("change",function(){ l[+s.dataset.ev].ev=+s.value; }); });
+    cuantos(); return f;
+  }
+
   /* ---- la página ---- */
   function pgFijos(){ openPg({k:"fijos",t:"Recurrentes",add:{l:"Añadir uno",f:function(){ openRec(); }},draw:function(box){
     var fx=gFixed(gMonth), cur=gMonth===ym(), inn=cur?state.rec.filter(function(r){ return r.k==="in"&&recProx(r); }):[], p=cur&&fx.length?proximos(fx)[0]:null, n=daysIn(gMonth), h="";
-    if(!fx.length&&!inn.length){ box.innerHTML='<p class="lead">Lo que se cobra todos los meses sale aquí solo cuando aparece en tu extracto. También puedes añadirlo tú: se apuntará el día que toque.</p><div class="actions"><button type="button" class="btn primary" data-rec>Añadir uno</button></div>'; box.querySelector("[data-rec]").addEventListener("click",function(){ openRec(); }); return; }
+    if(!fx.length&&!inn.length){ var el=recBoton(); box.innerHTML='<p class="lead">'+(el?"Marca lo que se cobra todos los meses y se apuntará solo el día que toque.":"Lo que se cobra todos los meses sale aquí solo cuando aparece en tu extracto. También puedes añadirlo tú: se apuntará el día que toque.")+'</p>'+el+'<div class="actions"><button type="button" class="btn'+(el?"":" primary")+'" data-rec>Añadir uno</button></div>'; recBotonVa(box); box.querySelector("[data-rec]").addEventListener("click",function(){ openRec(); }); return; }
     if(p) h='<div class="pg-hero">'+fecha(p.d)+'<div class="htx"><p class="hl">Próximo cobro, '+esc(enDias(p.d))+'</p><div class="big"></div><p class="chg"></p></div></div>';
     else if(fx.length) h='<div class="pg-fig"><p class="hl">Fijos de '+esc(mesTxt(gMonth))+'</p><div class="big"></div><p class="chg"></p></div>';
     if(fx.length) h+='<div class="mreg" aria-hidden="true">'+gxMes(n,cur?new Date().getDate():0,fx.filter(function(x){ return x.toca; }).map(function(x){ return {d:Math.min(n,x.last?x.paid:x.day),v:state.priv?1:x.v,ya:x.last}; }))+
       '<span class="mrl">'+[1,5,10,15,20,25,n].map(function(d){ return '<small style="left:'+((d-.5)/n*100).toFixed(2)+'%">'+d+'</small>'; }).join("")+'</span></div>';
-    box.innerHTML=h+'<div id="gFix"></div>';
+    box.innerHTML=h+(cur?recBoton():"")+'<div id="gFix"></div>'; recBotonVa(box);
     if(fx.length){ bigMoney(box.querySelector(".big"),p?p.x.v:recMes(fx)); box.querySelector(".chg").textContent=p?p.x.n:money(recMes(fx)*12,0)+" al año"; }
     renderFixed(fx,inn);
   }}); }
@@ -113,7 +163,7 @@
   function openRec(r,pre){
     pre=pre||{}; var k=r?r.k:pre.k||"out", sel=r?r.cat||null:pre.cat&&pre.cat!=="sin"&&pre.cat!=="excl"?pre.cat:null, acc=r?r.acc||"":"", cs=state.banks.map(function(b){ return b.name; }).filter(function(n,i,a){ return n&&a.indexOf(n)===i; }), d0=r?recProx(r)||recDia(r,r.m0):pre.d||dayKey(Date.now()); if(acc&&cs.indexOf(acc)<0) cs.push(acc);
     var f=openSheet({title:r?"Cambiar":"Nuevo recurrente",saveLabel:r?"Guardar":"Añadir",
-      body:'<div class="seg fit" data-k="'+k+'" role="group" aria-label="Qué es">'+[["out","Gasto"],["debt","Deuda"],["in","Ingreso"]].map(function(x){ return '<button type="button" data-v="'+x[0]+'" aria-pressed="'+(x[0]===k)+'">'+x[1]+'</button>'; }).join("")+'</div>'+
+      body:(r||pre.n?"":recBoton())+'<div class="seg fit" data-k="'+k+'" role="group" aria-label="Qué es">'+[["out","Gasto"],["debt","Deuda"],["in","Ingreso"]].map(function(x){ return '<button type="button" data-v="'+x[0]+'" aria-pressed="'+(x[0]===k)+'">'+x[1]+'</button>'; }).join("")+'</div>'+
         '<label class="fl">Nombre<div class="field"><input type="text" id="r-n" maxlength="60" autocomplete="off"></div></label>'+
         '<div class="fl"><label for="r-v">Importe</label><div class="field"><input id="r-v" inputmode="decimal" autocomplete="off" placeholder="12,99"><span class="unit">€</span></div></div>'+
         '<div class="dos"><label class="fl"><span id="r-dl"></span><div class="field"><input type="date" id="r-d"></div></label><label class="fl">Se repite<div class="field"><select id="r-ev">'+REC_EV.map(function(e){ return '<option value="'+e[0]+'">'+e[1]+'</option>'; }).join("")+'</select></div></label></div>'+
@@ -143,6 +193,6 @@
     ["#r-v","#r-d","#r-fin","#r-ev"].forEach(function(s){ f.querySelector(s).addEventListener("input",pinta); });
     function pick(c,nueva){ sel=c; if(nueva){ var h=f.querySelector("#r-cat"); h.innerHTML='<span>Categoría</span>'+pickerHTML(sel,true); wirePicker(h,pick); } } wirePicker(f.querySelector("#r-cat"),pick);
     f.querySelector("#r-n").addEventListener("input",function(){ if(sel||k==="in") return; var c=this.value.trim()?gClassify(this.value,""):"sin"; f.querySelectorAll("#r-cat [data-c]").forEach(function(x){ x.classList.toggle("sug",x.dataset.c===c); }); });
-    pinta(); if(!r&&!pre.n) setTimeout(function(){ f.querySelector("#r-n").focus(); },80);
+    pinta(); recBotonVa(f); if(!r&&!pre.n&&!f.querySelector("[data-eli]")) setTimeout(function(){ f.querySelector("#r-n").focus(); },80);
     return f;
   }
