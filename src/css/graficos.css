@@ -81,7 +81,7 @@
 .aico.sm{width:27px;height:27px;border-radius:8px} .aico.sm svg{width:16px;height:16px}
 .aico.sm.q{font-size:12px;padding-top:0} .aico.sm.q sup{display:none}
 .gc>.aico{width:36px;height:36px;border-radius:10px;grid-row:1/4;align-self:start;margin-top:1px} .gc>.aico svg{width:19px;height:19px} .gc>.aico.q{font-size:15px}
-.gc:has(>.aico){grid-template-columns:36px minmax(0,1fr) auto}
+.gc.ga{grid-template-columns:36px minmax(0,1fr) auto}
 
 /* cuadros de Análisis */
 .cuads{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:dense;gap:10px;padding:2px 0 14px;position:relative}
@@ -176,7 +176,7 @@
 /* recurrentes */
 .mreg{padding:0 4px;margin:6px 0 20px} .mreg .gxt{height:72px} .mrl{position:relative;display:block;height:16px;margin-top:10px} .mrl small{position:absolute;transform:translateX(-50%);font-size:11px;color:var(--muted);font-weight:500}
 .dos{display:grid;grid-template-columns:1fr 1fr;gap:10px} .dos>*{min-width:0} .dos select,.dos input{width:100%;min-width:0}
-.fxb{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:14px}
+.fxb{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:14px 0 6px}
 .fix .ent .a{color:var(--up)} .fix .ent .a small{color:var(--muted)}
 .fixg{align-items:baseline} .fixg h2{font-size:var(--fs-md);font-weight:700;color:var(--ink);margin:0}
 /* presupuestos: la barra de la cabecera */
@@ -191,3 +191,9 @@
 .st-q{width:100%;height:min(100%,150px);display:block} .st-q .gxq{height:100%} .st-p{width:100%;height:60px;display:block}
 
 @media (prefers-reduced-motion:reduce){.tms.cae i{animation:none}.esf .v,.gxl i{transition:none}}
+/* un WebView de antes de 2021 no entiende aspect-ratio ni la separación (gap) entre piezas en fila */
+@supports not (aspect-ratio:1){
+.rmap button{height:0;padding-bottom:100%}
+.gxb .pl i,.gxb .lb small{margin:0 2px} .gxp .cs i,.mdia .bs i,.st-g i{margin-right:2px} .rs i{margin-right:3px}
+.gxf .trk{margin-left:8px} .mv-h .seg{margin-right:10px} .rley span{margin-right:16px} .rley i{margin-right:6px} .rdia .btn{margin-left:12px} .rit-vs button{margin-right:6px}
+}

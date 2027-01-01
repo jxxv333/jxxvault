@@ -170,6 +170,7 @@ dialog.sheet:has(.sheet-f.ap){max-height:97vh}
 .pil input::-webkit-calendar-picker-indicator{position:absolute;top:0;left:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}
 .pil:focus-within{outline:2px solid var(--acc);outline-offset:-2px}
 .apr .seg{margin-left:auto}
+@media (max-width:379px){.apr .pil:not(.ic){padding:0 11px}}
 .sheet-f.ap>.actions:last-child{flex-wrap:wrap;padding-top:4px;gap:8px}
 .ap .err:not([hidden]){text-align:center;margin:0}
 .tec{flex:1 0 100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 6px}

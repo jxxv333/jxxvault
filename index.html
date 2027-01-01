@@ -1263,6 +1263,7 @@ dialog.sheet:has(.sheet-f.ap){max-height:97vh}
 .pil input::-webkit-calendar-picker-indicator{position:absolute;top:0;left:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}
 .pil:focus-within{outline:2px solid var(--acc);outline-offset:-2px}
 .apr .seg{margin-left:auto}
+@media (max-width:379px){.apr .pil:not(.ic){padding:0 11px}}
 .sheet-f.ap>.actions:last-child{flex-wrap:wrap;padding-top:4px;gap:8px}
 .ap .err:not([hidden]){text-align:center;margin:0}
 .tec{flex:1 0 100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 6px}
@@ -1432,7 +1433,7 @@ button.hu .hoyo{transition:transform .14s} button.hu:active .hoyo{transform:scal
 .aico.sm{width:27px;height:27px;border-radius:8px} .aico.sm svg{width:16px;height:16px}
 .aico.sm.q{font-size:12px;padding-top:0} .aico.sm.q sup{display:none}
 .gc>.aico{width:36px;height:36px;border-radius:10px;grid-row:1/4;align-self:start;margin-top:1px} .gc>.aico svg{width:19px;height:19px} .gc>.aico.q{font-size:15px}
-.gc:has(>.aico){grid-template-columns:36px minmax(0,1fr) auto}
+.gc.ga{grid-template-columns:36px minmax(0,1fr) auto}
 
 /* cuadros de Análisis */
 .cuads{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:dense;gap:10px;padding:2px 0 14px;position:relative}
@@ -1527,7 +1528,7 @@ button.hu .hoyo{transition:transform .14s} button.hu:active .hoyo{transform:scal
 /* recurrentes */
 .mreg{padding:0 4px;margin:6px 0 20px} .mreg .gxt{height:72px} .mrl{position:relative;display:block;height:16px;margin-top:10px} .mrl small{position:absolute;transform:translateX(-50%);font-size:11px;color:var(--muted);font-weight:500}
 .dos{display:grid;grid-template-columns:1fr 1fr;gap:10px} .dos>*{min-width:0} .dos select,.dos input{width:100%;min-width:0}
-.fxb{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:14px}
+.fxb{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:14px 0 6px}
 .fix .ent .a{color:var(--up)} .fix .ent .a small{color:var(--muted)}
 .fixg{align-items:baseline} .fixg h2{font-size:var(--fs-md);font-weight:700;color:var(--ink);margin:0}
 /* presupuestos: la barra de la cabecera */
@@ -1542,6 +1543,12 @@ button.hu .hoyo{transition:transform .14s} button.hu:active .hoyo{transform:scal
 .st-q{width:100%;height:min(100%,150px);display:block} .st-q .gxq{height:100%} .st-p{width:100%;height:60px;display:block}
 
 @media (prefers-reduced-motion:reduce){.tms.cae i{animation:none}.esf .v,.gxl i{transition:none}}
+/* un WebView de antes de 2021 no entiende aspect-ratio ni la separación (gap) entre piezas en fila */
+@supports not (aspect-ratio:1){
+.rmap button{height:0;padding-bottom:100%}
+.gxb .pl i,.gxb .lb small{margin:0 2px} .gxp .cs i,.mdia .bs i,.st-g i{margin-right:2px} .rs i{margin-right:3px}
+.gxf .trk{margin-left:8px} .mv-h .seg{margin-right:10px} .rley span{margin-right:16px} .rley i{margin-right:6px} .rdia .btn{margin-left:12px} .rit-vs button{margin-right:6px}
+}
 </style>
 </head>
 <body class="locked">
@@ -5403,7 +5410,7 @@ button.hu .hoyo{transition:transform .14s} button.hu:active .hoyo{transform:scal
       apRepWire(f.querySelector("#s-rep"));
       var mi=f.querySelector("#s-mon"), di=f.querySelector("#s-day"), sg=f.querySelector(".seg[data-cur]"), u=f.querySelector(".apv .unit"), seen={}, l=[];
       di.value=incMonth===ym()?dayKey(Date.now()):""; mi.value=incMonth;
-      function txt(){ di.previousSibling.textContent=diaCorto(di.value); mi.previousSibling.textContent=isYM(mi.value)?"Cuenta en "+MONTHS[+mi.value.slice(5)-1]:"Mes"; }
+      function txt(){ di.previousSibling.textContent=diaCorto(di.value); mi.previousSibling.textContent=isYM(mi.value)?"Para "+(function(n){ return n.length>7?n.slice(0,n==="septiembre"?4:3):n; })(MONTHS[+mi.value.slice(5)-1]):"Mes"; }
       mi.addEventListener("input",function(){ tocado=true; txt(); }); di.addEventListener("input",function(){ if(!tocado&&isDay(di.value)) mi.value=di.value.slice(0,7); txt(); }); txt();   // el mes sigue al día, salvo que lo hayas cambiado tú
       function mon(){ u.textContent=sg.dataset.cur==="USD"?"$":"€"; if(P.pinta) P.pinta(); } sg.addEventListener("change",mon); u.textContent=sg.dataset.cur==="USD"?"$":"€";
       state.income.slice().sort(function(a,b){ return a.month<b.month?1:-1; }).forEach(function(x){ var k=gNorm(x.concept); if(seen[k]||l.length>=5) return; seen[k]=1; l.push({n:x.concept,v:x.amount,cur:x.cur}); });
@@ -5790,7 +5797,7 @@ button.hu .hoyo{transition:transform .14s} button.hu:active .hoyo{transform:scal
   // abre un activo en Cartera, desplegado
   function verActivo(k){ showTab("cartera"); if(k==="spx"){ if(openKey!=="spx") togglePanel(); } else if(METALS.indexOf(k)>-1){ pgMet(k); return; } else if(k==="btc"){ openCoin(k); return; }
     var li=$("a-"+k); if(li) window.scrollBy(0,li.getBoundingClientRect().top-90); }
-  function ivRow(c,v,sub,w,d){ return '<button type="button" class="gc" data-iv="'+c+'"'+(d.exp==null?'':' aria-expanded="'+d.exp+'"')+'>'+fChip(c)+'<span class="n">'+esc(FCL[c].name)+'</span><span class="p">'+v+'</span>'+
+  function ivRow(c,v,sub,w,d){ return '<button type="button" class="gc ga" data-iv="'+c+'"'+(d.exp==null?'':' aria-expanded="'+d.exp+'"')+'>'+fChip(c)+'<span class="n">'+esc(FCL[c].name)+'</span><span class="p">'+v+'</span>'+
     '<span class="x">'+sub+'</span>'+(w==null?'':'<span class="trk"><i style="width:'+w.toFixed(1)+'%;background:var('+FCL[c].c+')"></i></span>')+'</button>'; }
   function renderFlows(fl,S){
     var has=ivTotal(), cur=gMonth===ym(), v=has.hay?has.val:S.in;
@@ -5847,7 +5854,7 @@ button.hu .hoyo{transition:transform .14s} button.hu:active .hoyo{transform:scal
       '<div class="iyear" style="--hu:'+hu+'px;--hd:'+hd+'px">'+ms.map(function(x){ var nm=MONTHS[+x.m.slice(5)-1], s=x.s;
         return '<button type="button" data-ym="'+x.m+'"'+(s?'':' disabled')+(x.m===gMonth?' aria-current="true"':'')+' aria-label="'+esc(nm+(s?": metido "+money(s.in,0)+(s.out>0?", sacado "+money(s.out,0):""):""))+'"><span class="u"><i style="height:'+(s&&s.in>0?Math.max(2,s.in/up*hu).toFixed(1):0)+'px"></i></span><span class="d"><i style="height:'+(s&&s.out>0?Math.max(2,s.out/dn*hd).toFixed(1):0)+'px"></i></span><small>'+nm.charAt(0).toUpperCase()+'</small></button>'; }).join("")+'</div>'+
       '<div class="gcats">'+Object.keys(tot.by).sort(function(a,z){ return tot.by[z].in-tot.by[a].in||tot.by[z].out-tot.by[a].out; }).map(function(k,j,l){ var b=tot.by[k];
-        return '<div class="gc st">'+fChip(k)+'<span class="n">'+esc(FCL[k].name)+'</span><span class="p">'+(b.in>0?esc(money(b.in,0)):'<small>sacado</small> '+esc(money(b.out,0)))+'</span>'+(b.in>0&&b.out>0?'<span class="x">Sacado '+esc(money(b.out,0))+'</span>':'')+
+        return '<div class="gc ga st">'+fChip(k)+'<span class="n">'+esc(FCL[k].name)+'</span><span class="p">'+(b.in>0?esc(money(b.in,0)):'<small>sacado</small> '+esc(money(b.out,0)))+'</span>'+(b.in>0&&b.out>0?'<span class="x">Sacado '+esc(money(b.out,0))+'</span>':'')+
           '<span class="trk"><i style="width:'+(b.in/Math.max(1,tot.by[l[0]].in)*100).toFixed(1)+'%;background:var('+FCL[k].c+')"></i></span></div>'; }).join("")+'</div>';
     box.querySelectorAll("[data-ym]").forEach(function(b){ b.addEventListener("click",function(){ gMonth=b.dataset.ym; state.iv="mes"; ivOpen=null; save(); renderGastos(); }); });
   }
@@ -6365,7 +6372,7 @@ button.hu .hoyo{transition:transform .14s} button.hu:active .hoyo{transform:scal
   function fecha(d){ return '<span class="fch" aria-hidden="true"><span>'+esc(MONTHS[+d.slice(5,7)-1].slice(0,3))+'</span><b>'+(+d.slice(8))+'</b><small>'+esc(dDate(d).toLocaleDateString("es-ES",{weekday:"long"}))+'</small></span>'; }
 
   // el icono de cada activo: el oro y la plata, con su símbolo químico; los demás, de trazo
-  var AICO={stock:"i-candle",etf:"i-capas",btc:"i-btc",fiat:"i-billetera",dep:"i-llave",otro:"gi-tag"}, AQ={gold:["Au","79"],silver:["Ag","47"]}, ACOL={stock:"--c-stock",etf:"--c-etf",gold:"--au",silver:"--ag",btc:"--btc",fiat:"--fiat",dep:"--dep",otro:"--muted"};
+  var AICO={stock:"i-candle",etf:"i-capas",btc:"i-btc",fiat:"i-billetera",dep:"i-key",otro:"gi-tag"}, AQ={gold:["Au","79"],silver:["Ag","47"]}, ACOL={stock:"--c-stock",etf:"--c-etf",gold:"--au",silver:"--ag",btc:"--btc",fiat:"--fiat",dep:"--dep",otro:"--muted"};
   function aIco(k,cl){ return '<span class="aico'+(cl?" "+cl:"")+(AQ[k]?" q":"")+'" style="--c:var('+(ACOL[k]||"--muted")+')" aria-hidden="true">'+(AQ[k]?'<sup>'+AQ[k][1]+'</sup>'+AQ[k][0]:'<svg><use href="#'+(AICO[k]||"gi-tag")+'"/></svg>')+'</span>'; }
   /* ---------- recurrentes ----------
      Lo que se repite: suscripciones, recibos, deudas a plazos e ingresos. Unos se reconocen solos por el extracto (gFixed, en 10-tickets.js) y
@@ -6467,8 +6474,9 @@ button.hu .hoyo{transition:transform .14s} button.hu:active .hoyo{transform:scal
     var f=openSheet({head:'<h2 id="sheetTitle"></h2>',
       body:'<div class="gh"><b class="gh-v">'+esc(money(x.v,2))+'</b><span class="gh-s">'+(ev===1?"al mes":low1(REC_EV.filter(function(e){ return e[0]===ev; })[0][1]))+', '+esc(money(x.v*12/ev,x.v*12/ev<1000?2:0))+' al año</span></div>'+
         '<div class="rstats">'+(prox?statRow("Próximo cobro",may(enDias(prox)),R&&R.acc||""):"")+(nq?statRow("Queda por pagar",money(nq*x.v,0),pl(nq,"cuota","cuotas")+", hasta "+ymLabel(R.fin)):"")+(x.antes?statRow("Ha subido",signed(x.v-x.antes,2),"antes, "+money(x.antes,2),"down"):"")+(ult.length?statRow("Pagado en 12 meses",money(ult.reduce(function(s,g){ return s+gVal(g); },0),2),pl(ult.length,"cobro","cobros")):"")+'</div>'+
-        '<ul class="flist fijo-l">'+v12.map(function(g){ return '<li><button type="button"><span>'+esc(dLabel(g.d,true))+'</span><b>'+esc(money(gVal(g),2))+'</b></button></li>'; }).join("")+'</ul>'+
-        '<div class="fxb"><button type="button" class="btn" id="fx-ed">Cambiar</button><button type="button" class="tlink" id="fx-no">'+(R?"Dejar de repetirlo":"No es un gasto fijo")+'</button></div>'});
+        '<div class="fxb"><button type="button" class="btn" id="fx-ed">Cambiar</button><button type="button" class="tlink" id="fx-no">'+(R?"Dejar de repetirlo":"No es un gasto fijo")+'</button></div>'+
+        '<ul class="flist fijo-l">'+v12.map(function(g){ return '<li><button type="button"><span>'+esc(dLabel(g.d,true))+'</span><b>'+esc(money(gVal(g),2))+'</b></button></li>'; }).join("")+'</ul>'});
+
     f.querySelector("#sheetTitle").textContent=x.n;
     f.querySelectorAll(".fijo-l button").forEach(function(b,i){ b.addEventListener("click",function(){ openGasto(v12[i]); }); });
     f.querySelector("#fx-ed").addEventListener("click",function(){ openRec(R,R?null:{n:x.n,v:aEur(x.v),d:prox||fijoDia(x,ym()),cat:x.c,mk:x.k,ya:x.last&&isCur}); });

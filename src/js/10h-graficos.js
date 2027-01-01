@@ -55,5 +55,5 @@
   function fecha(d){ return '<span class="fch" aria-hidden="true"><span>'+esc(MONTHS[+d.slice(5,7)-1].slice(0,3))+'</span><b>'+(+d.slice(8))+'</b><small>'+esc(dDate(d).toLocaleDateString("es-ES",{weekday:"long"}))+'</small></span>'; }
 
   // el icono de cada activo: el oro y la plata, con su símbolo químico; los demás, de trazo
-  var AICO={stock:"i-candle",etf:"i-capas",btc:"i-btc",fiat:"i-billetera",dep:"i-llave",otro:"gi-tag"}, AQ={gold:["Au","79"],silver:["Ag","47"]}, ACOL={stock:"--c-stock",etf:"--c-etf",gold:"--au",silver:"--ag",btc:"--btc",fiat:"--fiat",dep:"--dep",otro:"--muted"};
+  var AICO={stock:"i-candle",etf:"i-capas",btc:"i-btc",fiat:"i-billetera",dep:"i-key",otro:"gi-tag"}, AQ={gold:["Au","79"],silver:["Ag","47"]}, ACOL={stock:"--c-stock",etf:"--c-etf",gold:"--au",silver:"--ag",btc:"--btc",fiat:"--fiat",dep:"--dep",otro:"--muted"};
   function aIco(k,cl){ return '<span class="aico'+(cl?" "+cl:"")+(AQ[k]?" q":"")+'" style="--c:var('+(ACOL[k]||"--muted")+')" aria-hidden="true">'+(AQ[k]?'<sup>'+AQ[k][1]+'</sup>'+AQ[k][0]:'<svg><use href="#'+(AICO[k]||"gi-tag")+'"/></svg>')+'</span>'; }

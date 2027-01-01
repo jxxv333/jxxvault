@@ -153,7 +153,7 @@
       apRepWire(f.querySelector("#s-rep"));
       var mi=f.querySelector("#s-mon"), di=f.querySelector("#s-day"), sg=f.querySelector(".seg[data-cur]"), u=f.querySelector(".apv .unit"), seen={}, l=[];
       di.value=incMonth===ym()?dayKey(Date.now()):""; mi.value=incMonth;
-      function txt(){ di.previousSibling.textContent=diaCorto(di.value); mi.previousSibling.textContent=isYM(mi.value)?"Cuenta en "+MONTHS[+mi.value.slice(5)-1]:"Mes"; }
+      function txt(){ di.previousSibling.textContent=diaCorto(di.value); mi.previousSibling.textContent=isYM(mi.value)?"Para "+(function(n){ return n.length>7?n.slice(0,n==="septiembre"?4:3):n; })(MONTHS[+mi.value.slice(5)-1]):"Mes"; }
       mi.addEventListener("input",function(){ tocado=true; txt(); }); di.addEventListener("input",function(){ if(!tocado&&isDay(di.value)) mi.value=di.value.slice(0,7); txt(); }); txt();   // el mes sigue al día, salvo que lo hayas cambiado tú
       function mon(){ u.textContent=sg.dataset.cur==="USD"?"$":"€"; if(P.pinta) P.pinta(); } sg.addEventListener("change",mon); u.textContent=sg.dataset.cur==="USD"?"$":"€";
       state.income.slice().sort(function(a,b){ return a.month<b.month?1:-1; }).forEach(function(x){ var k=gNorm(x.concept); if(seen[k]||l.length>=5) return; seen[k]=1; l.push({n:x.concept,v:x.amount,cur:x.cur}); });

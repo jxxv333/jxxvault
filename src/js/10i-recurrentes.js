@@ -98,8 +98,9 @@
     var f=openSheet({head:'<h2 id="sheetTitle"></h2>',
       body:'<div class="gh"><b class="gh-v">'+esc(money(x.v,2))+'</b><span class="gh-s">'+(ev===1?"al mes":low1(REC_EV.filter(function(e){ return e[0]===ev; })[0][1]))+', '+esc(money(x.v*12/ev,x.v*12/ev<1000?2:0))+' al año</span></div>'+
         '<div class="rstats">'+(prox?statRow("Próximo cobro",may(enDias(prox)),R&&R.acc||""):"")+(nq?statRow("Queda por pagar",money(nq*x.v,0),pl(nq,"cuota","cuotas")+", hasta "+ymLabel(R.fin)):"")+(x.antes?statRow("Ha subido",signed(x.v-x.antes,2),"antes, "+money(x.antes,2),"down"):"")+(ult.length?statRow("Pagado en 12 meses",money(ult.reduce(function(s,g){ return s+gVal(g); },0),2),pl(ult.length,"cobro","cobros")):"")+'</div>'+
-        '<ul class="flist fijo-l">'+v12.map(function(g){ return '<li><button type="button"><span>'+esc(dLabel(g.d,true))+'</span><b>'+esc(money(gVal(g),2))+'</b></button></li>'; }).join("")+'</ul>'+
-        '<div class="fxb"><button type="button" class="btn" id="fx-ed">Cambiar</button><button type="button" class="tlink" id="fx-no">'+(R?"Dejar de repetirlo":"No es un gasto fijo")+'</button></div>'});
+        '<div class="fxb"><button type="button" class="btn" id="fx-ed">Cambiar</button><button type="button" class="tlink" id="fx-no">'+(R?"Dejar de repetirlo":"No es un gasto fijo")+'</button></div>'+
+        '<ul class="flist fijo-l">'+v12.map(function(g){ return '<li><button type="button"><span>'+esc(dLabel(g.d,true))+'</span><b>'+esc(money(gVal(g),2))+'</b></button></li>'; }).join("")+'</ul>'});
+
     f.querySelector("#sheetTitle").textContent=x.n;
     f.querySelectorAll(".fijo-l button").forEach(function(b,i){ b.addEventListener("click",function(){ openGasto(v12[i]); }); });
     f.querySelector("#fx-ed").addEventListener("click",function(){ openRec(R,R?null:{n:x.n,v:aEur(x.v),d:prox||fijoDia(x,ym()),cat:x.c,mk:x.k,ya:x.last&&isCur}); });
