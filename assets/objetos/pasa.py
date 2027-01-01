@@ -65,3 +65,5 @@ if si('otros'):
 if si('vacas'):
     f='v_tumbona.png'; b=caja([f]); guarda(corta(f,b,mg(b,(.04,.02,.05,.07))),'tumbona',480,86)
     f=[f'v_num{i}.png' for i in range(10)]; b=caja(f); guarda(hoja([corta(x,b,mg(b,(.1,.03,.16,.1))) for x in f],5,150),'cifras',None,82)
+if si('estuche'):   # abierto: cuadrado, para border-image (esquinas de 150 px de 720)
+    for n,o,w in (('abierto','estuche',720),('cerrado','estuche-cerrado',760)): f=f'e_{n}.png'; im=Image.open(f).convert('RGBA'); b=caja([f],60); guarda(im.crop(b),o,w,82)

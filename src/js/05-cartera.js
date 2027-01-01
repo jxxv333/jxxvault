@@ -81,18 +81,15 @@
             '<span class="info"><span class="name"></span><span class="sub"><span>Cargando…</span></span></span>'+
             '<span class="val"><span class="v">—</span><span class="pill flat">—</span></span></button>';
         if(a.grams){
-          var rm=li.querySelector(".row"); rm.setAttribute("aria-expanded","false"); rm.setAttribute("aria-controls","f-"+a.key);
-          li.insertAdjacentHTML("beforeend",'<div class="panel" id="f-'+a.key+'" hidden><div class="bchart"></div><div class="stats"></div><ul class="subs" aria-label="Monedas y lingotes de '+a.name.toLowerCase()+'"></ul>'+
-            '<div class="pbtns"><button type="button" class="add" data-addmet><svg aria-hidden="true"><use href="#i-plus"/></svg>Moneda o lingote</button></div><div class="pfoot"></div></div>');
-          li.querySelector("[data-addmet]").addEventListener("click",function(){ openMet(a.key); });
+          li.insertAdjacentHTML("beforeend",'<div class="panel" id="f-'+a.key+'" hidden><div class="bchart"></div><div class="stats"></div><ul class="subs" aria-label="Monedas y lingotes de '+a.name.toLowerCase()+'"></ul><div class="pfoot"></div></div>');
         }
-        li.querySelector(".row").addEventListener("click",function(){ if(a.key==="fiat") pgEfectivo(); else if(a.key==="dep") openDep(); else if(a.grams) toggleMet(a.key); else openCoin(a.key); });
+        li.querySelector(".row").addEventListener("click",function(){ if(a.key==="fiat") pgEfectivo(); else if(a.key==="dep") openDep(); else if(a.grams) pgMet(a.key); else openCoin(a.key); });
       }
       li.querySelector(".name").textContent=a.name;
       ul.appendChild(li);
     });
     wireReorder(ul,{sel:":scope>li",key:function(el){return el.id.slice(2)},
-      onStart:function(){ if(openKey==="spx") togglePanel(); METALS.forEach(function(k){ if(metOpen[k]) toggleMet(k); }); },
+      onStart:function(){ if(openKey==="spx") togglePanel(); },
       onOrder:function(keys){ state.aOrder=keys; save(); }});
   }
   function togglePanel(){
@@ -171,7 +168,6 @@
         var val=u*q; v.textContent=money(val,2);
         if(q>0){ var prev=lastVals[a.key+state.cur]; if(prev!=null&&Math.abs(prev-val)>0.004&&!state.priv) flash(v,val>prev); lastVals[a.key+state.cur]=val; }
       }
-      if(a.grams&&metOpen[a.key]) renderMet(a.key,b);
     });
     // efectivo: saldo manual, sin precio ni cambio de 24 h
     var fl=$("a-fiat"), nb=state.banks.length, fv=fiatVal();

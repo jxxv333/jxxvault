@@ -25,7 +25,9 @@
   }
   function abreFila(id){ var c=$(id), inv=id==="iSec";
     openPg({k:"fila",t:c.querySelector("h2").textContent,cards:id==="cHist"?["cHist","cmpCard"]:[id],top:function(){ return DICE[id]&&DICE[id].t; },add:inv?{l:"Apuntar una inversión",f:function(){ openApuntar("inv"); }}:null,fin:inv?function(){ setTimeout(renderGastos); }:null}); }
-  document.addEventListener("click",function(e){ var c=e.target.closest&&e.target.closest(".secs>.card[data-fila]"); if(c) abreFila(c.id); });
+  var deFuera=false;   // tocar algo de una página que la cierra devuelve la sección a su sitio antes de que el toque llegue aquí: no es un toque en la fila
+  document.addEventListener("click",function(e){ deFuera=!pg.contains(e.target); },true);
+  document.addEventListener("click",function(e){ var c=deFuera&&e.target.closest&&e.target.closest(".secs>.card[data-fila]"); if(c) abreFila(c.id); });
   pg.addEventListener("close",function(){ if(pg.open) return; if(PG) pgFuera(); $("pgB").textContent=""; linesTick(); toastCasa(); renderAnalisis(); });
   $("pgX").addEventListener("click",pgCierra);
   $("pgA").addEventListener("click",function(){ if(PG&&PG.add) PG.add.f(); });

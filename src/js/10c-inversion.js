@@ -15,7 +15,7 @@
   }
   function yLista(l){ return l.length<2?l.join(""):l.slice(0,-1).join(", ")+" y "+l[l.length-1]; }
   // abre un activo en Cartera, desplegado
-  function verActivo(k){ showTab("cartera"); if(k==="spx"){ if(openKey!=="spx") togglePanel(); } else if(METALS.indexOf(k)>-1){ if(!metOpen[k]) toggleMet(k); } else if(k==="btc"){ openCoin(k); return; }
+  function verActivo(k){ showTab("cartera"); if(k==="spx"){ if(openKey!=="spx") togglePanel(); } else if(METALS.indexOf(k)>-1){ pgMet(k); return; } else if(k==="btc"){ openCoin(k); return; }
     var li=$("a-"+k); if(li) window.scrollBy(0,li.getBoundingClientRect().top-90); }
   function ivRow(c,v,sub,w,d){ return '<button type="button" class="gc" data-iv="'+c+'"'+(d.exp==null?'':' aria-expanded="'+d.exp+'"')+'>'+fChip(c)+'<span class="n">'+esc(FCL[c].name)+'</span><span class="p">'+v+'</span>'+
     '<span class="x">'+sub+'</span>'+(w==null?'':'<span class="trk"><i style="width:'+w.toFixed(1)+'%;background:var('+FCL[c].c+')"></i></span>')+'</button>'; }
