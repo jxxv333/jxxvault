@@ -69,6 +69,19 @@
     if(a==="add") openAdd(); else if(a==="imp") $("revFile").click(); else if(a==="lim") openLimit();
   }); });
 
+  /* Un WebView de antes de 2021 no separa (gap) lo que va en fila con flex: la misma separación, con márgenes. Se sacan del propio CSS
+     y van delante de él, para que mande cualquier margen que ya estuviera puesto. */
+  (function(){ var d=document.createElement("div"), m=document.querySelector("style"), s;
+    d.id="gapx"; d.style.cssText="display:flex;flex-direction:column;row-gap:1px;position:absolute;visibility:hidden"; d.innerHTML="<i></i><i></i>";
+    document.body.appendChild(d); s=d.scrollHeight; d.remove(); if(s===1||!m||!m.sheet) return;
+    function lee(rs){ return [].map.call(rs,function(r){ var y=r.style, g, c, l, v;
+      if(r.media&&r.cssRules){ v=lee(r.cssRules); return v&&"@media "+r.media.mediaText+"{"+v+"}"; }
+      if(!y||!/flex/.test(y.display)) return "";
+      l=r.selectorText.split(/,(?![^(]*\))/); g=(y.getPropertyValue("gap")||y.getPropertyValue("grid-gap")||"").split(" "); c=/column/.test(y.flexDirection); v=c?g[0]:g[1]||g[0];
+      return !v||v==="normal"||v==="0px"?"":l.join(">*+*,")+">*+*{margin-"+(c?"top":"left")+":"+v+"}"+l.join(">svg:only-child,")+">svg:only-child{margin-"+(c?"bottom":"right")+":"+v+"}"; })   // (lo segundo: un icono con su texto detrás)
+     .join(""); }
+    s=document.createElement("style"); s.id="sinGap"; s.textContent=lee(m.sheet.cssRules); m.parentNode.insertBefore(s,m); })();
+
   /* ---------- temas: el fondo del aura ----------
      El tema elegido va en state.theme (copia de seguridad) y en localStorage (la pantalla de acceso lo usa antes de abrir los datos;
      no es un dato personal). «Líneas» se dibuja en un canvas; el resto es CSS (.aura[data-th]). */

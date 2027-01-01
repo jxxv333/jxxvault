@@ -72,7 +72,7 @@ button.caja:active{filter:brightness(.96)}
 /* próximos cobros: una ficha por cobro */
 .hojas{display:flex;gap:9px;overflow-x:auto;margin:0 calc(0px - var(--pad));padding:1px var(--pad) 4px;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding-left:var(--pad);overscroll-behavior-x:contain}
 .hojas::-webkit-scrollbar{display:none}
-.hoja{flex:0 0 104px;width:104px;min-width:0;scroll-snap-align:start;border:1px solid var(--line);padding:9px 11px 11px;text-align:left;border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer;display:flex;flex-direction:column}
+.hoja{flex:0 0 104px;width:104px;min-width:0;scroll-snap-align:start;border:1px solid var(--line);padding:9px 11px 11px;text-align:left;border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:stretch}
 .hoja:active{background:var(--surface)}
 .hoja .h{display:flex;align-items:center;justify-content:space-between;height:24px}
 .hoja .m{font-size:var(--fs-sm);font-weight:600;color:var(--muted)}

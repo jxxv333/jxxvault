@@ -25,5 +25,12 @@ const { ok, browser, page, login, tab, demo, importa, done } = require("./lib.cj
     ok(await p.locator("#tab-analisis #cHist").isVisible(), `w${w}: «Patrimonio por mes» está en Análisis`);
     ok(!(await p.evaluate(() => /Último extracto/.test(document.body.innerText))), `w${w}: sin textos de «Último extracto»`);
   }
+  // un WebView antiguo, sin separación en las filas: la pone la app con márgenes, sin que nada se salga
+  const v = await page(b, { viewport: { width: 360, height: 800 } }); ps.push(v);
+  await v.addInitScript(() => { const g = Object.getOwnPropertyDescriptor(Element.prototype, "scrollHeight").get; Object.defineProperty(Element.prototype, "scrollHeight", { configurable: true, get() { return this.id === "gapx" ? 0 : g.call(this); } });
+    document.addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = "*{row-gap:0!important}:not(.cuads):not(.kpis):not(.mk3):not(.dos):not(.two){column-gap:0!important}"; document.head.append(s); }); });
+  await login(v, { demo: true });
+  ok(await v.evaluate(() => { const s = document.getElementById("sinGap"); return !!s && s.sheet.cssRules.length > 100 && parseFloat(getComputedStyle(document.querySelector(".top").lastElementChild).marginLeft) > 0 && parseFloat(getComputedStyle(document.querySelector(".tabbar button[data-tab] svg")).marginBottom) > 0; }), "sin «gap» en flex, la separación va con márgenes");
+  for (const t of ["cartera", "analisis", "gastos", "ingresos"]) { await tab(v, t); ok(await v.evaluate(() => document.documentElement.scrollWidth === innerWidth), `WebView antiguo, ${t}: nada se sale`); }
   await done(b, ps);
 })();
