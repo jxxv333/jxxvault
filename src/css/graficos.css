@@ -193,7 +193,7 @@
 @media (prefers-reduced-motion:reduce){.tms.cae i{animation:none}.esf .v,.gxl i{transition:none}}
 /* WebView antiguos. Antes de 2021: sin aspect-ratio (la separación entre piezas, en 12-interfaz.js). Antes de 2023: sin color-mix, y poner antes
    un color suelto no vale (con una variable dentro, la regla entra y deja el color en blanco): los de repuesto van aquí, los últimos */
-@supports not (aspect-ratio:1){.rmap button{height:0;padding-bottom:100%}}
+@supports not (aspect-ratio:1){.rmap button{height:0;padding-bottom:100%} .gxb .pl i{margin:0 3px}}
 @supports not (color:color-mix(in srgb,red,blue)){
 .papel .logo:not(.img),:root:not(.wall):not(.papel) .logo:not(.img){background:var(--c)}
 .gico,.aico.q{color:var(--c)} .cd.up b{color:var(--up)} .grab{background:var(--line)} .hb .trk i.b{background:var(--bar);opacity:.45}

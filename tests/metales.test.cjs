@@ -31,7 +31,7 @@ const fs = require("fs"), path = require("path");
   ok(await p.isVisible("#pg .est") && await p.locator("#pg .est button.hu").count() === 2, "se abre en su página, con el estuche: los gramos y un hueco para añadir");
   await p.click("#pgA"); await p.waitForSelector("#m-coins button");
   await guardar(); ok(/Elige la moneda/.test(await txt("#sheet .err")), "sin moneda, lo dice");
-  await chip("#m-coins", "Krugerrand"); await chip("#m-sizes", "1/4 oz"); await p.click('.step [data-d="1"]');
+  await chip("#m-coins", "Krugerrand"); ok(await p.locator("#m-sizes [aria-pressed=true]").textContent() === "1 oz", "al elegir la moneda viene puesta 1 oz"); await chip("#m-sizes", "1/4 oz"); await p.click('.step [data-d="1"]');
   ok(/1\.?000,00\s€/.test(await txt("#m-prev")) && /15,55 g/.test(await txt("#m-prev")), "2 × 1/4 oz: " + await txt("#m-prev"));
   ok(!(await p.isChecked("#m-l")), "15,55 g no caben en los 10 g: no se restan");
   ok(await cabe(), "la hoja cabe en 360 px");

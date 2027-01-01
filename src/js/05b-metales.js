@@ -255,7 +255,7 @@
       var bx=q("#m-coins"), sz=q("#m-sizes"), c=coinOf(sel.coin), own=tp==="coin"&&sel.coin==="otra", ownB=tp==="bar"&&sel.bar==="otro"; bx.textContent=""; sz.textContent="";
       // cada moneda, con su dibujo
       function mon(t,on,fn,x){ var b=chip(t,on,fn), i=x?pieza({k:k,t:"coin",m:x.m,n:x.n,z:(x.s.filter(function(s){ return s.z==="1 oz"; })[0]||x.s[0]).z,g:OZ},56):document.createElement("i"); if(!x) i.dataset.t=t==="Otra"?"?":"+"; b.prepend(i); bx.appendChild(b); }
-      if(tp==="coin") coins.forEach(function(x){ if(x.x&&!more) return; mon(x.n,sel.coin===x.m,function(){ sel.coin=x.m; sel.cz=x.s.length===1?0:null; paint(); },x); });
+      if(tp==="coin") coins.forEach(function(x){ if(x.x&&!more) return; mon(x.n,sel.coin===x.m,function(){ sel.coin=x.m; sel.cz=Math.max(0,x.s.map(function(s){ return s.z; }).indexOf("1 oz")); paint(); },x); });
       if(!more) mon("Más…",false,function(){ more=true; paint(); });
       mon("Otra",own,function(){ sel.coin="otra"; paint(); q("#m-n").focus(); });
       if(tp==="coin"&&c) c.s.forEach(function(s,i){ sz.appendChild(chip(s.z,sel.cz===i,function(){ sel.cz=i; paint(); })); });
