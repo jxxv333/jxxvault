@@ -21,7 +21,7 @@
     if(!u) return hoy;
     if(I&&I.at){ var v=addDays(dayKey(I.at),-1); if(v>u&&dayDiff(v,u)<=5) u=v; }
     if(u>=hoy) return hoy;
-    var a={}, n=0; state.gastos.forEach(function(g){ if(gManual(g)&&g.d>u&&g.d<=hoy&&!a[g.d]){ a[g.d]=1; n++; } });
+    var a={}, n=0; state.gastos.forEach(function(g){ if(g.t==="MANUAL"&&g.d>u&&g.d<=hoy&&!a[g.d]){ a[g.d]=1; n++; } });
     return n>=5&&n>=dayDiff(hoy,u)*.4?hoy:u;   // si desde entonces se apunta a mano casi a diario, tampoco falta nada
   }
   /* Hasta qué día del mes m se sabe lo gastado: hoy (o el último del mes) o, si el extracto se ha quedado 4 días atrás o más, hasta donde llega
@@ -91,8 +91,8 @@
       RAYA='<svg class="raya" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M2 5C28 2 66 2 98 4C72 5 40 7 16 10"/></svg>';
   function boli(t,d){ return '<p class="boli" style="--g:'+(((d||3)*37%5-2)*.55-1).toFixed(2)+'deg"><span>'+esc(t)+'</span></p>'; }
 
-  /* El cierre de un mes: lo que entró, lo que se gastó y lo que queda en el bolsillo. Es el ticket de un mes acabado y, hasta que haya
-     gastos nuevos, el del mes que empieza: con lo que falta por hacer. Sin nada pendiente, sello. */
+  /* El cierre de un mes: lo que entró, lo que se gastó y lo que queda en el bolsillo. Es el ticket de un mes acabado, con lo que falta por
+     hacer si es el último. Sin nada pendiente, sello. */
   function mejorPeor(m,M,inc){   // cómo ha sido frente a los demás meses del año; si no destaca, frente al anterior
     var y=m.slice(0,4), l=[], i, pm=addMonths(m,-1), F=mesEntero(m)?frente(m):null, P=F?F.p.out:0, dif=M.out-P; if(!mesEntero(m)) return "";   // con días por traer no se sabe
     for(i=1;i<=12;i++){ var x=y+"-"+String(i).padStart(2,"0"), o=x===m?M.out:x<ym()&&mesEntero(x)?gMonthData(x).out:0, e=monthIncome(x)||0; if(o>0) l.push({m:x,o:o,q:e>0?e-o:null}); }
@@ -105,11 +105,10 @@
   }
   function sello(a,b){ return '<svg class="sello" viewBox="0 0 168 74" aria-hidden="true"><defs><filter id="gasta" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="3" seed="11" result="r"/><feColorMatrix in="r" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -5 3.35"/><feComposite in="SourceGraphic" operator="in"/></filter></defs>'+
     '<g filter="url(#gasta)"><rect x="4" y="4" width="160" height="66" rx="9" fill="none" stroke="currentColor" stroke-width="4.5"/><rect x="11" y="11" width="146" height="52" rx="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="84" y="40" text-anchor="middle" font-size="24.5" font-weight="800" letter-spacing="2">'+esc(a)+'</text><text x="84" y="56" text-anchor="middle" font-size="12.5" font-weight="700" letter-spacing="2.2">'+esc(b)+'</text></g></svg>'; }
-  function pendientes(m){   // lo que falta para dar el mes por cerrado y para empezar el siguiente
+  function pendientes(m){   // lo que falta para dar el mes por cerrado
     var F=[], h=bancoHasta(), fin=finMes(m), n=gPending().length, cur=ym(); if(m!==addMonths(cur,-1)) return F;
     if(h<fin) F.push({t:"Traer gastos desde el "+(addDays(h,1).slice(0,7)===m?"día "+(+addDays(h,1).slice(8)):diaMes(addDays(h,1))),f:function(){ openTraer(h); }});
     if(n) F.push({t:"Clasificar "+pl(n,"comercio","comercios"),f:openWizard});
-    if(DIA.cur&&!state.income.some(function(e){ return e.month===cur; })&&state.income.some(function(e){ return e.month===m; })) F.push({t:"Apuntar lo que entra en "+MONTHS[+cur.slice(5)-1],f:function(){ repiteIngresos(cur); }});
     return F;
   }
   var selloDe="";   // el mes que se ha visto con cosas pendientes: al quedar limpio, se sella
@@ -120,17 +119,18 @@
     el.innerHTML='<div class="tk-h"><b>Así acabó '+esc(nomMes(m))+'</b></div><ul>'+(inc>0?fila("Entró",money(inc,2),"inc"):"")+fila("Gastaste",money(M.out,2),"gas")+
         (inc>0?"":fila("Al día, de media",money(M.out/(diaSabido(m)||n),2),"gas"))+(quiet>2?fila("Días sin gastar",String(quiet),"dias"):"")+'</ul>'+
       (inc>0?'<div class="tk-t"><span>'+(q<0?"Gastaste de más":"Al bolsillo")+(diaSabido(m)<n?'<small>de momento</small>':S.in>0&&q>0&&S.in<=q?'<small>'+esc(money(S.in,0))+', ya invertidos</small>':'')+'</span><b>'+esc(money(Math.abs(q),2))+'</b></div>':'')+
-      (F.length?(nt?boli(nt,n-2):'')+'<div class="falta"><p>'+(DIA.cur?"Para empezar "+esc(MONTHS[+DIA.m.slice(5)-1]):"Falta")+'</p>'+F.map(function(x,j){ return '<button type="button" data-p="'+j+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 5C9 3.7 15 4.2 19.7 4.4C20.3 9 20 14.4 19.5 19.4C14.2 20.2 9 20.3 4.5 19.6C3.7 15 3.9 9.4 4.4 4.1"/></svg><span>'+esc(x.t)+'</span></button>'; }).join("")+'</div>':
+      (F.length?(nt?boli(nt,n-2):'')+'<div class="falta"><p>Falta</p>'+F.map(function(x,j){ return '<button type="button" data-p="'+j+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 5C9 3.7 15 4.2 19.7 4.4C20.3 9 20 14.4 19.5 19.4C14.2 20.2 9 20.3 4.5 19.6C3.7 15 3.9 9.4 4.4 4.1"/></svg><span>'+esc(x.t)+'</span></button>'; }).join("")+'</div>':
         '<div class="pie">'+sello("CERRADO",n+" "+MONTHS[+m.slice(5)-1].slice(0,3).toUpperCase()+" "+m.slice(0,4))+(nt?boli(nt,n-2):'')+'</div>');
     // el sello cae una vez: al terminar de cerrar el mes, no cada vez que se repinta
     el.classList.add("cie"); el.classList.toggle("golpe",!F.length&&selloDe===m&&!still()); selloDe=F.length?m:"";
-    el.querySelectorAll("[data-f]").forEach(function(b){ b.addEventListener("click",function(){ if(b.dataset.f==="inc"){ incMonth=m; showTab("ingresos"); } else if(b.dataset.f==="dias"){ if(DIA.cur){ gMonth=m; renderGastos(); foldAll(); } $("gMain").scrollIntoView({behavior:still()?"auto":"smooth",block:"start"}); } else pgLista(m); }); });
+    el.querySelectorAll("[data-f]").forEach(function(b){ b.addEventListener("click",function(){ if(b.dataset.f==="inc"){ incMonth=m; showTab("ingresos"); } else if(b.dataset.f==="dias"){ $("gMain").scrollIntoView({behavior:still()?"auto":"smooth",block:"start"}); } else pgLista(m); }); });
     el.querySelectorAll("[data-p]").forEach(function(b){ b.addEventListener("click",function(){ F[+b.dataset.p].f(); }); });
   }
 
   /* Lo que entra todos los meses, apuntado de una vez. Si el mes pasado hubo algo suelto (una paga extra, una venta), se pregunta qué se repite. */
+  function aRepetir(m){ return state.income.filter(function(e){ return e.month===m&&!recOf(e.rec); }); }   // los que son recurrentes ya se apuntan solos
   function repiteIngresos(m){
-    var pk=addMonths(m,-1), l=state.income.filter(function(e){ return e.month===pk; }), an=addMonths(pk,-1);
+    var pk=addMonths(m,-1), l=aRepetir(pk), an=addMonths(pk,-1);
     function fijo(e){ return state.income.some(function(x){ return x.month===an&&gNorm(x.concept)===gNorm(e.concept); }); }
     function pon(que){ var add=que.map(function(e){ var o={id:uid(),month:m,concept:e.concept,amount:e.amount,cur:e.cur}; if(e.d){ var dm=addMonths(e.d.slice(0,7),1); o.d=dm+"-"+String(Math.min(+e.d.slice(8),daysIn(dm))).padStart(2,"0"); } return o; });
       state.income=state.income.concat(add); save(); render(); toque("hecho");

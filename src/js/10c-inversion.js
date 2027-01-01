@@ -15,9 +15,9 @@
   }
   function yLista(l){ return l.length<2?l.join(""):l.slice(0,-1).join(", ")+" y "+l[l.length-1]; }
   // abre un activo en Cartera, desplegado
-  function verActivo(k){ showTab("cartera"); if(k==="spx"){ if(openKey!=="spx") togglePanel(); } else if(METALS.indexOf(k)>-1){ if(!metOpen[k]) toggleMet(k); } else if(k==="btc"){ openCoin(k); return; }
+  function verActivo(k){ showTab("cartera"); if(k==="spx"){ if(openKey!=="spx") togglePanel(); } else if(METALS.indexOf(k)>-1){ pgMet(k); return; } else if(k==="btc"){ openCoin(k); return; }
     var li=$("a-"+k); if(li) window.scrollBy(0,li.getBoundingClientRect().top-90); }
-  function ivRow(c,v,sub,w,d){ return '<button type="button" class="gc" data-iv="'+c+'"'+(d.exp==null?'':' aria-expanded="'+d.exp+'"')+'>'+fChip(c)+'<span class="n">'+esc(FCL[c].name)+'</span><span class="p">'+v+'</span>'+
+  function ivRow(c,v,sub,w,d){ return '<button type="button" class="gc ga" data-iv="'+c+'"'+(d.exp==null?'':' aria-expanded="'+d.exp+'"')+'>'+fChip(c)+'<span class="n">'+esc(FCL[c].name)+'</span><span class="p">'+v+'</span>'+
     '<span class="x">'+sub+'</span>'+(w==null?'':'<span class="trk"><i style="width:'+w.toFixed(1)+'%;background:var('+FCL[c].c+')"></i></span>')+'</button>'; }
   function renderFlows(fl,S){
     var has=ivTotal(), cur=gMonth===ym(), v=has.hay?has.val:S.in;
@@ -27,7 +27,7 @@
   }
   function ivPinta(fl,S,has){
     var box=$("iBody"), m=gMonth, vw=state.iv, y=m.slice(0,4), mn=MONTHS[+m.slice(5)-1];
-    function cab(k,v,h){ DICE.iSec={t:{i:"acc",k:k,v:money(v||0,0),h:h||""}}; }   // la cabecera de la página
+    function cab(k,v,h){ DICE.iSec={t:{k:k,v:money(v||0,0),h:h||""}}; }   // la cabecera de la página
     var lab={todo:"Total",ano:y,mes:mn.charAt(0).toUpperCase()+mn.slice(1)};
     $("iSeg").querySelectorAll("button").forEach(function(b){ b.textContent=lab[b.dataset.v]; b.setAttribute("aria-pressed",String(b.dataset.v===vw)); });
     $("iGoal").textContent=state.iGoal>0?"Objetivo":"Poner un objetivo al mes"; $("iGoal").hidden=vw!=="mes";
@@ -74,7 +74,7 @@
       '<div class="iyear" style="--hu:'+hu+'px;--hd:'+hd+'px">'+ms.map(function(x){ var nm=MONTHS[+x.m.slice(5)-1], s=x.s;
         return '<button type="button" data-ym="'+x.m+'"'+(s?'':' disabled')+(x.m===gMonth?' aria-current="true"':'')+' aria-label="'+esc(nm+(s?": metido "+money(s.in,0)+(s.out>0?", sacado "+money(s.out,0):""):""))+'"><span class="u"><i style="height:'+(s&&s.in>0?Math.max(2,s.in/up*hu).toFixed(1):0)+'px"></i></span><span class="d"><i style="height:'+(s&&s.out>0?Math.max(2,s.out/dn*hd).toFixed(1):0)+'px"></i></span><small>'+nm.charAt(0).toUpperCase()+'</small></button>'; }).join("")+'</div>'+
       '<div class="gcats">'+Object.keys(tot.by).sort(function(a,z){ return tot.by[z].in-tot.by[a].in||tot.by[z].out-tot.by[a].out; }).map(function(k,j,l){ var b=tot.by[k];
-        return '<div class="gc st">'+fChip(k)+'<span class="n">'+esc(FCL[k].name)+'</span><span class="p">'+(b.in>0?esc(money(b.in,0)):'<small>sacado</small> '+esc(money(b.out,0)))+'</span>'+(b.in>0&&b.out>0?'<span class="x">Sacado '+esc(money(b.out,0))+'</span>':'')+
+        return '<div class="gc ga st">'+fChip(k)+'<span class="n">'+esc(FCL[k].name)+'</span><span class="p">'+(b.in>0?esc(money(b.in,0)):'<small>sacado</small> '+esc(money(b.out,0)))+'</span>'+(b.in>0&&b.out>0?'<span class="x">Sacado '+esc(money(b.out,0))+'</span>':'')+
           '<span class="trk"><i style="width:'+(b.in/Math.max(1,tot.by[l[0]].in)*100).toFixed(1)+'%;background:var('+FCL[k].c+')"></i></span></div>'; }).join("")+'</div>';
     box.querySelectorAll("[data-ym]").forEach(function(b){ b.addEventListener("click",function(){ gMonth=b.dataset.ym; state.iv="mes"; ivOpen=null; save(); renderGastos(); }); });
   }

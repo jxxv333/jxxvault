@@ -225,8 +225,6 @@ i.sw{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
 .row{display:grid;grid-template-columns:54px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;border:0;background:transparent;padding:11px var(--pad);text-align:left;cursor:pointer}
 .row:active,.srow:active,.grow:active{background:var(--soft)}
 .row.plain{grid-template-columns:minmax(0,1fr) auto}
-.mark{width:54px;height:54px;display:block}
-.mark img{width:100%;height:100%;object-fit:contain;display:block}
 .papel .logo:not(.img),:root:not(.wall):not(.papel) .logo:not(.img){color:#fff;background:color-mix(in srgb,var(--c) 82%,#000)}
 @media (prefers-color-scheme:dark){:root:not(.wall):not(.papel) .logo:not(.img){color:#0B0C10;background:var(--c)}}
 .info{display:flex;flex-direction:column;min-width:0}
@@ -520,10 +518,6 @@ button.gico{border:0;padding:0;cursor:pointer;background:none}
 .gc .trk{grid-column:2/-1;height:4px;border-radius:2px;background:var(--soft);overflow:hidden;margin-top:6px}
 .gc .trk i{display:block;height:100%;border-radius:2px}
 .gc>.gico{align-self:start;margin-top:-2px}
-.gico.ob img{width:100%;height:100%;object-fit:contain;display:block}
-.gc>.gico.ob{width:40px;height:40px;margin:1px 0 0 -6px;grid-row:1/4;align-self:start}
-.gc:has(>.ob){grid-template-columns:36px minmax(0,1fr) auto}
-.gico.ob.sm{width:26px;height:26px}
 .gcl{list-style:none;margin:0 0 10px;padding:0 var(--pad) 0 calc(var(--pad) + 40px);display:flex;flex-direction:column}
 .gcl button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:baseline;width:100%;border:0;background:transparent;padding:8px 0;text-align:left;cursor:pointer;color:var(--ink);border-top:1px solid var(--line)}
 .gcl .info{display:flex;flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:8px;row-gap:1px;min-width:0}

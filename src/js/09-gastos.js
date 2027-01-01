@@ -142,6 +142,7 @@
       if(g.inv==="no"||FCL[g.inv]) o.inv=g.inv;                                                 // inversión (destino) o «no» si no lo es                   // descripción: qué es (tóner, filtro de aceite…)
       if(g.k==="out"&&g.my!=null&&isFinite(g.my)&&+g.my>=0) o.my=Math.round(+g.my*100)/100;    // tu parte, si pagaste también por otros
       if(g.t==="NOTIF"){ if(isFinite(g.at)&&+g.at>0) o.at=+g.at; if(typeof g.raw==="string") o.raw=g.raw.slice(0,200); }   // apuntado por un aviso de Revolut
+      if(typeof g.rec==="string"&&/^[a-z0-9]{4,30}$/.test(g.rec)) o.rec=g.rec;                 // es uno de los recurrentes (state.rec)
       if(Array.isArray(g.tk)){ var tk=g.tk.filter(function(id,i,a){ return typeof id==="string"&&/^[a-z0-9]{6,30}$/.test(id)&&a.indexOf(id)===i; }).slice(0,10); if(tk.length) o.tk=tk; }   // fotos de tickets
       return o; }); }
   // presupuesto mensual por categoría, en euros
@@ -152,8 +153,8 @@
   // «Transfer to Ana Pérez» → «Ana Pérez»; «MERCADONA 1234 MADRID» → «Mercadona 1234 Madrid»
   var gLimpio=memo(function(s){ var t=s.replace(/^(?:bizum payment (?:to|from)|bizum (?:to|from|a|de)|transfer (?:to|from)|transferencia (?:a|de|para)|payment (?:to|from)|pago a|to)\s+(?=\S)/i,"").trim()||s;
     return t.length>4&&t===t.toUpperCase()&&/[A-ZÁÉÍÓÚÑ]{4}/.test(t)?t.toLowerCase().replace(/(^|[\s.\-\/&*])([a-záéíóúñü])/g,function(m,a,b){ return a+b.toUpperCase(); }):t; });
-  function gDesc(g){ return g.n||(g.t==="MANUAL"?g.desc:gLimpio(g.desc)); }            // nombre que se enseña (el del extracto se guarda tal cual para reconocer el comercio)
-  function gManual(g){ return g.t==="MANUAL"; }       // apuntado a mano (efectivo, otra tarjeta…)
+  function gDesc(g){ return g.n||(gManual(g)?g.desc:gLimpio(g.desc)); }            // nombre que se enseña (el del extracto se guarda tal cual para reconocer el comercio)
+  function gManual(g){ return g.t==="MANUAL"||g.t==="REC"; }       // no viene del banco: a mano (efectivo, otra tarjeta…) o un recurrente que se ha apuntado solo
   function gBudOf(c){ var b=state.gBud[c]; return b>0&&gHas(c)?conv(b,"EUR"):null; }
   function cleanGCats(list){ var seen={}; return (Array.isArray(list)?list:[]).filter(function(c){ return c&&/^[a-z0-9_]{1,24}$/.test(c.k)&&c.k!=="sin"&&c.k!=="excl"&&typeof c.n==="string"&&c.n.trim()&&!seen[c.k]&&(seen[c.k]=1); })
     .map(function(c){ var o={k:c.k,n:c.n.trim().slice(0,28),c:/^#[0-9A-Fa-f]{6}$/.test(c.c)?c.c:GPAL[0]}; if(typeof c.i==="string"&&GICON[c.i]) o.i=c.i; return o; }); }
@@ -223,8 +224,8 @@
         if((oy==="auto"||oy==="scroll")&&el.scrollHeight>el.clientHeight) return el; } return null; }
     function begin(b,x,y){
       timer=null; b.classList.remove("holding"); if(o.onStart) o.onStart(b,y);
-      var r=b.getBoundingClientRect(), dy=y-r.top; if(dy<0||dy>r.height) dy=r.height/2;
-      drag={b:b,dx:x-r.left,dy:dy,x:x,y:y,sc:scroller()};
+      var r=b.getBoundingClientRect(), dy=y-r.top, dx=x-r.left; if(dy<0||dy>r.height) dy=r.height/2; if(dx<0||dx>r.width) dx=r.width/2;
+      drag={b:b,dx:dx,dy:dy,x:x,y:y,sc:scroller()};
       b.classList.add("dragging"); grid.classList.add("reordering"); document.body.classList.add("drag-now");
       try{ var sl=window.getSelection(); if(sl) sl.removeAllRanges(); }catch(e){}
       toque("coge");
@@ -251,11 +252,23 @@
       // elemento bajo el dedo según su sitio en la lista (no según dónde se ve a mitad de animación)
       var g=grid.getBoundingClientRect(), px=drag.x-g.left-grid.clientLeft, py=drag.y-g.top-grid.clientTop, list=items();
       if(o.y) px=grid.clientWidth/2;
+      if(o.grid){ enRejilla(list,px,py); return; }
       var t=list.filter(function(el){ return el!==drag.b&&px>=el.offsetLeft&&px<el.offsetLeft+el.offsetWidth&&py>=el.offsetTop&&py<el.offsetTop+el.offsetHeight; })[0];
       if(!t) return;
       var before=list.map(function(el){return el.getBoundingClientRect()});
       var from=list.indexOf(drag.b), to=list.indexOf(t);
-      grid.insertBefore(drag.b,from<to?t.nextSibling:t); measure();
+      grid.insertBefore(drag.b,from<to?t.nextSibling:t); measure(); desliza(list,before);
+    }
+    // en una cuadrícula con fichas de dos anchos, el sitio que deja la ficha más cerca del dedo (si ya lo tiene encima, no se mueve nada)
+    function enRejilla(list,px,py){
+      function lejos(){ var b=drag.b, x=Math.max(b.offsetLeft-px,0,px-b.offsetLeft-b.offsetWidth), y=Math.max(b.offsetTop-py,0,py-b.offsetTop-b.offsetHeight); return x+y; }
+      var d0=lejos(), d=d0, from=list.indexOf(drag.b), best=from, rest=list.filter(function(el){ return el!==drag.b; }), before, i; if(d0<8) return;
+      before=list.map(function(el){ return el.getBoundingClientRect(); });
+      for(i=0;i<=rest.length;i++){ grid.insertBefore(drag.b,rest[i]||null); var v=lejos(); if(v<d-4){ d=v; best=i; } }
+      grid.insertBefore(drag.b,rest[best]||null); if(best===from) return;
+      measure(); desliza(list,before);
+    }
+    function desliza(list,before){
       list.forEach(function(el,i){ if(el===drag.b) return;   // los demás se deslizan a su nuevo sitio
         el.style.transition="none"; el.style.transform="";
         var a=el.getBoundingClientRect(), dx=before[i].left-a.left, dy=before[i].top-a.top; if(!dx&&!dy) return;
@@ -292,7 +305,7 @@
       var pairs=matchAvisos(nuevos).length;
       var ya=r.rows.length-nuevos.length, notas=[];
       if(nuevos.length&&ya) notas.push(pl(ya,"movimiento ya estaba.","movimientos ya estaban."));
-      if(pairs) notas.push(pl(pairs,"ya estaba apuntado por un aviso de Revolut","ya estaban apuntados por avisos de Revolut")+": no se duplica.");
+      if(pairs) notas.push(pl(pairs,"ya estaba apuntado","ya estaban apuntados")+": no se duplica.");
       if(nSin) notas.push(pl(nSin,"gasto queda","gastos quedan")+" sin clasificar: ahora los vemos uno a uno.");
       if(nuevos.length>spend.length) notas.push("Ingresos, cambios de divisa y traspasos a huchas no cuentan como gasto.");
       var body='<p class="lead">'+(nuevos.length?pl(nuevos.length,"movimiento nuevo","movimientos nuevos")+", ":"Todo lo de este archivo ya estaba importado, ")+esc(deA(from,to))+'.</p>'+
@@ -406,7 +419,7 @@
     var cur=ym(), ml=ymLabel(gMonth); if(gMonth.slice(0,4)===cur.slice(0,4)) ml=MONTHS[+gMonth.slice(5)-1]; $("gMonth").textContent=ml.charAt(0).toUpperCase()+ml.slice(1);
     $("gNext").disabled=gMonth>=cur;
     var has=state.gastos.length>0, isCur=gMonth===cur, M=gMonthData(gMonth), F=has?frente(gMonth):null, A=F?F.a:M, P=F?F.p:mesHasta();   // se compara con lo que llevabas el mismo día del mes anterior
-    $("gEmpty").hidden=has; ["gMain","gCatCard"].forEach(function(k){ $(k).hidden=!has; }); $("gBusca").hidden=!has; if(!has) $("gFixCard").hidden=true;
+    $("gEmpty").hidden=has; ["gMain","gCatCard","rCard"].forEach(function(k){ $(k).hidden=!has; }); $("gBusca").hidden=!has; if(!has) $("gFixCard").hidden=true;
     renderMes(has?M:{out:0});
     var inc=monthIncome(gMonth), lim=gLimFor(gMonth), fx=has?gFixed(gMonth):[], fc=has&&isCur?gForecast(gMonth,M,fx):null;
     renderDia(has?M:{out:0,items:[]},lim,inc,fc,fx);   // arriba: lo que te queda, los días y el ticket (10d-dia.js)
@@ -444,7 +457,7 @@
       var its=M.items.filter(function(it){return it.c===c}).sort(function(a,z){return Math.abs(z.v)-Math.abs(a.v)||(a.g.d<z.g.d?1:-1)});
       w.querySelectorAll("[data-gi]").forEach(function(b){ var it=its[+b.dataset.gi]; b.querySelector(".n").textContent=gDesc(it.g); b.addEventListener("click",function(){ openGasto(it.g); }); }); });
     // comercios
-    renderHojas(fx);
+    renderHojas(fx); renderRacha();
     if(verLista) renderGList(M);
   }
   /* Todos los gastos, en su página (pgLista): los del mes de mayor a menor importe. Al buscar, se busca en todos los meses (nombre, comercio o
@@ -492,14 +505,15 @@
       mas.firstChild.addEventListener("click",function(){ gTodos=llave; renderGList(gMonthData(gMonth)); }); }
   }
   function pgLista(m,busca){
-    gMonth=m||gMonth; gFilter=null; if(state.tab!=="gastos") showTab("gastos"); else{ renderGastos(); foldAll(); }
-    openPg({k:"lista",t:"Gastos",cards:["gListBox"],fin:function(){ verLista=false; gFilter=null; gTodos=gQ=$("gQ").value=""; gAmt=0; $("gAmt").querySelectorAll("button").forEach(function(x){ x.setAttribute("aria-pressed","false"); }); $("gList").textContent=""; }});
+    var antes=gMonth, mov=state.tab==="ingresos"; gMonth=m||gMonth; gFilter=null; if(mov) pgCierra(); else if(state.tab!=="gastos") showTab("gastos"); else{ renderGastos(); foldAll(); }
+    openPg({k:"lista",t:"Gastos",cards:["gListBox"],fin:function(){ if(mov) gMonth=antes; verLista=false; gFilter=null; gTodos=gQ=$("gQ").value=""; gAmt=0; $("gAmt").querySelectorAll("button").forEach(function(x){ x.setAttribute("aria-pressed","false"); }); $("gList").textContent=""; }});
     verLista=true; renderGList(gMonthData(gMonth));
     if(busca) $("gQ").focus();
   }
   $("gBusca").addEventListener("click",function(){ pgLista(gMonth,true); });
-  $("gLPrev").addEventListener("click",function(){ gMonth=addMonths(gMonth,-1); renderGastos(); pg.scrollTop=0; });
-  $("gLNext").addEventListener("click",function(){ if(gMonth<ym()){ gMonth=addMonths(gMonth,1); renderGastos(); pg.scrollTop=0; } });
+  function listaPon(){ if(state.tab==="gastos") renderGastos(); else renderGList(gMonthData(gMonth)); }   // también se abre desde Movimientos
+  $("gLPrev").addEventListener("click",function(){ gMonth=addMonths(gMonth,-1); listaPon(); pg.scrollTop=0; });
+  $("gLNext").addEventListener("click",function(){ if(gMonth<ym()){ gMonth=addMonths(gMonth,1); listaPon(); pg.scrollTop=0; } });
   var gSortPaint=sortChips($("gSort"),state.gSort,function(m){ state.gSort=m; save(); renderGList(gMonthData(gMonth)); });
   var gQT=0;
   $("gQ").addEventListener("input",function(){ var v=this.value; clearTimeout(gQT); gQT=setTimeout(function(){ gQ=v; renderGList(gMonthData(gMonth)); },120); });
@@ -509,10 +523,10 @@
   // tiendas donde se compra de todo: un gasto puede ir a una categoría y el siguiente a otra, así que «siempre» empieza desmarcado
   var MULTI=/^(amazon|amzn|aliexpress|temu|shein|ebay|paypal|wallapop|vinted|miravia|el corte|corte ingles|fnac|mediamarkt|media markt|leroy merlin|ikea|bazar)/;
   function openGasto(g,viewAt){
-    var c=gCat(g), k=gKey(g.desc), person=k.charAt(0)==="@", sel=c==="excl"||c==="sin"?null:c, man=gManual(g), noti=g.t==="NOTIF", canAmt=g.k==="out", gc=g.ccy==="USD"?"USD":"EUR",
+    var c=gCat(g), k=gKey(g.desc), person=k.charAt(0)==="@", sel=c==="excl"||c==="sin"?null:c, man=gManual(g), noti=g.t==="NOTIF", canAmt=g.k==="out", rc=recOf(g.rec), gc=g.ccy==="USD"?"USD":"EUR",
         sameL=state.gastos.filter(function(x){return x!==g&&gKey(x.desc)===k&&x.k!=="in"}), same=sameL.length, autoEx=c==="excl"&&g.k==="excl",
         fijo=gFixed(g.d.slice(0,7)).some(function(x){ return x.k===k; }), mixed=MULTI.test(k)||sameL.some(function(x){ return gCat(x)!==c; }), allOn=!man&&!mixed;
-    var hero='<div class="gh"><b class="gh-v">'+esc((gVal(g)<0?"+":"")+money(Math.abs(gVal(g)),2))+'</b><span class="gh-s">'+esc(dayLong(g.d))+(c==="sin"?", sin categoría":c==="excl"?", no cuenta como gasto":"")+(noti?", apuntado solo":man?", apuntado a mano":"")+'</span></div>';
+    var hero='<div class="gh"><b class="gh-v">'+esc((gVal(g)<0?"+":"")+money(Math.abs(gVal(g)),2))+'</b><span class="gh-s">'+esc(dayLong(g.d))+(c==="sin"?", sin categoría":c==="excl"?", no cuenta como gasto":"")+(noti||g.t==="REC"?", apuntado solo":man?", apuntado a mano":"")+'</span></div>';
     var cats='<div class="fl" id="g-cathost"><span>Categoría</span>'+pickerHTML(sel)+'</div>'+
       (k?'<label class="inline gremember"><input type="checkbox" id="g-all"'+(allOn?' checked':'')+'> <span>Siempre para '+esc(person?"esta persona":gLimpio(g.desc)||"este comercio")+(same?'<small>También en '+(same===1?"su otro gasto":"sus otros "+same+" gastos")+'</small>':'')+'</span></label>':'');
     var note='<label class="fl">Descripción<div class="field"><textarea id="g-note" rows="2" maxlength="200" placeholder="Qué es: tóner, filtro de aceite…"></textarea></div></label>';
@@ -526,7 +540,7 @@
     var body=hero+cats+note+'<div class="fl"><span>Tickets</span><div class="tks" id="g-tks"></div></div>'+day+amt+name+
       (autoEx?'<p class="muted">Parece un cambio de divisa o un traspaso a una hucha. Si es un gasto, elige su categoría.</p>':
         '<button type="button" class="tlink" id="g-excl">'+(c==="excl"?"Volver a contarlo como gasto":"No es un gasto")+'</button>')+
-      (canAmt&&k&&!fijo?'<button type="button" class="tlink" id="g-fix">Se cobra todos los meses</button>':'')+
+      (rc?'<button type="button" class="tlink" id="g-rec">Se repite: '+esc(low1(recCada(rc)))+'</button>':canAmt&&k&&!fijo?'<button type="button" class="tlink" id="g-fix">Se cobra todos los meses</button>':'')+
       '<button type="button" class="tlink" id="g-inv">Es una inversión o ahorro</button>'+
       '<div class="fl" id="g-invbox" hidden><span>¿A dónde va?</span><div class="gpick" role="radiogroup" aria-label="A dónde va">'+FCLS.map(function(x){ return '<button type="button" role="radio" data-fc="'+x.k+'" aria-checked="false">'+fChip(x.k,"sm")+'<span>'+esc(x.name)+'</span></button>'; }).join("")+'</div></div>';
     var f=openSheet({head:'<h2 id="sheetTitle"></h2>',body:body,
@@ -576,7 +590,8 @@
     f.querySelectorAll("#g-invbox [data-fc]").forEach(function(b){ b.addEventListener("click",function(){ var to=b.dataset.fc, all=f.querySelector("#g-all");
       if(all&&all.checked&&k){ state.gInvR[k]=to; state.gastos.forEach(function(x){ if(gKey(x.desc)===k) delete x.inv; }); } else g.inv=to;
       save(); sheet.close(); render(); }); });
-    var fi=f.querySelector("#g-fix"); if(fi) fi.addEventListener("click",function(){ ponFijo(k,g.my!=null?g.my:g.amt,gDesc(g)); });
+    var fi=f.querySelector("#g-fix"); if(fi) fi.addEventListener("click",function(){ if(man) openRec(null,{n:gDesc(g),v:aEur(conv(g.amt,g.ccy==="USD"?"USD":"EUR")),d:g.d,cat:c,g:g}); else ponFijo(k,g.my!=null?g.my:g.amt,gDesc(g)); });
+    var rb=f.querySelector("#g-rec"); if(rb) rb.addEventListener("click",function(){ openRec(rc); });
     var ex=f.querySelector("#g-excl");
     if(ex) ex.addEventListener("click",function(){
       if(c==="excl"){ if(state.gRules[k]&&state.gRules[k].c==="excl") delete state.gRules[k]; delete g.cat; save(); sheet.close(); render(); return; }

@@ -65,13 +65,17 @@
     if(r.kind==="ask"){ state.inbox.push({id:id,at:at,title:title,text:text.slice(0,240)}); return "duda"; }
     var k=r.kind==="ref"?"ref":"out", amt=k==="ref"?-r.amt:r.amt, d=dayKey(at);
     // si el extracto ya importado cubre ese día y ese movimiento está, el aviso sobra
-    if(state.gImp&&d<=state.gImp.to&&state.gastos.some(function(g){ return g.t!=="NOTIF"&&g.t!=="MANUAL"&&g.ccy===r.ccy&&Math.abs(g.amt-amt)<0.005&&dayDiff(g.d0||g.d,d)<=1; })) return null;
+    if(state.gImp&&d<=state.gImp.to&&state.gastos.some(function(g){ return g.t!=="NOTIF"&&!gManual(g)&&g.ccy===r.ccy&&Math.abs(g.amt-amt)<0.005&&dayDiff(g.d0||g.d,d)<=1; })) return null;
     var g={id:id,d:d,desc:r.desc,amt:amt,ccy:r.ccy,t:"NOTIF",k:k,at:at,raw:raw};
     if(r.inv) g.inv=r.inv;
     if(state.gNext[gKey(g.desc)]&&lateDay(g.d)){ g.d0=g.d; g.d=nextFirst(g.d); g.dr=1; }
+    var par=k==="out"&&!g.inv?recPar(g,{}):null; if(par){ recUne(par,g); state.gastos=state.gastos.filter(function(x){ return x!==par; }); }   // era uno de los que se apuntan solos
     state.gastos.push(g); return "gasto";
   }
   // parejas [aviso, movimiento del extracto]: mismo importe y moneda, a 3 días como mucho (mejor el mismo comercio)
+  function recPar(g,used){   // el recurrente ya apuntado que es este movimiento: el mismo comercio a 12 días como mucho, o el mismo importe a 4
+    var best=null, bs=99; state.gastos.forEach(function(c){ if(c.t!=="REC"||used[c.id]||c===g) return; var r=recOf(c.rec)||{id:c.rec,n:c.desc,v:c.amt}; if(!recEs(r,g,c.d)) return;
+      var s=dayDiff(g.d,c.d)+(Math.abs(c.amt-g.amt)<.005?0:5); if(s<bs){ bs=s; best=c; } }); return best; }
   function matchAvisos(nuevos){
     var caps=state.gastos.filter(function(g){ return g.t==="NOTIF"; }), used={}, out=[];
     nuevos.forEach(function(g){ if(g.k!=="out"&&g.k!=="ref") return;
@@ -79,12 +83,15 @@
       caps.forEach(function(c){ if(used[c.id]||c.ccy!==g.ccy||Math.abs(c.amt-g.amt)>=0.005) return;
         var dd=dayDiff(g.d,c.at?dayKey(c.at):c.d0||c.d); if(dd>3) return;
         var s=dd-(gKey(c.desc)===gKey(g.desc)?0.5:0); if(s<bs){ bs=s; best=c; } });
+      if(!best&&g.k==="out") best=recPar(g,used);
       if(best){ used[best.id]=1; out.push([best,g]); } });
     return out;
   }
   function mergeAvisos(nuevos){
     var pairs=matchAvisos(nuevos), gone={};
     pairs.forEach(function(p){ var c=p[0], g=p[1]; gone[c.id]=1;
+      if(c.t==="REC"){ recUne(c,g); return; }
+      if(c.rec) g.rec=c.rec;
       ["n","nt","cat","my","inv","tk"].forEach(function(f){ if(c[f]!=null) g[f]=c[f]; });
       if(c.d0&&!c.dr&&c.d!==g.d){ g.d0=g.d0||g.d; g.d=c.d; delete g.dr; } });
     if(pairs.length) state.gastos=state.gastos.filter(function(g){ return !gone[g.id]; });

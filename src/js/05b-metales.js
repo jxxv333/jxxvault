@@ -81,10 +81,49 @@
     if(p.t==="coin"){ var c=MET_COINS[p.k].filter(function(x){ return x.m===p.m; })[0], sz=c&&c.s.filter(function(x){ return x.z===p.z; })[0]; if(sz&&sz.b) z=sz.b; }
     s.className="logo met"+(p.t==="bar"?" bar":""); s.style.setProperty("--c","var("+ASSET[p.k].c+")"); s.textContent=z||ASSET[p.k].sym; if(z.length>4) s.classList.add("sm"); return s; }
 
-  /* la tarjeta de cada metal se abre en Cartera: gráfico, cifras, tu lista y añadir */
-  function toggleMet(k){
-    var open=!metOpen[k]; metOpen[k]=open; $("f-"+k).hidden=!open; $("a-"+k).querySelector(".row").setAttribute("aria-expanded",String(open));
-    if(open){ $("f-"+k).dataset.v=""; renderMet(k,book()); }
+  /* Oro y Plata se abren en su página: el estuche con cada pieza en su hueco y, debajo, el gráfico, las cifras y la lista */
+  function pgMet(k){
+    metOpen[k]=true; $("f-"+k).dataset.v="";
+    openPg({k:"met",t:ASSET[k].name,cards:["f-"+k],add:{l:"Añadir moneda o lingote",f:function(){ openMet(k); }},draw:function(box,primera){ drawMet(k,box,primera); },fin:function(){ metOpen[k]=false; $("f-"+k).hidden=true; }});
+  }
+  function drawMet(k,box,primera){
+    var b=book(), e=$("metE"), l=metOf(k), it=b.items.filter(function(x){ return x.key===k; })[0]||{}, c={coin:0,bar:0}, n=[];
+    if(!e){ e=document.createElement("div"); e.id="metE"; e.innerHTML='<div class="pg-fig"><p class="hl"></p><div class="big"></div><p class="chg"></p></div><div class="est"></div>'; e.querySelector(".hl").textContent="En "+ASSET[k].name.toLowerCase(); box.prepend(e); }
+    bigMoney(e.querySelector(".big"),it.val==null?(l.length?null:0):it.val);
+    l.forEach(function(p){ if(c[p.t]!=null) c[p.t]+=p.u; }); if(c.coin) n.push(pl(c.coin,"moneda","monedas")); if(c.bar) n.push(pl(c.bar,"lingote","lingotes"));
+    e.querySelector(".chg").textContent=[state.priv?"":n.join(" y "),it.val>0&&b.tot>0?peso(it.val/b.tot*100)+" de lo que tienes":""].filter(Boolean).join(" · ");
+    estuche(k,e.querySelector(".est"),l,primera); renderMet(k,b);
+  }
+  // cuánto abulta cada pieza al lado de las otras: una onza, 1; un décimo, la mitad
+  function metTam(p){ return p.t==="g"?.8:Math.max(.5,Math.min(1.12,Math.pow(p.g/OZ,.27)))*(p.t==="bar"?1.12:1); }
+  /* El estuche: un hueco por pieza (con más de 12, uno por modelo y cuántas hay) y el primero libre, para añadir. Con los importes ocultos, cerrado */
+  function estuche(k,box,l,primera){
+    var s=[k,state.priv,box.clientWidth].concat(state.priv?[]:l.map(function(p){ return p.id+pzClave(p)+p.u; })).join("/"); if(box.dataset.s===s) return; box.dataset.s=s; box.textContent=""; box.classList.toggle("cerrado",state.priv); box.classList.toggle("cae",!!primera&&!state.priv&&!still());
+    if(state.priv){ box.innerHTML='<button type="button" aria-label="Mostrar importes"><img src="img/estuche-cerrado.webp" alt="" width="760" height="531"></button>'; box.firstChild.addEventListener("click",function(){ $("privBtn").click(); }); return; }
+    var H=[], tot=l.reduce(function(a,p){ return a+(p.t==="g"?1:Math.max(1,Math.round(p.u))); },0), or={coin:0,bar:1,g:2};
+    l.slice().sort(function(x,y){ return or[x.t]-or[y.t]||y.g-x.g||(x.m<y.m?-1:x.m>y.m?1:0); }).forEach(function(p){ var n=p.t==="g"?1:Math.max(1,Math.round(p.u)); if(tot>12) H.push({p:p,n:n}); else while(n--) H.push({p:p,n:1}); });
+    var N=H.length+1, col=N<=4?2:N<=9?3:4, max=H.reduce(function(a,h){ return Math.max(a,metTam(h.p)); },0)||1, W=Math.min(box.clientWidth||328,400)-40, lado=Math.floor((W-(col-1)*8)/col); if(!H.length) col=3, lado=Math.floor((W-16)/3);
+    box.style.setProperty("--col",col); box.style.setProperty("--l",lado+"px");
+    for(var i=0;i<Math.ceil(N/col)*col;i++) (function(i){ var h=H[i], b=document.createElement(i<N?"button":"i"), y=document.createElement("span"); y.className="hoyo"; b.appendChild(y); b.className="hu"; b.style.setProperty("--i",i);
+      if(h){ var p=h.p, t=pzEs(p), d=Math.round(lado*Math.min(1,metTam(p)/max)), o={rz:t==="coin"?[-.05,.03,.09,-.02,.05,-.08][i%6]:0,luz:[((i%col)/(col-1||1)-.5)*.3,(.5-Math.floor(i/col)/Math.max(1,Math.ceil(N/col)-1))*.16]};
+        y.classList.add(t); y.style.width=Math.round(d*(t==="bar"?.62:1))+"px"; y.style.height=d+"px"; b.setAttribute("aria-label",(h.n>1?num(h.n,0)+" × ":"")+metName(p));
+        for(var j=Math.min(3,h.n);j--;){ var z=pieza(p,d,o); if(j) z.style.marginTop=-j*3+"px"; if(j) z.classList.add("atras"); y.appendChild(z); }
+        if(h.n>1){ var q=document.createElement("small"); q.textContent="×"+num(h.n,0); b.appendChild(q); }
+        b.addEventListener("click",function(){ openPieza(k,p); }); }
+      else { y.classList.add("coin"); y.style.width=y.style.height=Math.round(lado*(H.length?Math.min(1,.94/max):1))+"px"; if(i===H.length){ b.setAttribute("aria-label","Añadir moneda o lingote"); y.innerHTML='<svg aria-hidden="true"><use href="#i-plus"/></svg>'; b.addEventListener("click",function(){ openMet(k); }); } }
+      if(b.tagName==="BUTTON") b.type="button"; box.appendChild(b); })(i);
+  }
+  // la ficha de una pieza: la moneda en grande, que se gira con el dedo, y lo suyo
+  function openPieza(k,p){
+    if(p.t==="g"){ openMet(k,p); return; }
+    var u=metPrice(k), v=u==null?null:u*p.g*p.u, c=p.c>0?conv(p.c,p.cur):null, g=v!=null&&c!=null?v-c:null, tres=!!g3();
+    var f=openSheet({head:(tres?'<button type="button" class="gira" aria-label="Girar para ver el otro lado"><canvas></canvas></button>':'')+'<h2 id="sheetTitle"></h2>',
+      body:'<div class="gh"><b class="gh-v">'+(v==null?"—":esc(money(v,2)))+'</b><span class="gh-s">'+(g!=null?gainSpan(g,c>0?g/c*100:null)+" desde que "+(p.u>1?"las":p.t==="bar"?"lo":"la")+" compraste":"a precio spot")+'</span></div><div class="rstats">'+
+        (p.u>1?statRow("Tienes",qty(p.u,0),v==null?"":money(v/p.u,2)+" cada un"+(p.t==="bar"?"o":"a")):"")+statRow((k==="gold"?"Oro fino":"Plata fina"),qty(p.g*p.u,2)+" g",qty(p.g*p.u/OZ,2)+" oz")+
+        (c!=null?statRow("Pagaste",money(c,2)):"")+(p.d?statRow("Día de compra",dLabel(p.d,true)):"")+(p.nt?statRow("Nota",p.nt):"")+'</div>',
+      pie:'<button type="button" class="btn primary" data-cam>Cambiar</button>'});
+    f.classList.add("fpz"); f.querySelector("#sheetTitle").textContent=metN(p); if(tres) giro(f.querySelector(".gira"),p);
+    f.querySelector("[data-cam]").addEventListener("click",function(){ openMet(k,p); });
   }
   function metChart(k){ mountChart($("f-"+k).querySelector(".bchart"),function(r){ return coinSeries(k,r); },{key:k,color:ASSET[k].c,title:"Evolución del precio de "+ASSET[k].name,fmt:function(v){ return money(v,2)+"/g"; }});
   }
@@ -94,17 +133,17 @@
     box.querySelector(".stats").innerHTML=statCell("Onza a precio spot",u==null?"—":esc(money(u*OZ,2)))+statCell("Gramo",u==null?"—":esc(money(u,2)))+
       (g>0?statCell(a.name+" fin"+(k==="gold"?"o":"a"),esc(qty(g,2))+" g <small>("+esc(qty(g/OZ,2))+" oz)</small>")+statCell("Ganancia",it.gain!=null?gainSpan(it.gain,it.gp,true):"—"):"");
     var ul=box.querySelector(".subs"); ul.textContent="";
-    if(!l.length){ var e0=document.createElement("li"); e0.className="empty"; e0.textContent="Añade tus monedas y lingotes y aquí verás qué tienes."; ul.appendChild(e0); }
+    if(!l.length){ var e0=document.createElement("li"); e0.className="empty"; e0.textContent="Añade tus monedas y lingotes: irán al estuche."; ul.appendChild(e0); }
     l.slice().sort(function(x,y){ return (x.t==="g")-(y.t==="g")||y.g*y.u-x.g*x.u; }).forEach(function(p){
       var li=document.createElement("li"), v=u==null?null:u*p.g*p.u, c=p.c>0?conv(p.c,p.cur):null, gp=v!=null&&c>0?(v/c-1)*100:null;
       li.innerHTML='<button type="button" class="srow"><span class="lg"></span><span class="info"><span class="name"></span><span class="sub"><span></span></span></span><span class="val"><span class="v"></span><span class="pill flat"></span></span></button>';
-      li.querySelector(".lg").replaceWith(metBadge(p));
+      li.querySelector(".lg").replaceWith(pieza(p,36));
       li.querySelector(".name").textContent=metName(p);
       li.querySelector(".sub span").textContent=metAmt(p)+(p.d?", "+dShort(p.d)+(p.d.slice(0,4)===ym().slice(0,4)?"":" "+p.d.slice(0,4)):"");
       if(p.nt){ var nt=document.createElement("span"); nt.textContent=p.nt; li.querySelector(".sub").appendChild(nt); }
       li.querySelector(".v").textContent=v==null?"—":money(v,2);
       var pill=li.querySelector(".pill"); if(gp==null) pill.hidden=true; else { pill.className=pillCls(gp); pill.textContent=pct(gp,1); }
-      li.querySelector(".srow").addEventListener("click",function(){ openMet(k,p); });
+      li.querySelector(".srow").addEventListener("click",function(){ openPieza(k,p); });
       ul.appendChild(li);
     });
     var ft=box.querySelector(".pfoot"), sp=metSpot(k), c0=market&&market.by[a.id], n=[]; ft.textContent="";
@@ -121,7 +160,7 @@
     if(pc&&pc.t==="bar"){ var bi=MET_BARS[k].findIndex(function(s){ return Math.abs(s.g-pc.g)<1e-6; }); sel.bar=bi<0?"otro":bi; }
     function coinOf(m){ return coins.filter(function(c){ return c.m===m; })[0]||null; }
     var body=(isNew?'':'<div hidden>')+'<div class="seg mtp" data-k="'+tp+'" role="group" aria-label="Qué es">'+[["coin","Moneda"],["bar","Lingote"],["g","Gramos"]].map(function(x){ return '<button type="button" data-v="'+x[0]+'" aria-pressed="'+(x[0]===tp)+'">'+x[1]+'</button>'; }).join("")+'</div>'+(isNew?'':'</div>')+(tp==="g"&&!isNew?'<button type="button" class="tlink" id="m-det">Detallar en monedas o lingotes</button>':'')+
-      '<div class="fl" data-p="coin"><span>Moneda</span><div class="chips" id="m-coins" role="group" aria-label="Moneda"></div></div>'+
+      '<div class="fl" data-p="coin"><span>Moneda</span><div class="mons" id="m-coins" role="group" aria-label="Moneda"></div></div>'+
       '<div class="fl" id="m-szw"><span>Tamaño</span><div class="chips" id="m-sizes" role="group" aria-label="Tamaño"></div></div>'+
       '<div class="fl" id="m-nw"><label for="m-n">Nombre</label><div class="field"><input type="text" id="m-n" maxlength="40" autocomplete="off" placeholder="Ej. Lince ibérico"></div></div>'+
       '<div class="fl" id="m-gw"><label for="m-g"></label><div class="inline"><div class="field"><input id="m-g" inputmode="decimal" autocomplete="off" placeholder="31,1"></div><div class="seg" data-k="g" id="m-gu" role="group" aria-label="Unidad"><button type="button" data-v="g" aria-pressed="true">g</button><button type="button" data-v="oz" aria-pressed="false">oz</button></div></div></div>'+
@@ -158,7 +197,7 @@
         }
         // lo que se preguntó al apuntarla (hasta la versión 37) sobra ahora que la pieza lleva su día
         if(pc&&o.d&&o.c>0&&!pc.d) state.flows=state.flows.filter(function(x){ return !(x.src==="cartera"&&x.c===k&&(x.n===metN(pc)||x.n===metN(o))); });
-        metSync(); save(); if(isNew&&!metOpen[k]) toggleMet(k);
+        metSync(); save(); 
         if(isNew){ toast((o.t==="g"?"Añadido":o.n+(o.u>1?" × "+o.u:""))+(o.c>0&&o.d?": cuenta en "+(o.d.slice(0,4)===ym().slice(0,4)?MONTHS[+o.d.slice(5,7)-1]:ymLabel(o.d.slice(0,7))):", en Cartera")); return; }
         if(dq<-0.02) vendida(o,-dq/(pc.g*pc.u),Math.abs(dq));
       },
@@ -207,16 +246,18 @@
     function prev0(){
       var r=read(), pr=q("#m-prev"), u=metPrice(k); pr.textContent=""; if(r.err||tp==="g"){ pr.hidden=true; if(q("#m-lw")) q("#m-lw").hidden=true; return; }
       pr.hidden=false; var b=document.createElement("b"), s=document.createElement("span"), g=r.p.g*r.p.u;
-      b.textContent=u==null?num(g,2)+" g":new Intl.NumberFormat("es-ES",{style:"currency",currency:state.cur}).format(g*u); s.textContent=(u==null?"":"a precio spot, "+num(g,2)+" g de "+fino); pr.appendChild(b); pr.appendChild(s);
+      b.textContent=u==null?num(g,2)+" g":new Intl.NumberFormat("es-ES",{style:"currency",currency:state.cur}).format(g*u); s.textContent=(u==null?"":"a precio spot, "+num(g,2)+" g de "+fino); var nt=q("#m-nt").value; pr.appendChild(pieza(nt?Object.assign({},r.p,{nt:nt}):r.p,64)); pr.appendChild(b); pr.appendChild(s);   // tal como quedará: con su tamaño y su año
       if(q("#m-lw")){ q("#m-lw").hidden=false; if(!lt) q("#m-l").checked=g<=loose.u*1.005; }
     }
     function paint(){
       f.querySelector('[data-p="coin"]').hidden=tp!=="coin"; q("#m-qw").hidden=tp!=="g"; q("#m-uw").hidden=tp==="g";
       if(q("#m-lw")) q("#m-lw").hidden=tp==="g";
       var bx=q("#m-coins"), sz=q("#m-sizes"), c=coinOf(sel.coin), own=tp==="coin"&&sel.coin==="otra", ownB=tp==="bar"&&sel.bar==="otro"; bx.textContent=""; sz.textContent="";
-      coins.forEach(function(x){ if(x.x&&!more) return; bx.appendChild(chip(x.n,sel.coin===x.m,function(){ sel.coin=x.m; sel.cz=x.s.length===1?0:null; paint(); })); });
-      if(!more) bx.appendChild(chip("Más…",false,function(){ more=true; paint(); }));
-      bx.appendChild(chip("Otra",own,function(){ sel.coin="otra"; paint(); q("#m-n").focus(); }));
+      // cada moneda, con su dibujo
+      function mon(t,on,fn,x){ var b=chip(t,on,fn), i=x?pieza({k:k,t:"coin",m:x.m,n:x.n,z:(x.s.filter(function(s){ return s.z==="1 oz"; })[0]||x.s[0]).z,g:OZ},56):document.createElement("i"); if(!x) i.dataset.t=t==="Otra"?"?":"+"; b.prepend(i); bx.appendChild(b); }
+      if(tp==="coin") coins.forEach(function(x){ if(x.x&&!more) return; mon(x.n,sel.coin===x.m,function(){ sel.coin=x.m; sel.cz=Math.max(0,x.s.map(function(s){ return s.z; }).indexOf("1 oz")); paint(); },x); });
+      if(!more) mon("Más…",false,function(){ more=true; paint(); });
+      mon("Otra",own,function(){ sel.coin="otra"; paint(); q("#m-n").focus(); });
       if(tp==="coin"&&c) c.s.forEach(function(s,i){ sz.appendChild(chip(s.z,sel.cz===i,function(){ sel.cz=i; paint(); })); });
       if(tp==="bar"){ MET_BARS[k].forEach(function(s,i){ sz.appendChild(chip(s.z,sel.bar===i,function(){ sel.bar=i; paint(); })); }); sz.appendChild(chip("Otro peso",ownB,function(){ sel.bar="otro"; paint(); q("#m-g").focus(); })); }
       q("#m-szw").hidden=!(tp==="bar"||tp==="coin"&&c); q("#m-nw").hidden=!own; q("#m-gw").hidden=!(own||ownB);
@@ -235,7 +276,7 @@
     if(q("#m-det")) q("#m-det").addEventListener("click",function(){ openMet(k); });
     var qm=qtyMoney(q("#m-q"),"g",function(){ return metPrice(k); },2);
     q(".mtp").addEventListener("change",function(){ tp=this.dataset.k; paint(); });
-    q("#m-gu").addEventListener("change",prev); ["#m-u","#m-g","#m-n"].forEach(function(s){ q(s).addEventListener("input",prev); });
+    q("#m-gu").addEventListener("change",prev); ["#m-u","#m-g","#m-n","#m-nt"].forEach(function(s){ q(s).addEventListener("input",prev); });
     q(".step").addEventListener("click",function(ev){ var b=ev.target.closest("[data-d]"); if(!b) return; var i=q("#m-u"), n=parseNum(i.value); i.value=String(Math.max(1,(n>0&&isFinite(n)?Math.round(n):0)+Number(b.dataset.d))); prev(); });
     paint();
   }

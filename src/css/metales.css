@@ -1,0 +1,45 @@
+/* oro y plata: el estuche, la pieza que gira y elegir la moneda por su dibujo */
+.pz{display:block;opacity:0;transition:opacity .18s} .pz.ya{opacity:1}
+.srow>.pz,.srow>.logo.met{margin:0;justify-self:center}
+.pg .panel{margin:0;padding:22px 0 0;background:none;border:0}
+.pg .panel .subs{border-top:1px solid var(--line)}
+#metE .pg-fig{padding-bottom:16px}
+
+/* el estuche (img/estuche.webp: las esquinas no se estiran) con sus huecos en el terciopelo */
+.est{position:relative;background:#0D434D;border-radius:26px;width:100%;max-width:400px;margin:0 auto;padding:22px 20px 21px;display:grid;grid-template-columns:repeat(var(--col),var(--l));gap:8px;justify-content:center;filter:drop-shadow(0 12px 16px rgba(40,34,20,.26))}
+.est::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border:54px solid transparent;border-image:url(img/estuche.webp) 150 fill stretch;pointer-events:none}
+.est.cerrado{display:block;padding:0;background:none}.est.cerrado::before{display:none}
+.est.cerrado button{display:block;width:100%;border:0;background:none;padding:0;cursor:pointer;border-radius:22px}
+.est.cerrado img{display:block;width:100%;height:auto}
+.hu{position:relative;width:var(--l);height:var(--l);display:flex;align-items:center;justify-content:center;border:0;background:none;padding:0;-webkit-tap-highlight-color:transparent}
+button.hu{cursor:pointer}
+.hoyo{position:relative;display:flex;align-items:center;justify-content:center;flex:none;background:#04262C;color:#E9C46A;
+  box-shadow:inset 0 5px 8px rgba(0,0,0,.62),inset 0 -2px 3px rgba(130,196,200,.16),0 1px 0 rgba(140,205,208,.20),0 -1px 0 rgba(0,0,0,.25)}
+.hoyo.coin{border-radius:50%} .hoyo.bar{border-radius:9px}
+.hoyo svg{width:24px;height:24px;opacity:.85}
+.hoyo .pz{position:absolute;top:0;left:50%;transform:translateX(-50%);filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+.hoyo .atras{filter:drop-shadow(0 2px 1px rgba(0,0,0,.55)) brightness(.82)}
+button.hu .hoyo{transition:transform .14s} button.hu:active .hoyo{transform:scale(.95)}
+.hu:focus-visible{outline:none} .hu:focus-visible .hoyo{outline:2px solid #E9C46A;outline-offset:3px}
+.hu small{position:absolute;right:1px;bottom:3px;min-width:26px;padding:3px 7px;border-radius:12px;background:#F2ECDF;color:#1C1B18;font-size:var(--fs-sm);font-weight:700;line-height:1.3;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.45)}
+.est.cae .pz.ya{animation:pzcae .42s cubic-bezier(.3,.9,.35,1.12) backwards;animation-delay:calc(var(--i)*45ms + 160ms)}
+@keyframes pzcae{from{opacity:0;transform:translateX(-50%) translateY(-22px) scale(1.16)}}
+
+/* la ficha: la pieza en grande sobre terciopelo */
+.gira{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:min(74vw,290px);flex:none;border:0;border-radius:18px;padding:0;cursor:grab;touch-action:pan-y;overflow:hidden;-webkit-user-select:none;user-select:none;
+  background:radial-gradient(ellipse 50% 7% at 50% 93%,rgba(0,0,0,.5),rgba(0,0,0,0)),radial-gradient(circle at 38% 26%,#15626C,#0A3F48 52%,#062B32)}
+.gira:active{cursor:grabbing}
+.gira canvas{width:min(68vw,264px);height:min(68vw,264px);display:block;pointer-events:none}
+.fpz .gh-v{font-size:34px}
+.fpz .actions .btn.primary{order:2}
+.fpz .rst b{overflow-wrap:anywhere}
+
+/* elegir la moneda por su dibujo */
+.mons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 4px;margin:0 -6px}
+.mons button{border:0;background:none;border-radius:14px;padding:7px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:var(--fs-sm);font-weight:500;line-height:1.2;color:var(--ink);cursor:pointer;min-width:0;text-align:center;overflow-wrap:anywhere}
+.mons button[aria-pressed="true"]{background:var(--acc-s);color:var(--acc);font-weight:650;box-shadow:inset 0 0 0 1.5px var(--acc)}
+.mons i{font-style:normal;width:52px;height:52px;margin:2px;border-radius:50%;display:grid;place-items:center;border:1.5px dashed color-mix(in srgb,var(--muted) 60%,transparent);color:var(--muted);font-size:var(--fs-h);font-weight:500}
+.mons i::before{content:attr(data-t)}
+.mprev>.pz{align-self:center;margin:-2px 2px -2px -4px}
+.mprev{flex-wrap:nowrap;align-items:center} .mprev b{white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.est.cae .pz.ya{animation:none}.pz,.hoyo{transition:none!important}}

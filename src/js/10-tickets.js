@@ -137,8 +137,9 @@
       '<div class="mbar" role="img" aria-label="Gastado '+esc(money(sp,0))+', invertido y ahorrado '+esc(money(inv,0))+'"><i class="sp" style="width:'+(sp/base*100).toFixed(1)+'%"></i><i class="iv" style="width:'+(inv/base*100).toFixed(1)+'%"></i></div>';
     h+='<div class="mrows">'+row("sp","Gastado","gMain",sp)+row("iv","Invertido","iSec",inv)+(inc>0?row("fr","Libre","ingresos",free,free<0):S.out>0?row("fr","Sacado de inversión","iSec",S.out):"")+'</div>';
     if(inc>0&&free<-0.5) h+='<p class="muted">Has usado '+esc(money(-free,0))+' más de lo que ha entrado: ha salido de tus ahorros.</p>';
-    if(!(inc>0)) h+='<p class="muted">Apunta lo que ha entrado en '+MONTHS[+m.slice(5)-1]+' para ver qué parte gastas e inviertes.</p><div class="cfoot"><button type="button" class="btn" id="mInc"><svg aria-hidden="true"><use href="#i-plus"/></svg>Ingreso</button></div>';
-    el.innerHTML=h; el.hidden=!(inc>0||sp||inv||S.out)&&m===ym()&&DIA&&!!state.gastos.length;   // el mes que empieza, sin nada todavía: no se enseñan ceros
+    var ar=inc>0?[]:aRepetir(addMonths(m,-1)); if(!(inc>0)) h+='<p class="muted">Apunta lo que ha entrado en '+MONTHS[+m.slice(5)-1]+' para ver qué parte gastas e inviertes.</p><div class="cfoot">'+(ar.length?'<button type="button" class="btn primary" id="mRep">Repetir lo de '+MONTHS[+addMonths(m,-1).slice(5)-1]+'</button>':'')+'<button type="button" class="btn" id="mInc"><svg aria-hidden="true"><use href="#i-plus"/></svg>Ingreso</button></div>';
+    el.innerHTML=h; el.hidden=!(inc>0||sp||inv||S.out||ar.length)&&m===ym()&&DIA&&!!state.gastos.length;   // el mes que empieza, sin nada todavía: no se enseñan ceros
+    if($("mRep")) $("mRep").addEventListener("click",function(){ repiteIngresos(m); });
     if($("mInc")) $("mInc").addEventListener("click",function(){ incMonth=m; openApuntar("inc"); });
     el.querySelectorAll("[data-go]").forEach(function(b){ b.addEventListener("click",function(){
       if(b.dataset.go==="ingresos"){ incMonth=m; showTab("ingresos"); return; }
@@ -208,14 +209,14 @@
       var antes=a.slice(i), plano=antes.every(function(x){ return casi(x,antes[0]); }), v=plano?a[0]:a.slice().sort(function(x,z){return x-z})[Math.floor(a.length/2)];
       out.push({k:k,g:o.g,n:gDesc(o.g),c:o.c,v:v,last:tot[m]>0,day:day,paid:paid,sub:o.c==="subs"||(sus&&o.c!=="hogar"),
         antes:plano&&antes.length&&(i>1||antes.length>1)&&a[0]>antes[0]?antes[0]:0}); });
-    return out.sort(function(a,z){return z.v-a.v});
+    return conRec(out,m);
   }
   function ponFijo(k,v,n){ var o=state.gFixR[k]; function vuelve(){ if(o==null) delete state.gFixR[k]; else state.gFixR[k]=o; save(); render(); }
     state.gFixR[k]=v; save(); sheet.close(); render(); toast(v==="no"?n+" ya no sale en los fijos":n+" ya sale en los fijos",vuelve); }
   $("gPrev").addEventListener("click",function(){ gMonth=addMonths(gMonth,-1); gFilter=null; renderGastos(); foldAll(); });
   $("gNext").addEventListener("click",function(){ gMonth=addMonths(gMonth,1); gFilter=null; renderGastos(); foldAll(); });
-  $("gClear").addEventListener("click",function(){ gFilter=null; renderGastos(); });
-  $("gExcl").addEventListener("click",function(){ gFilter="excl"; renderGastos(); });
+  $("gClear").addEventListener("click",function(){ gFilter=null; listaPon(); });
+  $("gExcl").addEventListener("click",function(){ gFilter="excl"; listaPon(); });
   $("gPendBtn").addEventListener("click",openWizard);
   $("gEditCats").addEventListener("click",openCatManager);
   $("gBudBtn").addEventListener("click",openBudgets);

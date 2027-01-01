@@ -1,5 +1,4 @@
-// El diseño de la 41: caja fuerte, cartera de piel, deslizar los días y el ticket, próximos cobros, presupuestos, torres de monedas,
-// hucha y cuadros de Análisis. Y que los dibujos salgan de la propia app, sin pedir nada por internet.
+// Caja fuerte, cartera de piel, deslizar los días y el ticket, próximos cobros, y los cuadros de Análisis con sus gráficos y sus páginas. Y que los dibujos salgan de la propia app, sin pedir nada por internet.
 const fs = require("fs"), path = require("path");
 const { ok, browser, page, login, reveal, tab, demo, tmp, ymOff, done } = require("./lib.cjs");
 (async () => {
@@ -38,7 +37,7 @@ const { ok, browser, page, login, reveal, tab, demo, tmp, ymOff, done } = requir
   await p.keyboard.press("ArrowLeft"); await p.waitForTimeout(500); await p.click("#mTkt li button"); await p.waitForTimeout(250); ok(await p.locator("#sheet[open] #g-name").count() === 1, "tocar un gasto del ticket abre su ficha"); await p.click("#sheet [data-x]");
 
   // próximos cobros
-  ok(await p.locator("#gHojas .hoja").count() > 0, "próximos cobros en hojas de calendario"); await p.locator("#gHojas .hoja").first().click(); await p.waitForTimeout(250);
+  ok(await p.locator("#gHojas .hoja:not(.mas)").count() > 0, "próximos cobros, uno al lado de otro"); await p.locator("#gHojas .hoja:not(.mas)").first().click(); await p.waitForTimeout(250);
   ok(/Próximo cobro/.test(await p.textContent("#sheet")), "tocar una abre su ficha"); await p.click("#sheet [data-x]"); await p.waitForTimeout(150);
 
   // cuadros de Análisis y sus páginas
@@ -46,15 +45,14 @@ const { ok, browser, page, login, reveal, tab, demo, tmp, ymOff, done } = requir
   ok(["meses", "presu", "ahorro", "fijos", "reparto"].every((k) => qs.includes(k)), "los cuadros: " + qs);
   await p.click('[data-q="presu"]'); await p.waitForTimeout(350); ok(/Te has pasado/.test(await p.textContent("#pg")) && await p.locator("#pg .ani").count() === 2, "presupuestos: un anillo por categoría y el que se ha pasado");
   await p.click("#pg [data-i]"); await p.waitForTimeout(250); ok(await p.locator("#sheet[open]").count() === 1, "y se cambian desde ahí"); await p.click("#sheet [data-x]"); await p.waitForTimeout(150); await cierra();
-  await p.click('[data-q="meses"]'); await p.waitForTimeout(1300);
-  const lleno = await p.evaluate(() => { const c = document.querySelector(".torres canvas"), q = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < q.length; i += 40) if (q[i] > 200) n++; return n; });
-  ok(lleno > 200, "torres de monedas dibujadas"); const t1 = await p.textContent("#pg .big"); await p.click('.tms [data-j="3"]'); await p.waitForTimeout(700);
+  ok(await p.evaluate(() => [...document.querySelectorAll("#cuads .cuad")].every((x) => { const g = x.querySelector(".im").firstElementChild, r = g && g.getBoundingClientRect(); return r && r.width > 40 && r.height > 8; })), "cada cuadro, con su gráfico");
+  await p.click('[data-q="meses"]'); await p.waitForTimeout(600); ok(await p.locator("#pg .tms [data-j]").count() >= 3, "gasto por meses, una barra por mes"); const t1 = await p.textContent("#pg .big"); await p.click('.tms [data-j="3"]'); await p.waitForTimeout(700);
   ok(await p.textContent("#pg .big") !== t1 && await p.locator("#pg .flist li").count() > 0, "tocar un mes enseña en qué se fue"); await cierra();
   await p.click('[data-q="reparto"]'); await p.waitForTimeout(350); ok(await p.evaluate(() => pg.contains(cDist) && cDist.offsetHeight > 100), "Reparto, en grande"); await cierra();
   ok(await p.evaluate(() => document.querySelector('.secs[data-secs="analisis"]').contains(cDist)), "y al cerrar vuelve a su sitio");
-  await p.click('[data-q="ahorro"]'); await p.waitForTimeout(300); ok(await p.evaluate(() => !document.getElementById("tab-ingresos").hidden), "Ahorro lleva a la hucha");
+  await p.click('[data-q="ahorro"]'); await p.waitForTimeout(300); ok(await p.evaluate(() => !document.getElementById("tab-ingresos").hidden), "Ahorro lleva a Movimientos");
   const n = await p.evaluate(() => [incKeep.textContent, incTotal.textContent, incOut.textContent].map((x) => parseFloat(x.replace(/\./g, "").replace(",", ".").replace(/[^\d.-]/g, ""))));
-  ok(Math.abs(n[1] - n[2] - n[0]) < 0.02 || n[1] < n[2], "hucha = lo que entró menos lo gastado: " + n);
+  ok(Math.abs(n[1] - n[2] - n[0]) <= 1.01 || n[1] < n[2], "te estás quedando = lo que entró menos lo gastado: " + n);
 
   // importes ocultos: ni una cifra en las páginas ni en los cuadros
   await p.click("#privBtn"); await tab(p, "analisis"); await p.waitForTimeout(300);

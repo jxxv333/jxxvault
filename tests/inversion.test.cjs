@@ -27,7 +27,7 @@ const fs = require("fs"), path = require("path");
   ok(await p.getAttribute('#iSeg [data-v="todo"]', "aria-pressed") === "true" && /Oro/.test(await t("#iBody")) && /Bitcoin/.test(await t("#iBody")), "Total enseña lo que tienes, metales incluidos: " + await t("#iBody"));
   ok(/Acciones\s*—\s*Sin precio ahora/.test(await t('#iBody [data-iv="stock"]')), "sin precio no dice que falte lo que pagaste");
   ok(await cabe(), "Total cabe en 360 px");
-  await p.click('#iBody [data-iv="gold"]'); await p.waitForTimeout(500); ok(await p.isVisible("#f-gold"), "tocar el oro lo abre en Cartera"); await tab(p, "gastos");
+  await p.click('#iBody [data-iv="gold"]'); await p.waitForTimeout(500); ok(await p.isVisible("#pg #f-gold") && /Oro/.test(await t("#pgT")), "tocar el oro lo abre en su página"); await tab(p, "gastos");
   // el mes: lo metido no se mezcla con lo sacado
   await p.click('#mSum [data-go="iSec"].iv'); await p.waitForTimeout(500);
   ok(await p.getAttribute('#iSeg [data-v="mes"]', "aria-pressed") === "true", "«Invertido» lleva al detalle del mes");

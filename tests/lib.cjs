@@ -169,4 +169,4 @@ async function done(b, pages) {
   if (fails) console.log(fails + " fallo(s)");
 }
 
-module.exports = { pw, ok, BASE, PW, tmp, ymOff, demo, demoFile, anio, importa, day, jpeg, browser, page, login, reveal, tab, pagina, cierra, lista, fila, settings, nativeMock, done };
+module.exports = { pw, ok, BASE, PW, tmp, ymOff, demo, demoFile, anio, importa, day, jpeg, reloj, browser, page, login, reveal, tab, pagina, cierra, lista, fila, settings, nativeMock, done };

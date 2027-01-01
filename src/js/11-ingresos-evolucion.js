@@ -1,7 +1,7 @@
-  /* ---------- render: Ingresos ---------- */
+  /* ---------- render: Movimientos (la pestaña se llama por dentro «ingresos»; el calendario y la lista, en 10k-movimientos.js) ---------- */
   function monthIncome(k){ var s=0, ok=true; state.income.forEach(function(e){ if(e.month!==k) return; var v=conv(e.amount,e.cur); if(v==null) ok=false; else s+=v; }); return ok?s:null; }
   var iSortPaint=sortChips($("iSort"),state.iSort,function(m){ state.iSort=m; save(); renderIngresos(); });
-  function renderIngresos(entra){   // entra: al llegar a la pestaña o cambiar de mes, cae la moneda en la hucha
+  function renderIngresos(){
     iSortPaint(state.iSort);
     var cur=ym();
     var ml=incMonth.slice(0,4)===cur.slice(0,4)?MONTHS[+incMonth.slice(5)-1]:ymLabel(incMonth); $("incMonth").textContent=ml.charAt(0).toUpperCase()+ml.slice(1);
@@ -9,19 +9,21 @@
     var items=sortBy(state.income.filter(function(e){return e.month===incMonth}),state.iSort,function(e){ return conv(e.amount,e.cur)||0; },function(e){ return e.d||e.month+"-00"; });
     $("iSort").hidden=items.length<3;
     var tot=monthIncome(incMonth), gasto=state.gastos.length?gMonthData(incMonth).out:0, queda=(tot||0)-gasto, hq=tot>0&&gasto>0, big=$("incKeep"), ip=$("incPc");
-    // la hucha: lo que te has quedado de lo que entró; sin gastos o sin ingresos apuntados, solo lo que entró
-    $("incK").textContent=!hq?"Ha entrado":queda<0?"Has gastado de más":incMonth===cur?"Te estás quedando":"Te quedaste"; if(tot==null) big.textContent="—"; else bigMoney(big,hq?Math.abs(queda):tot);
+    // arriba, lo que te has quedado de lo que entró; sin gastos o sin ingresos apuntados, solo lo que hay
+    $("incK").textContent=!hq?(tot>0||!gasto?"Ha entrado":"Has gastado"):queda<0?"Has gastado de más":incMonth===cur?"Te estás quedando":"Te quedaste"; if(tot==null) big.textContent="—"; else bigMoney(big,hq?Math.abs(queda):tot>0||!gasto?tot:gasto);
     big.classList.toggle("neg",hq&&queda<0); ip.textContent=hq?(queda<0?"más de lo que entró":"el "+num(queda/tot*100,0)+" % de lo que entró"):!items.length?"Apunta lo que ha entrado":"";
-    $("incTotal").textContent=money(tot,2); $("incOut").textContent=money(gasto,2); $("tab-ingresos").querySelector(".stage .kpis").hidden=!hq;
-    if(entra===true&&state.tab==="ingresos"){ var hu=$("hucha"); hu.classList.remove("cae"); if(!still()&&(hq?queda>0:tot>0)){ void hu.offsetWidth; hu.classList.add("cae"); } }
+    var R=movDatos(incMonth), pv=R.pend.reduce(function(s,x){ return s+x.v; },0), pas=incMonth<cur, ps=pas?R.fijo:pv;
+    $("incTotal").textContent=money(tot,0); $("incOut").textContent=money(gasto,0); $("mvPayK").textContent=pas?"Fijos":"Por pagar"; $("mvPayV").textContent=ps>0?money(ps,0):pas?"—":"Nada"; $("mvPayH").textContent=pas||!pv?"":pl(R.pend.length,"cobro","cobros");
+    $("mvOutH").textContent=R.M.items.length?pl(R.M.items.length,"gasto","gastos"):"";
+    $("mvCard").hidden=!state.gastos.length&&!state.income.length&&!state.rec.length; if(state.tab==="ingresos") movPinta();
     var prevK=addMonths(incMonth,-1), prev=monthIncome(prevK), hasPrev=state.income.some(function(e){return e.month===prevK});
     var ic=$("incChg");
     if(!items.length) ic.textContent="";
-    else if(hasPrev&&tot!=null&&prev!=null){ if(Math.abs(tot-prev)<0.005) ic.textContent="Igual que en "+MONTHS[+prevK.slice(5)-1]; else { ic.innerHTML='<span class="'+cls(tot-prev)+'"></span> que en '+MONTHS[+prevK.slice(5)-1]; ic.firstChild.textContent=money(Math.abs(tot-prev),0)+(tot>prev?" más":" menos"); } }
+    else if(hasPrev&&tot!=null&&prev!=null){ if(Math.abs(tot-prev)<0.005) ic.textContent="igual que en "+MONTHS[+prevK.slice(5)-1].slice(0,3); else { ic.innerHTML='<span class="'+cls(tot-prev)+'"></span> que '+MONTHS[+prevK.slice(5)-1].slice(0,3); ic.firstChild.textContent=signed(tot-prev,0); } }
     else ic.textContent="";
     // al empezar un mes: lo que entró el anterior, a un toque
-    var rb=$("incRep"), prevL=state.income.filter(function(e){ return e.month===prevK; }); rb.hidden=!!items.length||!prevL.length;
-    rb.textContent="Repetir lo de "+MONTHS[+prevK.slice(5)-1]+" ("+money(prev,0)+")";
+    var rb=$("incRep"), prevL=aRepetir(prevK); rb.hidden=!!items.length||!prevL.length;
+    rb.textContent="Repetir lo de "+MONTHS[+prevK.slice(5)-1]+" ("+money(prevL.reduce(function(s,e){ return s+(conv(e.amount,e.cur)||0); },0),0)+")";
     var ul=$("incList"); ul.textContent="";
     if(!items.length){ var li0=document.createElement("li"); li0.className="empty"; li0.textContent="Nada apuntado. Nómina, alquileres, intereses…"; ul.appendChild(li0); }
     items.forEach(function(e){
@@ -46,7 +48,7 @@
       b.querySelector(".lbl").textContent=MONTHS[+k.slice(5)-1].slice(0,3); var is=b.querySelectorAll("i"); is[0].style.width=(inn/max*100)+"%"; if(is[1]) is[1].style.width=(o/max*100)+"%";
       var nu=b.querySelector(".num"); nu.textContent=!gs?money(vals[i],0):!inn&&!o?"—":!inn?signed(-o,0):signed(q,0); if(gs&&inn) nu.classList.add(cls(q)||"flat");
       if(gs) b.setAttribute("aria-label",ymLabel(k)+": entró "+money(inn,0)+", gastaste "+money(o,0));
-      b.addEventListener("click",function(){incMonth=k;renderIngresos(true)});
+      b.addEventListener("click",function(){incMonth=k;renderIngresos()});
       bars.appendChild(b);
     });
     // media de los meses ya acabados que tienen ingresos y gastos

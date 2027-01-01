@@ -143,8 +143,7 @@
      Las compras y ventas del extracto de Revolut cuentan solas (txFlows); al cambiar cantidades en Cartera la app pregunta (askFlow). */
   var FCLS=CLASSES.filter(function(c){return c.k!=="dep"}).map(function(c){ return {k:c.k,name:c.k==="fiat"?"Efectivo y ahorro":c.name,c:c.c}; }).concat([{k:"otro",name:"Otros",c:"--muted"}]);
   var FCL={}; FCLS.forEach(function(c){ FCL[c.k]=c; });
-  var FOBJ={stock:"acc",etf:"tarta",gold:"oro",silver:"plata",btc:"btc",fiat:"cash"};   // los mismos objetos que en Cartera; los ETFs, una tarta (un trozo de muchas empresas)
-  function fChip(k,size){ var c=FCL[k]||FCL.otro; return '<span class="gico ob'+(size?" "+size:"")+'" style="--c:var('+c.c+')">'+(FOBJ[k]?'<img src="img/'+FOBJ[k]+'.webp" alt="">':'<svg aria-hidden="true"><use href="#gi-tag"/></svg>')+'</span>'; }
+  function fChip(k,size){ return aIco(FCL[k]?k:"otro",size); }
   function cleanFlows(list){ return (Array.isArray(list)?list:[]).filter(function(f){ return f&&isDay(f.d)&&FCL[f.c]&&isFinite(f.v)&&+f.v!==0; }).slice(-2000)
     .map(function(f){ var o={id:String(f.id||uid()).slice(0,40),d:f.d,c:f.c,v:Math.round(+f.v*100)/100,n:str(f.n,60),src:f.src==="cartera"?"cartera":"manual"}; if(isSym(f.s)) o.s=String(f.s).toUpperCase(); return o; }); }
   function low1(n){ return n==="ETFs"?n:n.toLowerCase(); }

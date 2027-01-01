@@ -24,7 +24,7 @@
     window.scrollTo(0,0); onScroll(); auraSet();
     if(t==="analisis") renderAnalisis();
     if(t==="gastos") renderGastos();
-    if(t==="ingresos") renderIngresos(true);
+    if(t==="ingresos") renderIngresos();
     if(t==="cartera") cajaEntra();
     fitBigs();
     foldAll(); tabAnim(t,from);

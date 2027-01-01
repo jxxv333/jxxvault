@@ -58,3 +58,5 @@ vacas.py 40 num 6
 vacas.py 40 num 7
 vacas.py 40 num 8
 vacas.py 40 num 9
+estuche.py 48 abierto
+estuche.py 48 cerrado

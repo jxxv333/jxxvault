@@ -34,8 +34,8 @@
   $("impBtn2").addEventListener("click",function(){ $("revFile").click(); });
   $("keyBtn").addEventListener("click",function(){ openKeySheet(); });
   document.querySelectorAll("[data-incadd]").forEach(function(b){ b.addEventListener("click",function(){ openApuntar("inc"); }); });
-  $("incPrev").addEventListener("click",function(){incMonth=addMonths(incMonth,-1);renderIngresos(true)});
-  $("incNext").addEventListener("click",function(){incMonth=addMonths(incMonth,1);renderIngresos(true)});
+  $("incPrev").addEventListener("click",function(){incMonth=addMonths(incMonth,-1);renderIngresos()});
+  $("incNext").addEventListener("click",function(){incMonth=addMonths(incMonth,1);renderIngresos()});
   $("selA").addEventListener("change",function(){ if(isDay(this.value)){ selA=this.value; quick=null; } renderEvol(); });
   $("selB").addEventListener("change",function(){ if(isDay(this.value)){ selB=this.value; quick=null; } renderEvol(); });
   $("cmpQuick").querySelectorAll("button").forEach(function(b){ b.addEventListener("click",function(){ setQuick(b.dataset.days); renderEvol(); }); });
@@ -89,7 +89,7 @@
     if(themeOk(state.theme)) put(TH_LS,state.theme); else state.theme=themeKey();
     themeApply();
     state.priv=hayDatos(); gMonth=ym();            // siempre se abre en Mi mes, en el mes actual y con los importes ocultos (recién creada no hay nada que ocultar)
-    buildRows(); applySecs(); wireSecs(); save(); showTab("gastos"); render(); renderAccount(); if(market) liveStatus(); load(); schedule(); tkCleanTmp(); notifSync(); pideAntes(); setTimeout(autoStart,700); setTimeout(function(){ copiaAuto().then(copiaFuera); },6000); setTimeout(tipMover,2500);
+    buildRows(); applySecs(); wireSecs(); var rl=recSync(); recHoy=dayKey(Date.now()); save(); showTab("gastos"); render(); renderAccount(); if(market) liveStatus(); load(); schedule(); tkCleanTmp(); notifSync(); pideAntes(); setTimeout(autoStart,700); setTimeout(function(){ copiaAuto().then(copiaFuera); },6000); setTimeout(tipMover,2500); if(rl.length) setTimeout(function(){ recAvisa(rl); },900);
   }
   function acctMsg(t){ var i=$("acctInfo"); i.textContent=t||""; i.hidden=!t; }
   function renderAccount(){
@@ -192,7 +192,7 @@
   else setTimeout(function(){ try{ ($("usr").value?$("pw1"):$("usr")).focus(); }catch(e){} },150);
 
   // los dibujos se cargan mientras se escribe la contraseña: al entrar ya están y no aparecen a saltos
-  var dibujos=[]; setTimeout(function(){ "clip,torres,sobre,hucha,taco,acc,tarta,tumbona,cifras,cartera,btc,oro,plata,cash,casa".split(",").forEach(function(n){ var i=new Image(); i.src="img/"+n+".webp"; dibujos.push(i); }); },600);
+  var dibujos=[]; setTimeout(function(){ "cartera,estuche".split(",").forEach(function(n){ var i=new Image(); i.src="img/"+n+".webp"; dibujos.push(i); }); },600);
 
   // sw.js es solo para la web: en la APK los archivos ya van dentro (CLAUDE.md, regla 8)
   if(!NATIVE&&"serviceWorker" in navigator) window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
